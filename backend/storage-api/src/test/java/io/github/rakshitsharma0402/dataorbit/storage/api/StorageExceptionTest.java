@@ -25,11 +25,13 @@ class StorageExceptionTest {
     }
 
     @Test
-    void hasTheThreeReasonsKnownSoFar() {
+    void hasTheReasonsKnownSoFar() {
         assertThat(StorageFailure.values())
                 .containsExactly(
                         StorageFailure.OBJECT_KEY_REJECTED,
                         StorageFailure.SIZE_LIMIT_EXCEEDED,
-                        StorageFailure.OBJECT_ALREADY_EXISTS);
+                        StorageFailure.OBJECT_ALREADY_EXISTS,
+                        StorageFailure.OBJECT_NOT_FOUND,
+                        StorageFailure.READ_FAILED);
     }
 }
