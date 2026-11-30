@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -26,6 +27,9 @@ import io.github.rakshitsharma0402.dataorbit.app.DataOrbitApplication;
 
 /** Starts the real application on a random port, bound as configured in application.yml. */
 @SpringBootTest(classes = DataOrbitApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
+// Close the application after this class: it holds the runtime ownership lock (ADR-0002), and a
+// cached context would block every later start in this test JVM.
+@DirtiesContext
 class VersionEndpointTest {
 
     private final HttpClient http = HttpClient.newHttpClient();
