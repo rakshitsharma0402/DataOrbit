@@ -95,7 +95,9 @@ This builds all nine modules, checks the module dependency rules and runs the ba
 java -jar backend/dataorbit-app/target/dataorbit-app-0.1.0-SNAPSHOT.jar
 ```
 
-On startup the backend checks its settings, then Flyway applies any pending database migrations. If a setting is missing or invalid (for example `DATAORBIT_DB_PASSWORD`), it stops with a short "APPLICATION FAILED TO START" report naming the setting. Check that it is up:
+On startup the backend checks its settings, then Flyway applies any pending database migrations. If a setting is missing or invalid (for example `DATAORBIT_DB_PASSWORD`), it stops with a short "APPLICATION FAILED TO START" report naming the setting.
+
+Only one backend may run per database ([ADR-0002](docs/adr/0002-exclusive-runtime-ownership-via-advisory-lock.md)). After migrating, the backend takes a PostgreSQL advisory lock and logs `DataOrbit run <id> owns database 'dataorbit'`. A second backend on the same database stops with "Another DataOrbit backend already owns database 'dataorbit'". If a running backend loses that lock (for example, its database session is terminated), it logs the loss and shuts down. Check that it is up:
 
 ```bash
 curl http://127.0.0.1:8080/api/v1/version

@@ -95,4 +95,12 @@ export DATAORBIT_DB_PASSWORD='<your password>'
 
 Put that line in your shell profile, or in an untracked `.env` file you `source`; `.env` files are git-ignored. Never commit the password or a real connection string.
 
+One backend at a time owns a database: it holds the advisory lock `0x446174614F726231` ("DataOrb1") for as long as it runs ([ADR-0002](adr/0002-exclusive-runtime-ownership-via-advisory-lock.md)). To see which session holds it:
+
+```bash
+psql -h 127.0.0.1 -U dataorbit -d dataorbit -c "select pid from pg_locks where locktype = 'advisory' and classid::bigint = 1147237473 and objid::bigint = 1332896305;"
+```
+
+The lock is per database, so a backend on `dataorbit` and the tests on `dataorbit_test` never block each other.
+
 The tests use `dataorbit_test` and read the same variable. If it is not set, they fall back to a placeholder that works only while PostgreSQL uses `trust`. Set `DATAORBIT_TEST_DB_URL` to point the tests at a different server.
