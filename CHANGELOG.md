@@ -6,6 +6,8 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 **Milestone 1 (Project Foundation) complete** (closed 2026-11-23, evidence re-run 2026-11-30). Clean build of the nine-module backend (66 tests) and the frontend, local startup from the README commands, Flyway baseline recorded in `flyway_schema_history`, and the frontend showing the backend version through CORS. Issues #1–#7, pull requests #8–#14. The evidence is in the GitHub milestone description.
 
+**Milestone 2 (Storage Foundation) complete** (closed 2026-11-30). The Storage API contracts and the local adapter implement all seven storage operations with streaming, SHA-256 verification, no-overwrite finalization and authorized, idempotent cleanup. The failure-injection suite (62 tests; 318 backend tests in total) shows exact byte round trips, checksum-mismatch handling, source preservation and no path escape (STO-01 to STO-04). Issues #15–#20, pull requests #21 and #23–#27. The evidence is in the GitHub milestone description.
+
 ### Added
 
 - Repository documentation: README, CONTRIBUTING, architecture decision records (ADR-0001 to ADR-0005), milestone and backlog plans, issue and pull request templates, and the GitHub Engineering Standard.
