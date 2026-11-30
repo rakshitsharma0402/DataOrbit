@@ -14,5 +14,10 @@ public enum StorageFailure {
      * Reading an object's bytes failed part-way. This is an operational storage failure: it never
      * says anything about the content, so it must not be reported as invalid CSV.
      */
-    READ_FAILED
+    READ_FAILED,
+    /**
+     * Bytes did not match the SHA-256 they were expected to have, at the source or at a copy's
+     * destination. Nothing was finalized.
+     */
+    CHECKSUM_MISMATCH
 }

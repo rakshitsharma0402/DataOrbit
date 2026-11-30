@@ -15,6 +15,7 @@ import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReference;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StorageTier;
 import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedTransferRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedTransferResult;
 import java.io.IOException;
@@ -30,8 +31,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -44,11 +44,12 @@ import java.util.UUID;
 public final class LocalStorageService implements StorageService {
 
     /** Bytes read from a source and written to disk per step. Memory use does not grow with file size. */
-    static final int BUFFER_BYTES = 64 * 1024;
+    static final int BUFFER_BYTES = LocalFiles.BUFFER_BYTES;
 
-    static final String PART_SUFFIX = ".part";
+    static final String PART_SUFFIX = LocalFiles.PART_SUFFIX;
 
     private final ObjectPaths paths;
+    private final VerifiedCopy verifiedCopy;
 
     /**
      * @param storageRoot absolute path to an existing directory that this backend alone owns
@@ -56,8 +57,16 @@ public final class LocalStorageService implements StorageService {
      * @throws IOException if the root cannot be resolved
      */
     public LocalStorageService(Path storageRoot) throws IOException {
-        this.paths = new ObjectPaths(storageRoot);
+        this(storageRoot, CopyFaults.NONE);
     }
+
+    /** For failure-injection tests only. */
+    LocalStorageService(Path storageRoot, CopyFaults faults) throws IOException {
+        this.paths = new ObjectPaths(storageRoot);
+        this.verifiedCopy = new VerifiedCopy(paths, faults);
+    }
+
+    private static final String FINAL_STAGING_EXISTS = "a finalized object for this upload attempt already exists";
 
     /** The finalized staging key for an upload attempt (ADR-0003). Built from identifiers only. */
     static String stagedKey(UUID datasetId, UUID uploadAttemptId) {
@@ -87,7 +96,7 @@ public final class LocalStorageService implements StorageService {
         StorageReference finalReference = ObjectPaths.reference(key);
         Path part = paths.resolveForWrite(ObjectPaths.reference(key + PART_SUFFIX));
         Path target = paths.resolveExisting(finalReference);
-        requireAbsent(target);
+        LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
 
         FileChannel channel;
         try {
@@ -100,22 +109,22 @@ public final class LocalStorageService implements StorageService {
 
         // From here on, the .part file exists because this call created it, so it is safe to remove.
         try {
-            MessageDigest digest = sha256();
+            MessageDigest digest = LocalFiles.sha256();
             long sizeBytes;
             try (channel) {
                 sizeBytes = copy(source, channel, digest, request.maximumAllowedBytes());
                 channel.force(true);
             }
-            requireAbsent(target);
+            LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
             Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
             return new StagingResult(
                     request.datasetId(),
                     finalReference,
                     SafeFilenames.sanitize(request.originalFilename()),
                     sizeBytes,
-                    HexFormat.of().formatHex(digest.digest()));
+                    LocalFiles.hex(digest));
         } catch (Throwable failure) {
-            removeOwnTemporary(part, failure);
+            LocalFiles.removeOwnTemporary(part, failure);
             throw failure;
         }
     }
@@ -146,35 +155,6 @@ public final class LocalStorageService implements StorageService {
             while (wrapper.hasRemaining()) {
                 channel.write(wrapper);
             }
-        }
-    }
-
-    /**
-     * Refuses to finalize onto an existing object. Java's atomic move may replace an existing file on
-     * POSIX systems, so the check is explicit. Attempt IDs are fresh UUIDs and one backend owns the
-     * root (ADR-0002), so nothing can appear between this check and the move.
-     */
-    private static void requireAbsent(Path target) throws StorageException {
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            throw new StorageException(
-                    StorageFailure.OBJECT_ALREADY_EXISTS, "a finalized object for this upload attempt already exists");
-        }
-    }
-
-    private static void removeOwnTemporary(Path part, Throwable failure) {
-        try {
-            Files.deleteIfExists(part);
-        } catch (IOException e) {
-            // Left in place; inspection reports it as TEMPORARY for reconciliation.
-            failure.addSuppressed(e);
-        }
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("every Java runtime must provide SHA-256", e);
         }
     }
 
@@ -228,14 +208,75 @@ public final class LocalStorageService implements StorageService {
         return new StorageException(StorageFailure.OBJECT_NOT_FOUND, "no object exists for this reference", cause);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The source must be a finalized staging object of the request's own dataset. The destination
+     * is {@code {tier}/{datasetId}/{datasetId}.csv}; see {@link VerifiedCopy#copy} for the copy,
+     * verification and existing-destination rules. The source is never modified or removed.
+     *
+     * @throws StorageException {@link StorageFailure#CHECKSUM_MISMATCH} if the source or the copy does
+     *     not match {@code expectedSha256}; {@link StorageFailure#OBJECT_ALREADY_EXISTS} if a different
+     *     or interrupted destination exists; {@link StorageFailure#OBJECT_NOT_FOUND} if the source is
+     *     missing; {@link StorageFailure#OBJECT_KEY_REJECTED} if the source is not this dataset's
+     *     finalized staging object or a path is unsafe
+     */
     @Override
-    public VerifiedTransferResult transfer(VerifiedTransferRequest request) {
-        throw new UnsupportedOperationException("transfer is not implemented yet (#18)");
+    public VerifiedTransferResult transfer(VerifiedTransferRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        Path source = stagedSource(request.datasetId(), request.sourceReference());
+        StorageReference destination =
+                ObjectPaths.reference(retainedKey(request.destinationTier(), request.datasetId()));
+        VerifiedCopy.Verified copy = verifiedCopy.copy(source, destination, request.expectedSha256());
+        return new VerifiedTransferResult(copy.destination(), request.destinationTier(), copy.sizeBytes(), copy.sha256());
     }
 
+    /** The retained key for a dataset in a tier. Built from the dataset ID only. */
+    static String retainedKey(StorageTier tier, UUID datasetId) {
+        return tier.name().toLowerCase(Locale.ROOT) + "/" + datasetId + "/" + datasetId + ".csv";
+    }
+
+    /**
+     * Resolves a copy source and checks that it is a finalized staging object of {@code datasetId}, so
+     * a mismatched identity can never copy another dataset's file.
+     */
+    private Path stagedSource(UUID datasetId, StorageReference source) throws IOException {
+        Path path = paths.resolveExisting(source);
+        String key = source.objectKey();
+        String prefix = "staging/" + datasetId + "/";
+        boolean ownStagingObject = key.startsWith(prefix)
+                && key.indexOf('/', prefix.length()) < 0
+                && !key.endsWith(PART_SUFFIX);
+        if (!ownStagingObject) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "source must be a finalized staging object of the same dataset");
+        }
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(StorageFailure.OBJECT_NOT_FOUND, "no object exists for the source reference");
+        }
+        return path;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Same source rules and verified copy as {@link #transfer}; the destination is {@code
+     * quarantine/{datasetId}/{datasetId}.csv}. The staged source is never modified or removed.
+     *
+     * @throws StorageException with the same reasons as {@link #transfer}
+     */
     @Override
-    public QuarantineResult quarantine(QuarantineRequest request) {
-        throw new UnsupportedOperationException("quarantine is not implemented yet (#18)");
+    public QuarantineResult quarantine(QuarantineRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        Path source = stagedSource(request.datasetId(), request.sourceReference());
+        StorageReference destination = ObjectPaths.reference(quarantineKey(request.datasetId()));
+        VerifiedCopy.Verified copy = verifiedCopy.copy(source, destination, request.expectedSha256());
+        return new QuarantineResult(copy.destination(), copy.sizeBytes(), copy.sha256());
+    }
+
+    /** The quarantine key for a dataset. Built from the dataset ID only. */
+    static String quarantineKey(UUID datasetId) {
+        return "quarantine/" + datasetId + "/" + datasetId + ".csv";
     }
 
     @Override
