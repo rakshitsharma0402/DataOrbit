@@ -23,6 +23,7 @@ If code, handbook and ADRs disagree, stop and flag it. Do not silently pick one.
 Toolchain and local PostgreSQL setup: `docs/setup.md`. Keep this section current as Milestone 1 adds run commands (backend, frontend).
 
 - Backend build and tests (all nine modules, including the dependency-direction check): `mvn -f backend/pom.xml verify`
+- `validation` runs its tests twice: the default run, then the `bounded-memory` tests (`@Tag("bounded-memory")`) in a JVM capped with `-Xmx64m`, on generated inputs of up to 250 MB. CSV conformance fixtures are raw bytes in `backend/validation/src/test/resources/csv-conformance/` with SHA-256 in `expected.tsv`; add a fixture there with its checksum, never edit one in place.
 - Show the module dependency graph: `mvn -f backend/pom.xml dependency:tree`
 - Database: local PostgreSQL, `dataorbit` (development) and `dataorbit_test` (tests), both owned by role `dataorbit`. The backend needs `DATAORBIT_DB_PASSWORD` set or startup fails. Tests that need an empty database use `TemporarySchema` (a throwaway schema, dropped afterwards); never point a test at the development database.
 - Migrations: `backend/dataorbit-app/src/main/resources/db/migration/V<n>__<description>.sql`. Never edit a merged migration; add a new version. JPA/Hibernate and jOOQ are banned by the build (ADR-0001).

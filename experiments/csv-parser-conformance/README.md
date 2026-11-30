@@ -4,6 +4,8 @@ Research for [#28](https://github.com/rakshitsharma0402/DataOrbit/issues/28) and
 
 This is a standalone Maven project. It is **not** part of the `backend` reactor or CI, and no production module depends on it. The results are in [RESULTS.md](RESULTS.md).
 
+**Frozen.** This project is the record of the parser decision and is not maintained further. The production validator is `StrictCsvFileValidator` in `backend/validation` ([#30](https://github.com/rakshitsharma0402/DataOrbit/issues/30)). Its conformance suite (`CsvConformanceTest`) carries these fixtures, in `backend/validation/src/test/resources/csv-conformance/`, and adds new ones there.
+
 ## Run it
 
 Requires JDK 25 and Maven 3.9 (see `docs/setup.md`).
