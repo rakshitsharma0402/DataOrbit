@@ -7,7 +7,6 @@ import io.github.rakshitsharma0402.dataorbit.storage.api.StagingRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StagingResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageException;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageFailure;
-import io.github.rakshitsharma0402.dataorbit.storage.api.StorageInspectionRequest;
 import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -164,13 +163,6 @@ class LocalStorageServiceStageTest {
                 StorageFailure.OBJECT_KEY_REJECTED);
 
         assertThat(outside).isEmptyDirectory();
-    }
-
-    @Test
-    void operationsFromLaterIssuesAreNotAvailableYet() {
-        assertThatThrownBy(() -> storage.inspect(new StorageInspectionRequest(DATASET, List.of())))
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("#19");
     }
 
     private static StagingRequest request(String filename, long cap) {

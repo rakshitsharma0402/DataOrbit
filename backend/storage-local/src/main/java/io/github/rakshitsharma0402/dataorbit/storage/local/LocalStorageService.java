@@ -1,6 +1,8 @@
 package io.github.rakshitsharma0402.dataorbit.storage.local;
 
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectCondition;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineResult;
@@ -23,6 +25,7 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -31,8 +34,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -242,12 +250,7 @@ public final class LocalStorageService implements StorageService {
      */
     private Path stagedSource(UUID datasetId, StorageReference source) throws IOException {
         Path path = paths.resolveExisting(source);
-        String key = source.objectKey();
-        String prefix = "staging/" + datasetId + "/";
-        boolean ownStagingObject = key.startsWith(prefix)
-                && key.indexOf('/', prefix.length()) < 0
-                && !key.endsWith(PART_SUFFIX);
-        if (!ownStagingObject) {
+        if (!isFinalizedStagingKey(datasetId, source.objectKey())) {
             throw new StorageException(
                     StorageFailure.OBJECT_KEY_REJECTED, "source must be a finalized staging object of the same dataset");
         }
@@ -279,18 +282,227 @@ public final class LocalStorageService implements StorageService {
         return "quarantine/" + datasetId + "/" + datasetId + ".csv";
     }
 
-    @Override
-    public CleanupResult cleanupStaging(StagingCleanupRequest request) {
-        throw new UnsupportedOperationException("cleanupStaging is not implemented yet (#19)");
+    /** Whether {@code key} names a finalized object directly under {@code staging/{datasetId}/}. */
+    private static boolean isFinalizedStagingKey(UUID datasetId, String key) {
+        String prefix = "staging/" + datasetId + "/";
+        return key.startsWith(prefix) && key.indexOf('/', prefix.length()) < 0 && !key.endsWith(PART_SUFFIX);
     }
 
-    @Override
-    public CleanupResult removeQuarantinedObject(QuarantineRemovalRequest request) {
-        throw new UnsupportedOperationException("removeQuarantinedObject is not implemented yet (#19)");
+    /** The keys a dataset's retained copy can have: one per tier, plus quarantine. */
+    private static Set<String> retainedKeys(UUID datasetId) {
+        Set<String> keys = new HashSet<>();
+        for (StorageTier tier : StorageTier.values()) {
+            keys.add(retainedKey(tier, datasetId));
+        }
+        keys.add(quarantineKey(datasetId));
+        return keys;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The retained copy is verified first, on every call: it must be this dataset's tier or
+     * quarantine object and have {@code expectedSha256}. Only then is the staged object considered:
+     * absent is {@link CleanupResult#ALREADY_ABSENT}; present with the same SHA-256 is removed. Anything
+     * else is refused and every object is left in place.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if either reference is not
+     *     this dataset's (finalized staging object, or tier or quarantine object); {@link
+     *     StorageFailure#OBJECT_NOT_FOUND} if the retained copy is missing; {@link
+     *     StorageFailure#CHECKSUM_MISMATCH} if the retained copy or the staged object does not match
+     *     {@code expectedSha256}
+     */
     @Override
-    public StorageInspection inspect(StorageInspectionRequest request) {
-        throw new UnsupportedOperationException("inspect is not implemented yet (#19)");
+    public CleanupResult cleanupStaging(StagingCleanupRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        UUID datasetId = request.datasetId();
+        if (!isFinalizedStagingKey(datasetId, request.stagedReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "staged reference is not a finalized staging object of this dataset");
+        }
+        if (!retainedKeys(datasetId).contains(request.retainedReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "retained reference is not a retained object of this dataset");
+        }
+        Path staged = paths.resolveExisting(request.stagedReference());
+        Path retained = paths.resolveExisting(request.retainedReference());
+
+        if (!Files.isRegularFile(retained, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_NOT_FOUND, "retained copy not found; the staged object is kept");
+        }
+        if (!LocalFiles.measure(retained).sha256().equals(request.expectedSha256())) {
+            throw new StorageException(
+                    StorageFailure.CHECKSUM_MISMATCH,
+                    "retained copy does not match the expected checksum; the staged object is kept");
+        }
+        return removeIfMatching(staged, request.expectedSha256());
+    }
+
+    /**
+     * Removes {@code target} only if it is a regular file with {@code expectedSha256}. An absent target
+     * is {@link CleanupResult#ALREADY_ABSENT}; anything else is refused and left in place.
+     */
+    private static CleanupResult removeIfMatching(Path target, String expectedSha256) throws IOException {
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(StorageFailure.OBJECT_KEY_REJECTED, "object to remove is not a regular file");
+        }
+        if (!LocalFiles.measure(target).sha256().equals(expectedSha256)) {
+            throw new StorageException(
+                    StorageFailure.CHECKSUM_MISMATCH, "object does not match the authorized checksum; it is kept");
+        }
+        try {
+            Files.delete(target);
+        } catch (NoSuchFileException e) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        return CleanupResult.REMOVED;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The reference must be exactly this dataset's quarantine object. It is removed only if it is a
+     * regular file with {@code expectedSha256}; absent is {@link CleanupResult#ALREADY_ABSENT}. Expiry
+     * eligibility is decided by the caller before this request is made.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if the reference is not this
+     *     dataset's quarantine object or is a symbolic link; {@link StorageFailure#CHECKSUM_MISMATCH} if
+     *     the object does not match {@code expectedSha256} (it is kept)
+     */
+    @Override
+    public CleanupResult removeQuarantinedObject(QuarantineRemovalRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        if (!quarantineKey(request.datasetId()).equals(request.quarantineReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "reference is not this dataset's quarantine object");
+        }
+        Path target = paths.resolveExisting(request.quarantineReference());
+        return removeIfMatching(target, request.expectedSha256());
+    }
+
+    /** The areas a dataset can have objects in, each as {@code {area}/{datasetId}/}. */
+    private static final List<String> AREAS = List.of("staging", "hot", "warm", "cold", "quarantine");
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Lists {@code {area}/{datasetId}/} in every area without creating anything, following no link
+     * and changing nothing, and merges what it finds with the expected objects. Per object: a {@code
+     * .part} file is TEMPORARY; a readable regular file is FINALIZED; a file that cannot be read in full,
+     * a symbolic link (never followed) or anything that is not a regular file is UNREADABLE; an expected
+     * object that is absent is MISSING. Size and SHA-256 are reported when they could be measured, and
+     * the upload attempt is parsed from staging names (ADR-0003). Results are sorted by key.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if an expected object is not
+     *     one of this dataset's, if a dataset directory is a symbolic link or not a directory, or if a
+     *     found name cannot be expressed as an object key
+     * @throws IOException if a dataset directory cannot be listed
+     */
+    @Override
+    public StorageInspection inspect(StorageInspectionRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        UUID datasetId = request.datasetId();
+        for (StorageReference expected : request.expectedObjects()) {
+            if (!belongsToDataset(datasetId, expected)) {
+                throw new StorageException(
+                        StorageFailure.OBJECT_KEY_REJECTED, "an expected object is not one of this dataset's objects");
+            }
+        }
+
+        Map<String, ObjectEvidence> evidence = new TreeMap<>();
+        for (String area : AREAS) {
+            String directoryKey = area + "/" + datasetId;
+            Path directory = paths.resolveExisting(ObjectPaths.reference(directoryKey));
+            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
+            }
+            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+                throw new StorageException(
+                        StorageFailure.OBJECT_KEY_REJECTED, "a dataset directory is not a directory");
+            }
+            try (DirectoryStream<Path> entries = Files.newDirectoryStream(directory)) {
+                for (Path entry : entries) {
+                    StorageReference reference = foundReference(directoryKey, entry.getFileName().toString());
+                    evidence.put(reference.objectKey(), observe(entry, reference));
+                }
+            }
+        }
+        for (StorageReference expected : request.expectedObjects()) {
+            evidence.computeIfAbsent(
+                    expected.objectKey(),
+                    key -> new ObjectEvidence(expected, ObjectCondition.MISSING, null, null, attemptOf(key)));
+        }
+        return new StorageInspection(datasetId, List.copyOf(evidence.values()));
+    }
+
+    /** Whether {@code reference} names an object directly under one of this dataset's directories. */
+    private static boolean belongsToDataset(UUID datasetId, StorageReference reference) {
+        if (!ObjectPaths.PROVIDER.equals(reference.provider())) {
+            return false;
+        }
+        String key = reference.objectKey();
+        for (String area : AREAS) {
+            String prefix = area + "/" + datasetId + "/";
+            if (key.startsWith(prefix) && key.indexOf('/', prefix.length()) < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static StorageReference foundReference(String directoryKey, String name) throws StorageException {
+        try {
+            return ObjectPaths.reference(directoryKey + "/" + name);
+        } catch (IllegalArgumentException e) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "a stored name cannot be expressed as an object key", e);
+        }
+    }
+
+    /** Observes one directory entry without following links or changing anything. */
+    private static ObjectEvidence observe(Path entry, StorageReference reference) {
+        UUID attempt = attemptOf(reference.objectKey());
+        if (Files.isSymbolicLink(entry) || !Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
+            return new ObjectEvidence(reference, ObjectCondition.UNREADABLE, null, null, attempt);
+        }
+        Long size = null;
+        try {
+            size = Files.size(entry);
+            LocalFiles.Measured measured = LocalFiles.measure(entry);
+            ObjectCondition condition = reference.objectKey().endsWith(PART_SUFFIX)
+                    ? ObjectCondition.TEMPORARY
+                    : ObjectCondition.FINALIZED;
+            return new ObjectEvidence(reference, condition, measured.sizeBytes(), measured.sha256(), attempt);
+        } catch (NoSuchFileException e) {
+            return new ObjectEvidence(reference, ObjectCondition.MISSING, null, null, attempt);
+        } catch (IOException e) {
+            return new ObjectEvidence(reference, ObjectCondition.UNREADABLE, size, null, attempt);
+        }
+    }
+
+    /**
+     * Parses the upload attempt from {@code staging/{datasetId}/{attemptId}.csv[.part]} (ADR-0003).
+     * Returns {@code null} for any other key, including a name that is not exactly a UUID.
+     */
+    static UUID attemptOf(String key) {
+        if (!key.startsWith("staging/")) {
+            return null;
+        }
+        String name = key.substring(key.lastIndexOf('/') + 1);
+        String withoutPart = name.endsWith(PART_SUFFIX) ? name.substring(0, name.length() - PART_SUFFIX.length()) : name;
+        if (!withoutPart.endsWith(".csv")) {
+            return null;
+        }
+        String candidate = withoutPart.substring(0, withoutPart.length() - ".csv".length());
+        try {
+            UUID attempt = UUID.fromString(candidate);
+            return attempt.toString().equals(candidate) ? attempt : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

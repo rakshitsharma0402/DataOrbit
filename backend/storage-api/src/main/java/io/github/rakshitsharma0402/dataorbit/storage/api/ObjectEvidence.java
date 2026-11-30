@@ -1,6 +1,7 @@
 package io.github.rakshitsharma0402.dataorbit.storage.api;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Read-only evidence about one object, used by reconciliation (handbook chapter 27).
@@ -12,9 +13,16 @@ import java.util.Objects;
  * @param condition what inspection observed
  * @param observedSizeBytes the size measured, or {@code null}
  * @param observedSha256 the SHA-256 measured, or {@code null}
+ * @param uploadAttemptId the upload attempt parsed from a staging object's name (ADR-0003), or {@code
+ *     null} when the object is not a staging object or its name holds no attempt ID. An object without
+ *     an attempt ID cannot be attributed to an upload and must be left untouched by reconciliation.
  */
 public record ObjectEvidence(
-        StorageReference reference, ObjectCondition condition, Long observedSizeBytes, String observedSha256) {
+        StorageReference reference,
+        ObjectCondition condition,
+        Long observedSizeBytes,
+        String observedSha256,
+        UUID uploadAttemptId) {
 
     public ObjectEvidence {
         Objects.requireNonNull(reference, "reference");
