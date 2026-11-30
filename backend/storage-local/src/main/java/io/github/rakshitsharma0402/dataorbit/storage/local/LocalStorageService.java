@@ -257,9 +257,26 @@ public final class LocalStorageService implements StorageService {
         return path;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Same source rules and verified copy as {@link #transfer}; the destination is {@code
+     * quarantine/{datasetId}/{datasetId}.csv}. The staged source is never modified or removed.
+     *
+     * @throws StorageException with the same reasons as {@link #transfer}
+     */
     @Override
-    public QuarantineResult quarantine(QuarantineRequest request) {
-        throw new UnsupportedOperationException("quarantine is not implemented yet (#18)");
+    public QuarantineResult quarantine(QuarantineRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        Path source = stagedSource(request.datasetId(), request.sourceReference());
+        StorageReference destination = ObjectPaths.reference(quarantineKey(request.datasetId()));
+        VerifiedCopy.Verified copy = verifiedCopy.copy(source, destination, request.expectedSha256());
+        return new QuarantineResult(copy.destination(), copy.sizeBytes(), copy.sha256());
+    }
+
+    /** The quarantine key for a dataset. Built from the dataset ID only. */
+    static String quarantineKey(UUID datasetId) {
+        return "quarantine/" + datasetId + "/" + datasetId + ".csv";
     }
 
     @Override
