@@ -15,10 +15,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import io.github.rakshitsharma0402.dataorbit.configuration.ClassificationProperties;
 import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
+import io.github.rakshitsharma0402.dataorbit.configuration.UploadProperties;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageInspectionRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
 import io.github.rakshitsharma0402.dataorbit.storage.local.LocalStorageService;
+import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
 
 /** Starts the full application with bad settings and checks that startup fails before serving. */
 class StartupSettingsTest {
@@ -34,7 +37,17 @@ class StartupSettingsTest {
         "dataorbit.frontend-origin | http://localhost:5173/app",
         "dataorbit.storage.root    | ''",
         "dataorbit.storage.root    | relative/storage",
-        "dataorbit.storage.root    | /dataorbit-storage-root-that-does-not-exist"
+        "dataorbit.storage.root    | /dataorbit-storage-root-that-does-not-exist",
+        "dataorbit.upload.max-bytes | ''",
+        "dataorbit.upload.max-bytes | 0",
+        "dataorbit.validation.max-field-utf16-code-units | 0",
+        "dataorbit.validation.max-field-utf16-code-units | 536866815",
+        "dataorbit.validation.max-record-bytes | -1",
+        "dataorbit.validation.max-columns | 0",
+        "dataorbit.validation.max-reported-issues | 0",
+        "dataorbit.classification.hot-max-bytes | -1",
+        "dataorbit.classification.warm-max-bytes | 10000000",
+        "dataorbit.classification.warm-max-bytes | ''"
     })
     void invalidOrMissingSettingFailsStartup(String setting, String value) {
         assertThatThrownBy(() -> start(setting + "=" + value))
@@ -72,6 +85,40 @@ class StartupSettingsTest {
             assertThat(storage).isInstanceOf(LocalStorageService.class);
             assertThat(storage.inspect(new StorageInspectionRequest(UUID.randomUUID(), List.of())).objects()).isEmpty();
             assertThat(root).isEmptyDirectory();
+        }
+    }
+
+    @Test
+    void anInvalidPolicySettingStopsStartupBeforeAnyMigration() throws Exception {
+        try (TemporarySchema schema = TemporarySchema.create()) {
+            String[] settings = Stream.concat(Stream.of(schema.flywaySettings()),
+                    Stream.of("dataorbit.classification.warm-max-bytes=1")).toArray(String[]::new);
+
+            assertThatThrownBy(() -> start(settings)).hasRootCauseInstanceOf(InvalidStartupSettingException.class);
+
+            assertThat(schema.hasTable("flyway_schema_history")).isFalse();
+        }
+    }
+
+    @Test
+    void theDefaultsAreTheHandbookValues() {
+        try (ConfigurableApplicationContext context = start()) {
+            assertThat(context.getBean(UploadProperties.class).maxBytes()).isEqualTo(250_000_000L);
+            assertThat(context.getBean(CsvValidationPolicy.class)).isEqualTo(CsvValidationPolicy.DEFAULTS);
+            assertThat(context.getBean(ClassificationProperties.class))
+                    .isEqualTo(new ClassificationProperties(10_000_000L, 100_000_000L));
+        }
+    }
+
+    @Test
+    void theCsvPolicyIsBuiltFromTheSettingsUpToTheParserCeiling() {
+        try (ConfigurableApplicationContext context = start(
+                "dataorbit.validation.max-field-utf16-code-units=536866814",
+                "dataorbit.validation.max-record-bytes=20",
+                "dataorbit.validation.max-columns=3",
+                "dataorbit.validation.max-reported-issues=7")) {
+            assertThat(context.getBean(CsvValidationPolicy.class))
+                    .isEqualTo(new CsvValidationPolicy(536_866_814L, 20, 3, 7));
         }
     }
 

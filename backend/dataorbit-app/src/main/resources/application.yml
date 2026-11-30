@@ -28,3 +28,25 @@ dataorbit:
   # Required. The one browser origin allowed to call the API (CORS). Matches the Vite dev server,
   # which listens on exactly this address (frontend/vite.config.ts).
   frontend-origin: http://127.0.0.1:5173
+
+  # Upload eligibility (handbook chapter 07), in exact decimal bytes. The streamed byte count is the
+  # final gate; a declared size above this is refused early.
+  upload:
+    max-bytes: 250000000
+
+  # CSV validation limits (handbook chapter 08). Different units on purpose: UTF-16 code units per
+  # field, UTF-8 source bytes per record (4 MiB, binary), fields per record, issues per report.
+  validation:
+    max-field-utf16-code-units: 1000000
+    max-record-bytes: 4194304
+    max-columns: 1000
+    max-reported-issues: 100
+
+  # Storage-tier thresholds (handbook chapter 09): inclusive maxima in exact decimal bytes
+  # (1 MB = 1,000,000). A change takes effect at the next start as a new policy revision.
+  classification:
+    hot-max-bytes: 10000000
+    warm-max-bytes: 100000000
+
+  # storage.root has no default: set DATAORBIT_STORAGE_ROOT or use a local config/application.yml
+  # (docs/setup.md).
