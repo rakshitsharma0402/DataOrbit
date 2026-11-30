@@ -31,8 +31,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -242,12 +244,7 @@ public final class LocalStorageService implements StorageService {
      */
     private Path stagedSource(UUID datasetId, StorageReference source) throws IOException {
         Path path = paths.resolveExisting(source);
-        String key = source.objectKey();
-        String prefix = "staging/" + datasetId + "/";
-        boolean ownStagingObject = key.startsWith(prefix)
-                && key.indexOf('/', prefix.length()) < 0
-                && !key.endsWith(PART_SUFFIX);
-        if (!ownStagingObject) {
+        if (!isFinalizedStagingKey(datasetId, source.objectKey())) {
             throw new StorageException(
                     StorageFailure.OBJECT_KEY_REJECTED, "source must be a finalized staging object of the same dataset");
         }
@@ -279,9 +276,84 @@ public final class LocalStorageService implements StorageService {
         return "quarantine/" + datasetId + "/" + datasetId + ".csv";
     }
 
+    /** Whether {@code key} names a finalized object directly under {@code staging/{datasetId}/}. */
+    private static boolean isFinalizedStagingKey(UUID datasetId, String key) {
+        String prefix = "staging/" + datasetId + "/";
+        return key.startsWith(prefix) && key.indexOf('/', prefix.length()) < 0 && !key.endsWith(PART_SUFFIX);
+    }
+
+    /** The keys a dataset's retained copy can have: one per tier, plus quarantine. */
+    private static Set<String> retainedKeys(UUID datasetId) {
+        Set<String> keys = new HashSet<>();
+        for (StorageTier tier : StorageTier.values()) {
+            keys.add(retainedKey(tier, datasetId));
+        }
+        keys.add(quarantineKey(datasetId));
+        return keys;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The retained copy is verified first, on every call: it must be this dataset's tier or
+     * quarantine object and have {@code expectedSha256}. Only then is the staged object considered:
+     * absent is {@link CleanupResult#ALREADY_ABSENT}; present with the same SHA-256 is removed. Anything
+     * else is refused and every object is left in place.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if either reference is not
+     *     this dataset's (finalized staging object, or tier or quarantine object); {@link
+     *     StorageFailure#OBJECT_NOT_FOUND} if the retained copy is missing; {@link
+     *     StorageFailure#CHECKSUM_MISMATCH} if the retained copy or the staged object does not match
+     *     {@code expectedSha256}
+     */
     @Override
-    public CleanupResult cleanupStaging(StagingCleanupRequest request) {
-        throw new UnsupportedOperationException("cleanupStaging is not implemented yet (#19)");
+    public CleanupResult cleanupStaging(StagingCleanupRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        UUID datasetId = request.datasetId();
+        if (!isFinalizedStagingKey(datasetId, request.stagedReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "staged reference is not a finalized staging object of this dataset");
+        }
+        if (!retainedKeys(datasetId).contains(request.retainedReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "retained reference is not a retained object of this dataset");
+        }
+        Path staged = paths.resolveExisting(request.stagedReference());
+        Path retained = paths.resolveExisting(request.retainedReference());
+
+        if (!Files.isRegularFile(retained, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_NOT_FOUND, "retained copy not found; the staged object is kept");
+        }
+        if (!LocalFiles.measure(retained).sha256().equals(request.expectedSha256())) {
+            throw new StorageException(
+                    StorageFailure.CHECKSUM_MISMATCH,
+                    "retained copy does not match the expected checksum; the staged object is kept");
+        }
+        return removeIfMatching(staged, request.expectedSha256());
+    }
+
+    /**
+     * Removes {@code target} only if it is a regular file with {@code expectedSha256}. An absent target
+     * is {@link CleanupResult#ALREADY_ABSENT}; anything else is refused and left in place.
+     */
+    private static CleanupResult removeIfMatching(Path target, String expectedSha256) throws IOException {
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(StorageFailure.OBJECT_KEY_REJECTED, "object to remove is not a regular file");
+        }
+        if (!LocalFiles.measure(target).sha256().equals(expectedSha256)) {
+            throw new StorageException(
+                    StorageFailure.CHECKSUM_MISMATCH, "object does not match the authorized checksum; it is kept");
+        }
+        try {
+            Files.delete(target);
+        } catch (NoSuchFileException e) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        return CleanupResult.REMOVED;
     }
 
     @Override
