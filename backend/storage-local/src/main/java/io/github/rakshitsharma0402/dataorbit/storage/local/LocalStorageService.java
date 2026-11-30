@@ -1,6 +1,8 @@
 package io.github.rakshitsharma0402.dataorbit.storage.local;
 
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectCondition;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineResult;
@@ -23,6 +25,7 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -32,9 +35,12 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -378,8 +384,125 @@ public final class LocalStorageService implements StorageService {
         return removeIfMatching(target, request.expectedSha256());
     }
 
+    /** The areas a dataset can have objects in, each as {@code {area}/{datasetId}/}. */
+    private static final List<String> AREAS = List.of("staging", "hot", "warm", "cold", "quarantine");
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Lists {@code {area}/{datasetId}/} in every area without creating anything, following no link
+     * and changing nothing, and merges what it finds with the expected objects. Per object: a {@code
+     * .part} file is TEMPORARY; a readable regular file is FINALIZED; a file that cannot be read in full,
+     * a symbolic link (never followed) or anything that is not a regular file is UNREADABLE; an expected
+     * object that is absent is MISSING. Size and SHA-256 are reported when they could be measured, and
+     * the upload attempt is parsed from staging names (ADR-0003). Results are sorted by key.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if an expected object is not
+     *     one of this dataset's, if a dataset directory is a symbolic link or not a directory, or if a
+     *     found name cannot be expressed as an object key
+     * @throws IOException if a dataset directory cannot be listed
+     */
     @Override
-    public StorageInspection inspect(StorageInspectionRequest request) {
-        throw new UnsupportedOperationException("inspect is not implemented yet (#19)");
+    public StorageInspection inspect(StorageInspectionRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        UUID datasetId = request.datasetId();
+        for (StorageReference expected : request.expectedObjects()) {
+            if (!belongsToDataset(datasetId, expected)) {
+                throw new StorageException(
+                        StorageFailure.OBJECT_KEY_REJECTED, "an expected object is not one of this dataset's objects");
+            }
+        }
+
+        Map<String, ObjectEvidence> evidence = new TreeMap<>();
+        for (String area : AREAS) {
+            String directoryKey = area + "/" + datasetId;
+            Path directory = paths.resolveExisting(ObjectPaths.reference(directoryKey));
+            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
+            }
+            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+                throw new StorageException(
+                        StorageFailure.OBJECT_KEY_REJECTED, "a dataset directory is not a directory");
+            }
+            try (DirectoryStream<Path> entries = Files.newDirectoryStream(directory)) {
+                for (Path entry : entries) {
+                    StorageReference reference = foundReference(directoryKey, entry.getFileName().toString());
+                    evidence.put(reference.objectKey(), observe(entry, reference));
+                }
+            }
+        }
+        for (StorageReference expected : request.expectedObjects()) {
+            evidence.computeIfAbsent(
+                    expected.objectKey(),
+                    key -> new ObjectEvidence(expected, ObjectCondition.MISSING, null, null, attemptOf(key)));
+        }
+        return new StorageInspection(datasetId, List.copyOf(evidence.values()));
+    }
+
+    /** Whether {@code reference} names an object directly under one of this dataset's directories. */
+    private static boolean belongsToDataset(UUID datasetId, StorageReference reference) {
+        if (!ObjectPaths.PROVIDER.equals(reference.provider())) {
+            return false;
+        }
+        String key = reference.objectKey();
+        for (String area : AREAS) {
+            String prefix = area + "/" + datasetId + "/";
+            if (key.startsWith(prefix) && key.indexOf('/', prefix.length()) < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static StorageReference foundReference(String directoryKey, String name) throws StorageException {
+        try {
+            return ObjectPaths.reference(directoryKey + "/" + name);
+        } catch (IllegalArgumentException e) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "a stored name cannot be expressed as an object key", e);
+        }
+    }
+
+    /** Observes one directory entry without following links or changing anything. */
+    private static ObjectEvidence observe(Path entry, StorageReference reference) {
+        UUID attempt = attemptOf(reference.objectKey());
+        if (Files.isSymbolicLink(entry) || !Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
+            return new ObjectEvidence(reference, ObjectCondition.UNREADABLE, null, null, attempt);
+        }
+        Long size = null;
+        try {
+            size = Files.size(entry);
+            LocalFiles.Measured measured = LocalFiles.measure(entry);
+            ObjectCondition condition = reference.objectKey().endsWith(PART_SUFFIX)
+                    ? ObjectCondition.TEMPORARY
+                    : ObjectCondition.FINALIZED;
+            return new ObjectEvidence(reference, condition, measured.sizeBytes(), measured.sha256(), attempt);
+        } catch (NoSuchFileException e) {
+            return new ObjectEvidence(reference, ObjectCondition.MISSING, null, null, attempt);
+        } catch (IOException e) {
+            return new ObjectEvidence(reference, ObjectCondition.UNREADABLE, size, null, attempt);
+        }
+    }
+
+    /**
+     * Parses the upload attempt from {@code staging/{datasetId}/{attemptId}.csv[.part]} (ADR-0003).
+     * Returns {@code null} for any other key, including a name that is not exactly a UUID.
+     */
+    static UUID attemptOf(String key) {
+        if (!key.startsWith("staging/")) {
+            return null;
+        }
+        String name = key.substring(key.lastIndexOf('/') + 1);
+        String withoutPart = name.endsWith(PART_SUFFIX) ? name.substring(0, name.length() - PART_SUFFIX.length()) : name;
+        if (!withoutPart.endsWith(".csv")) {
+            return null;
+        }
+        String candidate = withoutPart.substring(0, withoutPart.length() - ".csv".length());
+        try {
+            UUID attempt = UUID.fromString(candidate);
+            return attempt.toString().equals(candidate) ? attempt : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }
