@@ -27,7 +27,8 @@ final class UploadApi implements AutoCloseable {
     final TemporarySchema schema;
     final Path root;
     final ConfigurableApplicationContext app;
-    final HttpClient http = HttpClient.newHttpClient();
+    // HTTP/1.1 as the backend serves it; the JDK default would first try an h2c upgrade.
+    final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
     private final String base;
 
     private UploadApi(TemporarySchema schema, Path root, ConfigurableApplicationContext app) {
