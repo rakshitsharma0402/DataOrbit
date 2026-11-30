@@ -1,0 +1,56 @@
+id	file	sha256	rules	limits	outcome	issues	truncated	records	description
+ENC-A	ENC-A.csv	b57e1a894aa62a12ddad0a68f4caa364a9f5b111631f10e146e28df2f88a7068	LINE_SEPARATORS	default	VALID	-	false	1:id|name;2:1|Ada	ASCII header and one data record
+ENC-B	ENC-B.csv	650887c1e63bbbf0ca2b29f3195237f7f5f0205442f79ddfedc5cd0293ae5bc1	BOM	default	VALID	-	false	1:id|name;2:1|Ada	One leading BOM before the header
+ENC-C	ENC-C.csv	98002ee1573ad26b5cfbda93da32c3f0cc76ee18b52e29422d2b46224f617542	BOM	default	VALID	-	false	1:id|name;2:1|A\uFEFFda	BOM bytes in the middle are data, never stripped
+ENC-D	ENC-D.csv	c1f6a984f064274f8cf8fab13c3172649181a93790c4e1798a6f4bfd7d05b571	ENCODING	default	INVALID	INVALID_ENCODING@2	false	-	Invalid UTF-8 continuation byte
+ENC-E	ENC-E.csv	452da824f5c420208d258bd0410778595a90f661e657bdcc059e00228712a24c	ENCODING	default	INVALID	INVALID_ENCODING@3	false	-	Truncated 3-byte UTF-8 sequence mid-file
+ENC-E2	ENC-E2.csv	ca7b72c219627db642f24ad43018418b70cb7d7d3ca375b0945ac9725263d25d	ENCODING	default	INVALID	INVALID_ENCODING@3	false	-	Truncated 3-byte UTF-8 sequence at end of file
+ENC-F1	ENC-F1.csv	dbf3d720be9bf17bc3bb96dd4afd4c3f02430666a456a7b19ed0b3596e73cd7c	FIELD_LIMIT	field=3	VALID	-	false	1:id|v;2:1|\U0001F600x	Supplementary character counts two UTF-16 units: 3 units within a 3-unit limit
+ENC-F2	ENC-F2.csv	7de0f37f1e04c232229aad49531d649fd1135a94fd480cd35b572d53366638c7	FIELD_LIMIT	field=3	INVALID	FIELD_TOO_LARGE@2	false	-	Two supplementary characters are 4 UTF-16 units, over a 3-unit limit
+LIN-A	LIN-A.csv	b9485148546419a0f6a85e8d708c923557c15d7f3c7d078ef1fa7f7c0f57d5a5	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	LF only
+LIN-B	LIN-B.csv	1de5c212a5516d8fde664d51121e79bcddf304759cba930a72188041c85f5b5c	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	CRLF only
+LIN-C	LIN-C.csv	82a923de6dedd9071823fd5c3533413df745313a2b3251de1b725b5d1f65d305	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	CR only
+LIN-D	LIN-D.csv	9b3f7d52e7935d535e60236840086c066518afc25b9009002f77b19f561898e8	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4;4:5|6	Mixed CRLF, CR and LF
+LIN-E	LIN-E.csv	aeedab1ee7a1043753c9ab768594bc8420d7b85491d0be9421edc3813c237f4c	LINE_SEPARATORS	default	VALID	-	false	1:a|b;2:1|2	No final line separator
+LIN-F	LIN-F.csv	0c56f0fafbdce67b7dea52d82597154cbfffb450d03641b79e6a6f1b6df6bedb	BLANK_LINES,QUOTED_FIELDS,LINE_NUMBERS	default	VALID	-	false	1:a|b;3:1|x\ny;6:2|z	Quoted newline and blank physical lines; record starts at line 3, next at 6
+LIN-G	LIN-G.csv	52b4bc4593965a2d286a14389d895fa0aa12904c87c9bdeec8eb4960969b0dd5	LINE_SEPARATORS,QUOTED_FIELDS,LINE_NUMBERS	default	VALID	-	false	1:a|b;3:1|x\r\ny;5:2|3	Mixed separators with a quoted CRLF kept as data (CSV-LIN-06)
+HDR-A	HDR-A.csv	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	HEADER_KEYS	default	INVALID	EMPTY_FILE@?	false	-	Empty file
+HDR-B	HDR-B.csv	12f99d9308b0f71da1c3695858894375c33ddc68c496ac2a0b6171b9a006e944	BLANK_LINES	default	INVALID	EMPTY_FILE@?	false	-	Only spaces, tabs and blank physical lines
+HDR-C	HDR-C.csv	40d6bfdc74eae2ed68a97137ce414fa4ca6de1b3831cfd9a73c4622d8a8942c1	HEADER_KEYS	default	VALID	NO_DATA_RECORDS@?	false	1:id|name	Header only (CSV-HDR-04)
+HDR-D	HDR-D.csv	4a4010624782f461f710d48990cb8d236a36d2f0da2b6c4c7234752d307b244a	HEADER_KEYS	default	INVALID	EMPTY_HEADER@1	false	-	Empty header cell
+HDR-D2	HDR-D2.csv	04a5a6f65844ab4c1235ba8dc8f38dc862b22288c300b3a64de7c4995da90976	HEADER_KEYS	default	INVALID	EMPTY_HEADER@1	false	-	Header cell empty after strip()
+HDR-E	HDR-E.csv	a012d91c22f5721ee449cab9c4f226f4f473537d3751e44b59307b67550d02ec	HEADER_KEYS	default	INVALID	DUPLICATE_HEADER@1	false	-	Case-insensitive duplicate
+HDR-F	HDR-F.csv	84c9777c62ddc3f9080565722a329bda5cf9184f39be902528d3190cc41eecc3	HEADER_KEYS	default	INVALID	DUPLICATE_HEADER@1	false	-	Composed and decomposed forms are NFC-equivalent (CSV-HDR-03)
+HDR-F2	HDR-F2.csv	522941c0b6e9eb4d57af6ce92c9aa78fbf71e4ee3c4e6c212785c463f8b002e6	HEADER_KEYS	default	INVALID	DUPLICATE_HEADER@1	false	-	Duplicate after strip() and lower-case
+HDR-G	HDR-G.csv	b68d09565f4b3ebe2bd543b568b93915eba2361b9f94ffc703729533ed580e0a	HEADER_KEYS	default	VALID	-	false	1:café|cafe;2:1|2	Different accents are not a duplicate
+HDR-G2	HDR-G2.csv	7a732397e9254d4ea214eaa25ad80b0c7b51ab4dafb040b9ff4223f7eaa54cf2	HEADER_KEYS	default	VALID	-	false	1:Straße|STRASSE;2:1|2	No full case folding: ß and SS stay distinct
+QUO-A	QUO-A.csv	4258e22575c0bf6b7c5a9c4bd757340c386491c602553f7dabb9270665675d10	QUOTED_FIELDS	default	VALID	-	false	1:a|b;2:x,y|z	Quoted comma is data
+QUO-B	QUO-B.csv	fe02d05f5c5fc00c0eaa7339a366f0ee1f02cf314667b6bc2119880eb1311e93	QUOTED_FIELDS	default	VALID	-	false	1:a|b;2:x"y|z	Doubled quote is one literal quote
+QUO-C	QUO-C.csv	4153bae2e206d2ce2e92a9aa4bc7961ecc35b935c8d90ebe13a826e722504126	QUOTE_CLOSING,LINE_NUMBERS	default	INVALID	MALFORMED_CSV@3	false	-	Unclosed quote, reported at the record's first line
+QUO-D	QUO-D.csv	d467833190073ad6e7d822004ef0eca06f2e85dbaab95d07b21286d0c00258aa	QUOTE_IN_UNQUOTED_FIELD	default	INVALID	MALFORMED_CSV@2	false	-	Stray quote in an unquoted field
+QUO-E	QUO-E.csv	c62b645a6c07bc88015749f62e70167bd8df75972829d7b3f10234bead928b93	QUOTE_IN_UNQUOTED_FIELD	default	INVALID	MALFORMED_CSV@2	false	-	Space before an opening quote
+QUO-F	QUO-F.csv	5a6b8bc281c954b35b46e9f67f085359a7e146a83cc386477151d92eb6a96bf9	QUOTE_CLOSING	default	INVALID	MALFORMED_CSV@2	false	-	Space after a closing quote
+QUO-F2	QUO-F2.csv	45000c919e480301a615ced3cb8f2cdf491da32ca18aab9783af00b9c60584b9	QUOTE_CLOSING	default	INVALID	MALFORMED_CSV@2	false	-	Text after a closing quote
+QUO-G	QUO-G.csv	e79033cc77bbfee1b0869b3e71f6b9caa94a40b138c2041bce157aa03e3b5f54	QUOTE_IN_UNQUOTED_FIELD	default	INVALID	MALFORMED_CSV@2	false	-	Backslash is not a quote escape
+QUO-H	QUO-H.csv	58e03b2f7f4da9831c02cbaa9b0df29963dcf4fc4d49865146e808cb4d1395aa	QUOTED_FIELDS	default	VALID	-	false	1:a|b;2:it's|'q'	Single quotes are ordinary characters
+COL-A	COL-A.csv	893a77d69aa1b5e6327860363e0cd85e44905e10fcfb85862f9207ce5d297538	COLUMN_COUNT	default	VALID	-	false	1:a|b|c;2:1||	Trailing empty fields count (CSV-COL-09)
+COL-B	COL-B.csv	ad565476f62fe5f6bfc4b17331ff46bf82e96eb45a10272a39d3d7b7ee9addf7	COLUMN_COUNT	default	INVALID	INCONSISTENT_COLUMNS@2	false	-	Too few fields
+LIM-E	LIM-E.csv	1c9a802f98dbc49556b1a02e3c6337c3f5334c8199959e79dc85cfed3de56af9	RECORD_LIMIT,QUOTED_FIELDS	record=20	VALID	-	false	-	Quoted CRLF counts both bytes: exactly 20 source bytes
+LIM-E2	LIM-E2.csv	e3a3413a6fb7f80b1e96f61e8a26e87a0e10a10953080f5ee7e0d0e219611f42	RECORD_LIMIT,QUOTED_FIELDS	record=20	INVALID	RECORD_TOO_LARGE@2	false	-	Quoted CRLF: 21 source bytes over a 20-byte limit
+LIM-F	LIM-F.csv	7ddf4dccbf9f4b84ab33cc404ce5a5347de0ce696b4963db91d69e5e600bd817	RECORD_LIMIT	record=20	VALID	-	false	-	External CRLF terminator is not counted
+LIM-F2	LIM-F2.csv	ecc8d057ffbf26b6d22e0ecc4d07ac8f2e2d9d5164717b8b1c7ff52ee1a4d34b	RECORD_LIMIT,BOM	record=20	VALID	-	false	-	Leading BOM is not counted in the first record (CSV-BOM-02)
+LIM-Q	LIM-Q.csv	1d8ed2e335ee0cf87b0f1cf5022282d95095f88cbbd3c1acf65e7eeb83616f9a	RECORD_LIMIT,FIELD_LIMIT,QUOTED_FIELDS	record=18;field=8	VALID	-	false	1:a;2:""""""""	8 decoded quote characters are 18 source bytes
+LIM-Q2	LIM-Q2.csv	1d8ed2e335ee0cf87b0f1cf5022282d95095f88cbbd3c1acf65e7eeb83616f9a	RECORD_LIMIT,QUOTED_FIELDS	record=17;field=8	INVALID	RECORD_TOO_LARGE@2	false	-	Doubled quotes count both source bytes
+LIM-Q3	LIM-Q3.csv	1d8ed2e335ee0cf87b0f1cf5022282d95095f88cbbd3c1acf65e7eeb83616f9a	FIELD_LIMIT,QUOTED_FIELDS	record=18;field=7	INVALID	FIELD_TOO_LARGE@2	false	-	Field limit counts decoded units, not source bytes
+LIM-G	LIM-G.csv	2cc4da876d3d5769ad12789ac89a9437c037f5bcbe75d63532d55ad4b12cf40b	BLANK_LINES	default	VALID	NO_DATA_RECORDS@?	false	1:a	Ignored blank lines are not records
+LIM-H	LIM-H.csv	eed7044a3960c3e47079af86ce05f6f6580f9d1759ad0c87763b55095197ebe3	COLUMN_LIMIT,COLUMN_COUNT	default	VALID	-	false	-	Exactly 1,000 fields including trailing empties
+LIM-I	LIM-I.csv	3d9a317a649d698171e50b6e4522e048a0bc29559e26f4e14fd12c0743bb084d	COLUMN_LIMIT	default	INVALID	TOO_MANY_COLUMNS@2	false	-	1,001 fields: TOO_MANY_COLUMNS, not INCONSISTENT_COLUMNS
+LIM-I2	LIM-I2.csv	62e466cc0a267d9908851b55d4094b1a2377f7fad6060717e5e1027ac4bd276f	COLUMN_LIMIT	default	INVALID	TOO_MANY_COLUMNS@1	false	-	1,001 header fields
+LIM-J	LIM-J.csv	0cc32be04df1f8113d40bfa47dca250281360962d425b0abe484aa60c3763e8e	COLUMN_COUNT	default	INVALID	INCONSISTENT_COLUMNS@2	false	-	Wrong width within the maximum
+DIA-B	DIA-B.csv	6d3309b7c46bed01420a6e6e6947e80a844fd0cbc487985439212e3ab340a5f2	ISSUE_BUDGET	issues=3	INVALID	INCONSISTENT_COLUMNS@2;INCONSISTENT_COLUMNS@3;INCONSISTENT_COLUMNS@4	true	-	Budget full and more findings exist: truncated
+DIA-B2	DIA-B2.csv	4f00f38406ed869d725aeea282050c62d5604efce4319816b34d297436535817	ISSUE_BUDGET	issues=3	INVALID	INCONSISTENT_COLUMNS@2;INCONSISTENT_COLUMNS@3;INCONSISTENT_COLUMNS@4	false	-	Budget exactly full, nothing more: not truncated
+DIA-C	DIA-C.csv	f17a446169f10c1d049288345f1656c364ed7a221ae86ff54731877bf7c2ed6f	ENCODING,ISSUE_BUDGET	default	INVALID	INVALID_ENCODING@2	false	-	Fatal error stops without invented downstream issues
+DIA-C2	DIA-C2.csv	004fb85ec2150cf2cc3ff7809576187757dc5def27213ce7b2a35b8acdeb62aa	QUOTE_CLOSING,ISSUE_BUDGET	default	INVALID	INCONSISTENT_COLUMNS@2;MALFORMED_CSV@3	false	-	Ordinary issue, then a fatal one; nothing after it
+ENC-G	ENC-G.csv	c78d00a889f85a55a2c09c52e7e272183caf80af3d82aaaa667f7a686f1465be	ENCODING,LINE_NUMBERS	default	INVALID	INVALID_ENCODING@2	false	-	Bad byte on line 4 inside a quoted field that begins on line 2: reported where the record begins
+LIN-H	LIN-H.csv	4e51e9d88afd8701cb9c55753a707ed47c5535102b5b9147636af960f9668e19	BLANK_LINES,RECORD_LIMIT	field=5;record=20	VALID	-	false	1:id|v;2:1|a;4:2|b	A whitespace-only line longer than the field and record limits is ignored
+LIN-I	LIN-I.csv	5a1b9f488ee90a28ec87f7c60000f760dcc90e5ee8fad117c6d19d7e1de1ff47	FIELD_LIMIT,BLANK_LINES	field=5	INVALID	FIELD_TOO_LARGE@2	false	-	Six spaces of leading whitespace then content: a field over the 5-unit limit
