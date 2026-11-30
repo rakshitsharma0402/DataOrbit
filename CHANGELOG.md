@@ -10,6 +10,16 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 **Milestone 3 (CSV Validation & Classification) complete** (closed 2026-11-30). The parser experiment selected FastCSV 4.4.1 (ADR-0004). `StrictCsvFileValidator` passes the conformance suite: 62 tests named CSV-ENC-01 to CSV-DIA-10, from 55 workbook fixtures and 6 generated boundary fixtures. Valid and pathological inputs of up to 250 MB stay correct under a 64 MiB heap in every build. `ThresholdDatasetClassifier` passes every CLS-01 and CLS-02 boundary. 520 backend tests in total. Issues #28–#31, pull requests #32–#35. The evidence is in the GitHub milestone description.
 
+**Milestone 4 (Ingestion & Persistence) complete** (closed 2026-12-01). An API-driven upload ends with the correct `datasets` row, a SHA-256 that matches the bytes, and deterministic `409` and `413` responses. Underneath:
+- the five-table lifecycle schema
+- exclusive runtime ownership
+- validated startup settings, with immutable policy revisions (CLS-03)
+- fenced upload claims (UPL-01, UPL-02)
+- evidence-based recovery (UPL-03)
+- one stable error envelope (API-01)
+
+652 backend tests in total. Issues #22 and #36–#40, pull requests #41–#46. The evidence is in the GitHub milestone description.
+
 ### Added
 
 - Repository documentation: README, CONTRIBUTING, architecture decision records (ADR-0001 to ADR-0005), milestone and backlog plans, issue and pull request templates, and the GitHub Engineering Standard.
