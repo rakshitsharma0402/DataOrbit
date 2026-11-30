@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import javax.sql.DataSource;
@@ -102,6 +103,30 @@ class RuntimeOwnershipTest {
                 unlock.execute();
             }
             TestApplication.start(schema.flywaySettings()).close();
+        }
+    }
+
+    @Test
+    void losingTheLockSessionShutsTheApplicationDown() throws Exception {
+        try (TemporarySchema schema = TemporarySchema.create();
+                ConfigurableApplicationContext app = TestApplication.start(schema.flywaySettings());
+                Connection admin = schema.connection()) {
+            RuntimeOwnership ownership = app.getBean(RuntimeOwnership.class);
+            OwnershipWatch watch = app.getBean(OwnershipWatch.class);
+            assertThat(watch.check()).isTrue();
+
+            try (PreparedStatement terminate = admin.prepareStatement("SELECT pg_terminate_backend(?)")) {
+                terminate.setInt(1, ownership.backendPid());
+                terminate.execute();
+            }
+
+            assertThat(watch.check()).isFalse();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (app.isActive() && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            assertThat(app.isActive()).as("application closed").isFalse();
+            assertThat(lockHolders(admin)).isEmpty();
         }
     }
 
