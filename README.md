@@ -160,6 +160,15 @@ Defaults live in `backend/dataorbit-app/src/main/resources/application.yml`. Ove
 | `spring.datasource.password` | from `DATAORBIT_DB_PASSWORD` | Required; no default |
 | `dataorbit.frontend-origin` | `http://127.0.0.1:5173` | Required; the only browser origin the API accepts |
 | `dataorbit.storage.root` | from `DATAORBIT_STORAGE_ROOT` | Required; no default. An absolute path to an existing directory that DataOrbit can read and write. DataOrbit never creates or removes it |
+| `dataorbit.upload.max-bytes` | `250000000` | Positive; largest accepted upload, in decimal bytes |
+| `dataorbit.validation.max-field-utf16-code-units` | `1000000` | Positive, at most 536,866,814; UTF-16 code units in one CSV field |
+| `dataorbit.validation.max-record-bytes` | `4194304` | Positive; UTF-8 source bytes in one CSV record (4 MiB) |
+| `dataorbit.validation.max-columns` | `1000` | Positive; fields in one CSV record |
+| `dataorbit.validation.max-reported-issues` | `100` | Positive; issues kept in one validation report |
+| `dataorbit.classification.hot-max-bytes` | `10000000` | Not negative; largest HOT size, in decimal bytes |
+| `dataorbit.classification.warm-max-bytes` | `100000000` | Greater than the HOT maximum; largest WARM size, in decimal bytes |
+
+Every setting is checked at startup, before any database migration. A changed HOT or WARM threshold takes effect at the next start and is recorded as a new classification-policy revision; earlier revisions are never changed.
 
 ### Continuous integration
 
