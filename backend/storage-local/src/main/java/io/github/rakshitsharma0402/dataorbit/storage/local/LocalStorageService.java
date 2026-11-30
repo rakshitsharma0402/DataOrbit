@@ -30,8 +30,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -44,11 +42,12 @@ import java.util.UUID;
 public final class LocalStorageService implements StorageService {
 
     /** Bytes read from a source and written to disk per step. Memory use does not grow with file size. */
-    static final int BUFFER_BYTES = 64 * 1024;
+    static final int BUFFER_BYTES = LocalFiles.BUFFER_BYTES;
 
-    static final String PART_SUFFIX = ".part";
+    static final String PART_SUFFIX = LocalFiles.PART_SUFFIX;
 
     private final ObjectPaths paths;
+    private final VerifiedCopy verifiedCopy;
 
     /**
      * @param storageRoot absolute path to an existing directory that this backend alone owns
@@ -56,8 +55,16 @@ public final class LocalStorageService implements StorageService {
      * @throws IOException if the root cannot be resolved
      */
     public LocalStorageService(Path storageRoot) throws IOException {
-        this.paths = new ObjectPaths(storageRoot);
+        this(storageRoot, CopyFaults.NONE);
     }
+
+    /** For failure-injection tests only. */
+    LocalStorageService(Path storageRoot, CopyFaults faults) throws IOException {
+        this.paths = new ObjectPaths(storageRoot);
+        this.verifiedCopy = new VerifiedCopy(paths, faults);
+    }
+
+    private static final String FINAL_STAGING_EXISTS = "a finalized object for this upload attempt already exists";
 
     /** The finalized staging key for an upload attempt (ADR-0003). Built from identifiers only. */
     static String stagedKey(UUID datasetId, UUID uploadAttemptId) {
@@ -87,7 +94,7 @@ public final class LocalStorageService implements StorageService {
         StorageReference finalReference = ObjectPaths.reference(key);
         Path part = paths.resolveForWrite(ObjectPaths.reference(key + PART_SUFFIX));
         Path target = paths.resolveExisting(finalReference);
-        requireAbsent(target);
+        LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
 
         FileChannel channel;
         try {
@@ -100,22 +107,22 @@ public final class LocalStorageService implements StorageService {
 
         // From here on, the .part file exists because this call created it, so it is safe to remove.
         try {
-            MessageDigest digest = sha256();
+            MessageDigest digest = LocalFiles.sha256();
             long sizeBytes;
             try (channel) {
                 sizeBytes = copy(source, channel, digest, request.maximumAllowedBytes());
                 channel.force(true);
             }
-            requireAbsent(target);
+            LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
             Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
             return new StagingResult(
                     request.datasetId(),
                     finalReference,
                     SafeFilenames.sanitize(request.originalFilename()),
                     sizeBytes,
-                    HexFormat.of().formatHex(digest.digest()));
+                    LocalFiles.hex(digest));
         } catch (Throwable failure) {
-            removeOwnTemporary(part, failure);
+            LocalFiles.removeOwnTemporary(part, failure);
             throw failure;
         }
     }
@@ -146,35 +153,6 @@ public final class LocalStorageService implements StorageService {
             while (wrapper.hasRemaining()) {
                 channel.write(wrapper);
             }
-        }
-    }
-
-    /**
-     * Refuses to finalize onto an existing object. Java's atomic move may replace an existing file on
-     * POSIX systems, so the check is explicit. Attempt IDs are fresh UUIDs and one backend owns the
-     * root (ADR-0002), so nothing can appear between this check and the move.
-     */
-    private static void requireAbsent(Path target) throws StorageException {
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            throw new StorageException(
-                    StorageFailure.OBJECT_ALREADY_EXISTS, "a finalized object for this upload attempt already exists");
-        }
-    }
-
-    private static void removeOwnTemporary(Path part, Throwable failure) {
-        try {
-            Files.deleteIfExists(part);
-        } catch (IOException e) {
-            // Left in place; inspection reports it as TEMPORARY for reconciliation.
-            failure.addSuppressed(e);
-        }
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("every Java runtime must provide SHA-256", e);
         }
     }
 
