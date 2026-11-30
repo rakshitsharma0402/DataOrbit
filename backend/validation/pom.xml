@@ -39,6 +39,33 @@
     <build>
         <plugins>
             <!--
+              Two test runs. default-test: everything except the bounded-memory tests. bounded-memory:
+              only those, in a JVM capped at 64 MiB of heap, so a 250 MB input that completes or stops
+              correctly cannot have been held in memory (ADR-0004).
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>bounded-memory</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bounded-memory</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>bounded-memory</groups>
+                            <argLine>-Xmx64m</argLine>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
               Dependency direction (handbook chapter 05).
               Allowed DataOrbit modules: storage-api.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
