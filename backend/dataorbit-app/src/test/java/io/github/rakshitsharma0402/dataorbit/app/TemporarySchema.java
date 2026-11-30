@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.output.MigrateResult;
+
 /**
  * A uniquely named, empty schema in the test database, dropped on close. Tests that need a
  * database "from empty" use one, so they never depend on, or damage, any other schema.
@@ -56,6 +59,29 @@ final class TemporarySchema implements AutoCloseable {
     List<String> appliedMigrations() throws SQLException {
         return query("SELECT version || ':' || success FROM " + name
                 + ".flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
+    }
+
+    /** Applies the real migrations (classpath:db/migration) to this schema without starting the app. */
+    MigrateResult migrate() {
+        return Flyway.configure()
+                .dataSource(URL, USER, PASSWORD)
+                .schemas(name)
+                .defaultSchema(name)
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
+    }
+
+    /** A new connection whose search path is this schema only. The caller closes it. */
+    Connection connection() throws SQLException {
+        Connection connection = connect();
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("SET search_path TO " + name);
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
+        }
+        return connection;
     }
 
     @Override
