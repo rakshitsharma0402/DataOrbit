@@ -21,3 +21,5 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+# Spring Boot reads config/application.yml from the folder the backend starts in (docs/setup.md)
+/config/application.yml
