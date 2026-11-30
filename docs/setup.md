@@ -108,6 +108,21 @@ Add the export to your shell profile next to the database password. `~` is not e
 
 Tests never use this folder. Tests that don't store files share the system temp directory, and tests that do use their own temporary root.
 
+## Local settings file (optional)
+
+Instead of exporting variables in your shell profile, you can keep your personal settings in a file. Spring Boot reads `config/application.yml` from the folder the backend is started in, so starting it from the repository root (as the README does) picks up `DataOrbit/config/application.yml`. The file is git-ignored and must never be committed:
+
+```yaml
+spring:
+  datasource:
+    password: <the dataorbit role password>
+dataorbit:
+  storage:
+    root: /absolute/path/to/your/storage
+```
+
+Which value wins: a command-line argument, then an environment variable (such as `DATAORBIT_STORAGE_ROOT`), then this file, then the committed defaults in `backend/dataorbit-app/src/main/resources/application.yml`. Tests never read this file: Maven runs them from `backend/dataorbit-app`.
+
 One backend at a time owns a database: it holds the advisory lock `0x446174614F726231` ("DataOrb1") for as long as it runs ([ADR-0002](adr/0002-exclusive-runtime-ownership-via-advisory-lock.md)). To see which session holds it:
 
 ```bash

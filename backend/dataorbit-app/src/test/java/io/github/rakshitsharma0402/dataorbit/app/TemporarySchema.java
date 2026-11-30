@@ -11,8 +11,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
+import javax.sql.DataSource;
+
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.output.MigrateResult;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * A uniquely named, empty schema in the test database, dropped on close. Tests that need a
@@ -45,9 +48,18 @@ final class TemporarySchema implements AutoCloseable {
         return name;
     }
 
-    /** Settings that point Flyway, and the app's default schema, at this schema. */
+    /** Settings that point Flyway, and the app's pooled connections, at this schema. */
     String[] flywaySettings() {
-        return new String[] {"spring.flyway.schemas=" + name, "spring.flyway.default-schema=" + name};
+        return new String[] {
+            "spring.flyway.schemas=" + name,
+            "spring.flyway.default-schema=" + name,
+            "spring.datasource.hikari.schema=" + name
+        };
+    }
+
+    /** A simple data source whose connections use this schema. */
+    DataSource dataSource() {
+        return new DriverManagerDataSource(URL + (URL.contains("?") ? "&" : "?") + "currentSchema=" + name, USER, PASSWORD);
     }
 
     boolean hasTable(String table) throws SQLException {

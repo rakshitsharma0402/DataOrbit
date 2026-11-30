@@ -45,6 +45,11 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - A second backend on the same database fails to start with a short report naming only the database.
   - A check every 5 seconds confirms the lock is still held. If it is lost, the backend logs it and shuts down.
 - Storage root setting (Milestone 4, #22): `dataorbit.storage.root`, set with `DATAORBIT_STORAGE_ROOT`, is required. It must be an absolute path to an existing directory that DataOrbit can read, write and search. DataOrbit never creates it. An invalid value stops startup before any migration, with a report naming the setting but never the path. `dataorbit-app` builds the single `StorageService` bean (`LocalStorageService`) from it.
+- Policy settings and revisions (Milestone 4, #38):
+  - Settings for the upload maximum, the four CSV validation limits and the HOT/WARM thresholds, with the handbook defaults in `application.yml`. Every value is checked before any migration. The CSV field limit is also capped at what the parser can enforce.
+  - The immutable `CsvValidationPolicy` and `ClassificationPolicy` are built once at startup.
+  - After taking runtime ownership, the backend records the classification thresholds in `classification_policies`. Unchanged thresholds reuse the latest revision; changed ones add the next revision, and earlier revisions stay exact (CLS-03). The `ClassificationPolicy` in use is built from that recorded revision.
+  - An untracked `config/application.yml` at the repository root can hold personal settings such as the storage root (see `docs/setup.md`).
 
 ### Changed
 
