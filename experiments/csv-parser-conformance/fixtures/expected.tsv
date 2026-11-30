@@ -5,8 +5,8 @@ ENC-C	ENC-C.csv	98002ee1573ad26b5cfbda93da32c3f0cc76ee18b52e29422d2b46224f617542
 ENC-D	ENC-D.csv	c1f6a984f064274f8cf8fab13c3172649181a93790c4e1798a6f4bfd7d05b571	ENCODING	default	INVALID	INVALID_ENCODING@2	false	-	Invalid UTF-8 continuation byte
 ENC-E	ENC-E.csv	452da824f5c420208d258bd0410778595a90f661e657bdcc059e00228712a24c	ENCODING	default	INVALID	INVALID_ENCODING@3	false	-	Truncated 3-byte UTF-8 sequence mid-file
 ENC-E2	ENC-E2.csv	ca7b72c219627db642f24ad43018418b70cb7d7d3ca375b0945ac9725263d25d	ENCODING	default	INVALID	INVALID_ENCODING@3	false	-	Truncated 3-byte UTF-8 sequence at end of file
-ENC-F1	ENC-F1.csv	0f000ec695800d62c64397c11c1afda4219b38f6fa955fdc5a25ff2756348d35	FIELD_LIMIT	field=3	VALID	-	false	1:id|name;2:1|\U0001F600x	Supplementary character counts two UTF-16 units: 3 units within a 3-unit limit
-ENC-F2	ENC-F2.csv	a61ac5dbe9947d458f76dc9b2f6dd9c3dc60d4a5c14a9f6eff52f3f2c0456a8f	FIELD_LIMIT	field=3	INVALID	FIELD_TOO_LARGE@2	false	-	Two supplementary characters are 4 UTF-16 units, over a 3-unit limit
+ENC-F1	ENC-F1.csv	dbf3d720be9bf17bc3bb96dd4afd4c3f02430666a456a7b19ed0b3596e73cd7c	FIELD_LIMIT	field=3	VALID	-	false	1:id|v;2:1|\U0001F600x	Supplementary character counts two UTF-16 units: 3 units within a 3-unit limit
+ENC-F2	ENC-F2.csv	7de0f37f1e04c232229aad49531d649fd1135a94fd480cd35b572d53366638c7	FIELD_LIMIT	field=3	INVALID	FIELD_TOO_LARGE@2	false	-	Two supplementary characters are 4 UTF-16 units, over a 3-unit limit
 LIN-A	LIN-A.csv	b9485148546419a0f6a85e8d708c923557c15d7f3c7d078ef1fa7f7c0f57d5a5	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	LF only
 LIN-B	LIN-B.csv	1de5c212a5516d8fde664d51121e79bcddf304759cba930a72188041c85f5b5c	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	CRLF only
 LIN-C	LIN-C.csv	82a923de6dedd9071823fd5c3533413df745313a2b3251de1b725b5d1f65d305	LINE_SEPARATORS,LINE_NUMBERS	default	VALID	-	false	1:a|b;2:1|2;3:3|4	CR only
