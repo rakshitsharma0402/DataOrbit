@@ -114,6 +114,21 @@ It answers `{"name":"DataOrbit","version":"0.1.0-SNAPSHOT"}`. To see the applied
 psql -h 127.0.0.1 -U dataorbit -d dataorbit -c 'select version, description, success from flyway_schema_history;'
 ```
 
+To upload a CSV, reserve a dataset, then stream the file as the raw request body (`text/csv`, no form encoding):
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/api/v1/uploads/initialize \
+  -H 'Content-Type: application/json' \
+  -d '{"originalFilename":"sales.csv","declaredSizeBytes":'"$(wc -c < sales.csv)"'}'
+# {"datasetId":"6e0c9db2-…"}
+
+curl -s -X PUT http://127.0.0.1:8080/api/v1/uploads/6e0c9db2-…/content \
+  -H 'Content-Type: text/csv' --data-binary @sales.csv
+# {"datasetId":"6e0c9db2-…","safeFilename":"sales.csv","sizeBytes":…,"sha256Checksum":"…"}
+```
+
+The upload succeeds only once the bytes are staged and recorded in PostgreSQL. A second upload for the same dataset gets `409`, and a file over `dataorbit.upload.max-bytes` gets `413` with nothing stored. Errors are JSON: `{"code":"…","message":"…","datasetId":"…"}`. If a client sends much more than the maximum (over about 2 MB beyond it), the server may close the connection before the client reads the `413`. The dataset is still left ready for a new upload.
+
 ### 4. Start the frontend
 
 In a second terminal, install the exact dependency versions from the lockfile, then start the dev server:
