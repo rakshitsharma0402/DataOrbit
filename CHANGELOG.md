@@ -4,6 +4,8 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+**Milestone 1 (Project Foundation) complete** (closed 2026-11-23, evidence re-run 2026-11-30). Clean build of the nine-module backend (66 tests) and the frontend, local startup from the README commands, Flyway baseline recorded in `flyway_schema_history`, and the frontend showing the backend version through CORS. Issues #1–#7, pull requests #8–#14. The evidence is in the GitHub milestone description.
+
 ### Added
 
 - Repository documentation: README, CONTRIBUTING, architecture decision records (ADR-0001 to ADR-0005), milestone and backlog plans, issue and pull request templates, and the GitHub Engineering Standard.
