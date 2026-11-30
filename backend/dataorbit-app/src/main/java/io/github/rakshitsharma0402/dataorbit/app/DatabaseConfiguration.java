@@ -8,6 +8,7 @@ import org.springframework.core.env.Environment;
 import io.github.rakshitsharma0402.dataorbit.configuration.DataOrbitProperties;
 import io.github.rakshitsharma0402.dataorbit.configuration.LoopbackBindAddress;
 import io.github.rakshitsharma0402.dataorbit.configuration.RequiredSetting;
+import io.github.rakshitsharma0402.dataorbit.configuration.StorageProperties;
 
 /**
  * Database assembly. Flyway itself is configured by Spring Boot from {@code spring.flyway.*}
@@ -29,7 +30,8 @@ class DatabaseConfiguration {
      */
     @Bean
     FlywayConfigurationCustomizer validateSettingsBeforeMigrating(
-            LoopbackBindAddress bindAddress, DataOrbitProperties properties, Environment environment) {
+            LoopbackBindAddress bindAddress, DataOrbitProperties properties, StorageProperties storage,
+            Environment environment) {
         RequiredSetting.requirePresent(PASSWORD_SETTING, databasePassword(environment),
                 "set the DATAORBIT_DB_PASSWORD environment variable (see docs/setup.md)");
         return configuration -> {
