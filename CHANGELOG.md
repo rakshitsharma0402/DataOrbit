@@ -39,6 +39,11 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Conformance suite: the experiment's 52 workbook fixtures plus three new ones (ENC-G, LIN-H, LIN-I) and six generated boundary fixtures, named CSV-ENC-01 to CSV-DIA-10. Bounded-memory runs under a 64 MiB heap cover valid and pathological inputs of up to 250 MB, in every build.
 - Storage-tier classification (Milestone 3, #31): `DatasetClassifier` with `ThresholdDatasetClassifier`, `ClassificationRequest`, `ClassificationResult` and the immutable `ClassificationPolicy`. Inclusive thresholds in exact decimal bytes (defaults: HOT up to 10,000,000, WARM up to 100,000,000, COLD above). The policy rejects a negative HOT maximum and a WARM maximum not above it. A result carries the request's dataset ID, the size and the policy it was decided with, and cannot contradict them. No upload cap, no I/O, no configuration access.
 - Lifecycle schema (Milestone 4, #36): Flyway migration `V2__lifecycle_schema.sql` creates the five tables from handbook chapter 13: `datasets`, `processing_jobs`, `processing_events`, `classification_policies` and `maintenance_tasks`. States are `TEXT` with `CHECK` lists, instants are `TIMESTAMPTZ`, and stored objects are provider + object key. Cross-column checks reject impossible datasets (an upload claim without an owner, STAGED without its checksum, STORED without a tier). A partial unique index allows at most one active processing job per dataset, and at most one open maintenance task per dataset and type. An event's job must belong to the same dataset. Triggers make events append-only and policy revisions immutable (SQLSTATE `DOR01`).
+- Exclusive runtime ownership (Milestone 4, #37, ADR-0002):
+  - After migrations and before accepting requests, the backend takes a session-level PostgreSQL advisory lock (`0x446174614F726231`) on a dedicated connection outside the pool.
+  - Only then does it create its `ApplicationRunId` (in `status`), the owner that claims will record.
+  - A second backend on the same database fails to start with a short report naming only the database.
+  - A check every 5 seconds confirms the lock is still held. If it is lost, the backend logs it and shuts down.
 
 ### Changed
 
