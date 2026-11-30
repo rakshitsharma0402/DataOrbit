@@ -95,6 +95,19 @@ export DATAORBIT_DB_PASSWORD='<your password>'
 
 Put that line in your shell profile, or in an untracked `.env` file you `source`; `.env` files are git-ignored. Never commit the password or a real connection string.
 
+## Storage root
+
+The backend keeps uploaded and stored files under one folder, set with `DATAORBIT_STORAGE_ROOT` (the `dataorbit.storage.root` setting). It must be an absolute path to an existing directory that your user can read and write. DataOrbit never creates or removes this folder, so a typo fails startup instead of silently starting an empty store:
+
+```bash
+mkdir -p "$HOME/dataorbit-storage"
+export DATAORBIT_STORAGE_ROOT="$HOME/dataorbit-storage"
+```
+
+Add the export to your shell profile next to the database password. `~` is not expanded inside the setting, so use `$HOME` or the full path. Back up this folder together with the database ([handbook chapter 20](book/chapters/20-operating-the-local-system-responsibly.md)); one without the other cannot be restored consistently.
+
+Tests never use this folder. Tests that don't store files share the system temp directory, and tests that do use their own temporary root.
+
 One backend at a time owns a database: it holds the advisory lock `0x446174614F726231` ("DataOrb1") for as long as it runs ([ADR-0002](adr/0002-exclusive-runtime-ownership-via-advisory-lock.md)). To see which session holds it:
 
 ```bash
