@@ -2,8 +2,12 @@ package io.github.rakshitsharma0402.dataorbit.storage.local;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.sun.management.UnixOperatingSystemMXBean;
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectCondition;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineResult;
@@ -12,6 +16,7 @@ import io.github.rakshitsharma0402.dataorbit.storage.api.StagingRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StagingResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageException;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageFailure;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StorageInspectionRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReference;
@@ -23,6 +28,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.OperatingSystemMXBean;
 import java.nio.channels.FileChannel;
 import java.nio.channels.WritableByteChannel;
 import java.nio.file.Files;
@@ -31,6 +38,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
@@ -384,6 +392,212 @@ class StorageFailureInjectionTest {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Path safety
+
+    @Nested
+    @DisplayName("Path safety: no operation reads, writes or deletes outside the storage root (handbook ch. 17)")
+    class PathSafety {
+
+        @ParameterizedTest(name = "\"{0}\"")
+        @ValueSource(strings = {
+            "../outside/sentinel.csv", "staging/../../outside/sentinel.csv", "/etc/passwd", "staging\\..\\x.csv",
+            "hot/a\u0000.csv", "", "hot//x.csv", "./hot/x.csv",
+        })
+        void unsafeKeysCannotEvenBeExpressed(String key) {
+            assertThatThrownBy(() -> new StorageReference("local", key)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void stageIntoASymlinkedArea() throws IOException {
+            Files.createSymbolicLink(root.resolve("staging"), outside);
+
+            expectRejectedAndOutsideUnchanged(() -> stage(bytes(10, 1), 100));
+        }
+
+        @Test
+        void openThroughASymlinkedAreaOrObject() throws IOException {
+            Path fakeDataset = Files.createDirectories(outside.resolve(DATASET.toString()));
+            Files.writeString(fakeDataset.resolve(DATASET + ".csv"), "outside bytes");
+            Files.createSymbolicLink(root.resolve("hot"), outside);
+            Path warm = Files.createDirectories(root.resolve("warm/" + DATASET));
+            Files.createSymbolicLink(warm.resolve(DATASET + ".csv"), outside.resolve("sentinel.csv"));
+
+            expectRejectedAndOutsideUnchanged(() -> storage.open(read("hot/" + DATASET + "/" + DATASET + ".csv")));
+            expectRejectedAndOutsideUnchanged(() -> storage.open(read("warm/" + DATASET + "/" + DATASET + ".csv")));
+        }
+
+        @Test
+        void transferToASymlinkedAreaOrFromASymlinkedSource() throws IOException {
+            StagingResult staged = stage(bytes(COPY_SIZE, 2), 10_000_000);
+            Files.createSymbolicLink(root.resolve("warm"), outside);
+            Path link = root.resolve("staging/" + DATASET + "/linked.csv");
+            Files.createSymbolicLink(link, outside.resolve("sentinel.csv"));
+
+            expectRejectedAndOutsideUnchanged(() -> storage.transfer(new VerifiedTransferRequest(
+                    DATASET, staged.reference(), StorageTier.WARM, staged.sha256Checksum())));
+            expectRejectedAndOutsideUnchanged(() -> storage.transfer(new VerifiedTransferRequest(
+                    DATASET, ObjectPaths.reference("staging/" + DATASET + "/linked.csv"), StorageTier.HOT,
+                    sha256(Files.readAllBytes(outside.resolve("sentinel.csv"))))));
+        }
+
+        @Test
+        void quarantineToASymlinkedArea() throws IOException {
+            StagingResult staged = stage(bytes(COPY_SIZE, 3), 10_000_000);
+            Files.createSymbolicLink(root.resolve("quarantine"), outside);
+
+            expectRejectedAndOutsideUnchanged(() -> storage.quarantine(
+                    new QuarantineRequest(DATASET, staged.reference(), staged.sha256Checksum())));
+        }
+
+        @Test
+        void cleanupCannotBeAuthorizedByAMatchingCopyOutsideTheRoot() throws IOException {
+            byte[] content = bytes(COPY_SIZE, 4);
+            StagingResult staged = stage(content, 10_000_000);
+            Path fakeDataset = Files.createDirectories(outside.resolve(DATASET.toString()));
+            Files.write(fakeDataset.resolve(DATASET + ".csv"), content);
+            Files.createSymbolicLink(root.resolve("hot"), outside);
+
+            expectRejectedAndOutsideUnchanged(() -> storage.cleanupStaging(new StagingCleanupRequest(
+                    DATASET, staged.reference(), ObjectPaths.reference("hot/" + DATASET + "/" + DATASET + ".csv"),
+                    staged.sha256Checksum())));
+            assertThat(readBack(staged.reference())).isEqualTo(content);
+        }
+
+        @Test
+        void cleanupNeverDeletesThroughASymlinkedStagedObject() throws IOException {
+            byte[] content = bytes(COPY_SIZE, 5);
+            StagingResult staged = stage(content, 10_000_000);
+            VerifiedTransferResult retained = storage.transfer(new VerifiedTransferRequest(
+                    DATASET, staged.reference(), StorageTier.HOT, staged.sha256Checksum()));
+            Files.write(outside.resolve("copy.csv"), content);
+            Files.delete(root.resolve(stagedKey()));
+            Files.createSymbolicLink(root.resolve(stagedKey()), outside.resolve("copy.csv"));
+
+            expectRejectedAndOutsideUnchanged(() -> storage.cleanupStaging(new StagingCleanupRequest(
+                    DATASET, staged.reference(), retained.destinationReference(), staged.sha256Checksum())));
+        }
+
+        @Test
+        void quarantineRemovalNeverDeletesThroughASymlink() throws IOException {
+            String sentinelSha = sha256(Files.readAllBytes(outside.resolve("sentinel.csv")));
+            StorageReference key = ObjectPaths.reference("quarantine/" + DATASET + "/" + DATASET + ".csv");
+            Path dir = Files.createDirectories(root.resolve("quarantine/" + DATASET));
+            Files.createSymbolicLink(dir.resolve(DATASET + ".csv"), outside.resolve("sentinel.csv"));
+
+            expectRejectedAndOutsideUnchanged(() -> storage.removeQuarantinedObject(
+                    new QuarantineRemovalRequest(DATASET, key, sentinelSha)));
+
+            Files.delete(dir.resolve(DATASET + ".csv"));
+            Files.delete(dir);
+            Files.copy(outside.resolve("sentinel.csv"), outside.resolve(DATASET + ".csv"));
+            Files.createSymbolicLink(dir, outside);
+
+            expectRejectedAndOutsideUnchanged(() -> storage.removeQuarantinedObject(
+                    new QuarantineRemovalRequest(DATASET, key, sentinelSha)));
+        }
+
+        @Test
+        void inspectRefusesASymlinkedDatasetDirectoryAndNeverFollowsASymlinkedFile() throws IOException {
+            Files.createDirectory(root.resolve("cold"));
+            Files.createSymbolicLink(root.resolve("cold/" + DATASET), outside);
+
+            expectRejectedAndOutsideUnchanged(() -> storage.inspect(new StorageInspectionRequest(DATASET, List.of())));
+
+            Files.delete(root.resolve("cold/" + DATASET));
+            Path dir = Files.createDirectories(root.resolve("hot/" + DATASET));
+            Files.createSymbolicLink(dir.resolve(DATASET + ".csv"), outside.resolve("sentinel.csv"));
+            Map<String, String> before = tree(outside);
+
+            assertThat(storage.inspect(new StorageInspectionRequest(DATASET, List.of())).objects())
+                    .singleElement()
+                    .satisfies(e -> {
+                        assertThat(e.condition()).isEqualTo(ObjectCondition.UNREADABLE);
+                        assertThat(e.observedSha256()).isNull();
+                    });
+            assertThat(tree(outside)).isEqualTo(before);
+        }
+
+        void expectRejectedAndOutsideUnchanged(ThrowingCallable call) throws IOException {
+            Map<String, String> before = tree(outside);
+            expectFailure(call, StorageFailure.OBJECT_KEY_REJECTED);
+            assertThat(tree(outside)).isEqualTo(before);
+        }
+
+        StorageReadRequest read(String key) {
+            return new StorageReadRequest(ObjectPaths.reference(key));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Resource safety
+
+    @Nested
+    @DisplayName("Resource safety: failing operations do not leak file handles")
+    class ResourceSafety {
+
+        static final int REPEATS = 50;
+        static final long ALLOWANCE = 5;
+        static final UUID FAILING_ATTEMPT = UUID.fromString("22222222-3333-4444-8555-666666666666");
+
+        @Test
+        void failingOperationsCloseEveryFileTheyOpen() throws Exception {
+            OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
+            assumeTrue(os instanceof UnixOperatingSystemMXBean, "open file count is only available on Unix JVMs");
+            UnixOperatingSystemMXBean unix = (UnixOperatingSystemMXBean) os;
+
+            byte[] content = bytes(COPY_SIZE, 50);
+            StagingResult staged = stage(content, 10_000_000);
+            VerifiedTransferRequest toHot =
+                    new VerifiedTransferRequest(DATASET, staged.reference(), StorageTier.HOT, staged.sha256Checksum());
+            VerifiedTransferResult cold = storage.transfer(
+                    new VerifiedTransferRequest(DATASET, staged.reference(), StorageTier.COLD, staged.sha256Checksum()));
+            VerifiedCopyTest.flipOneByte(root.resolve(cold.destinationReference().objectKey()), 0);
+            QuarantineResult quarantined = storage.quarantine(
+                    new QuarantineRequest(DATASET, staged.reference(), staged.sha256Checksum()));
+            LocalStorageService writeFails = faulty(writeFailsAfter(CHUNK, new IOException("write failed")));
+            LocalStorageService corrupts = faulty(corruptBeforeVerify(Corruption.FLIPPED));
+            LocalStorageService crashes = faulty(failBeforeVerify(new IOException("interrupted")));
+
+            List<ThrowingCallable> failing = List.of(
+                    () -> storage.stage(
+                            new StagingRequest(DATASET, FAILING_ATTEMPT, "a.csv", 10_000_000),
+                            new FailingStream(content, CHUNK + 1, new IOException("reset"))),
+                    () -> storage.stage(
+                            new StagingRequest(DATASET, FAILING_ATTEMPT, "a.csv", CHUNK),
+                            new ByteArrayInputStream(content)),
+                    () -> storage.open(new StorageReadRequest(ObjectPaths.reference("hot/missing.csv"))),
+                    () -> writeFails.transfer(toHot),
+                    () -> corrupts.transfer(toHot),
+                    () -> crashes.transfer(toHot),
+                    () -> storage.cleanupStaging(new StagingCleanupRequest(
+                            DATASET, staged.reference(), cold.destinationReference(), staged.sha256Checksum())),
+                    () -> storage.removeQuarantinedObject(
+                            new QuarantineRemovalRequest(DATASET, quarantined.reference(), "0".repeat(64))),
+                    () -> {
+                        try (StorageReadResult file = storage.open(new StorageReadRequest(staged.reference()))) {
+                            file.stream().read();
+                            throw new IllegalStateException("consumer failed");
+                        }
+                    });
+
+            for (ThrowingCallable call : failing) {
+                assertThat(catchThrowable(call)).isNotNull();
+            }
+            Map<String, String> tree = tree(root);
+            long before = unix.getOpenFileDescriptorCount();
+
+            for (int i = 0; i < REPEATS; i++) {
+                for (ThrowingCallable call : failing) {
+                    assertThat(catchThrowable(call)).isNotNull();
+                }
+            }
+
+            assertThat(unix.getOpenFileDescriptorCount()).isLessThanOrEqualTo(before + ALLOWANCE);
+            assertThat(tree(root)).isEqualTo(tree);
+        }
+    }
+
     static Stream<Arguments> tiersAndOffsets() {
         return Stream.of(StorageTier.values())
                 .flatMap(tier -> Stream.of(0, 1, CHUNK, COPY_SIZE - 1).map(offset -> Arguments.of(tier, offset)));
@@ -470,7 +684,7 @@ class StorageFailureInjectionTest {
      * returns it.
      */
     StorageException expectFailure(ThrowingCallable call, StorageFailure failure) throws IOException {
-        Throwable thrown = org.assertj.core.api.Assertions.catchThrowable(call);
+        Throwable thrown = catchThrowable(call);
         assertThat(thrown)
                 .isInstanceOfSatisfying(StorageException.class, e -> assertThat(e.failure()).isEqualTo(failure));
         assertThat(thrown.getMessage())
