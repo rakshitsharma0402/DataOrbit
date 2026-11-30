@@ -2,7 +2,7 @@
 
 One-time setup for `rakshitsharma0402/DataOrbit`, following the [GitHub Engineering Standard](../engineering/GitHub-Engineering-Standard-v1.0.md). Run from a clone of the repository with the GitHub CLI authenticated (`gh auth status`).
 
-## Status (23 November 2026)
+## Status (30 November 2026)
 
 | Step | State |
 |---|---|
@@ -14,7 +14,7 @@ One-time setup for `rakshitsharma0402/DataOrbit`, following the [GitHub Engineer
 | 6. Tag protection | Done: ruleset "tags – releases" |
 | Secret scanning and push protection | Enabled |
 | Dependabot alerts | Not enabled |
-| 7. GitHub Project | Not created yet |
+| 7. GitHub Project | Created: [DataOrbit V1 Development](https://github.com/users/rakshitsharma0402/projects/12), linked to the repository, with fields Status, Component, Work Type and Size; issues #1 to #7 added as Done. Views and built-in workflows are set in the web UI |
 
 ## 1. Initial commit
 
@@ -78,6 +78,8 @@ Ruleset "tags – releases" targets `refs/tags/v*` and blocks deletion, updates 
 | Size | single select | XS, S, M, L, XL |
 
 No priority field.
+
+A new project's built-in Status field starts with `Todo`, `In Progress` and `Done`. Replace its options with the six above: in the web UI (field settings), or through the GraphQL `updateProjectV2Field` mutation with `singleSelectOptions`, because `gh project field-create` cannot change a built-in field. Do this before adding items, since replacing the options clears existing Status values. Then check the built-in workflows: "Item reopened" points at `Todo` by default.
 
 **Views**
 
