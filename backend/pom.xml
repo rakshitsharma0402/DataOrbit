@@ -50,6 +50,10 @@
         <!-- Framework version. Spring Boot 4.2 supports Java 17 to 27. -->
         <spring-boot.version>4.2.0</spring-boot.version>
 
+        <!-- CSV parser selected by the conformance experiment (ADR-0004). Used by validation only.
+             Re-run the validation conformance suite on every upgrade. -->
+        <fastcsv.version>4.4.1</fastcsv.version>
+
         <!-- Plugin versions, pinned for reproducible builds. -->
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
@@ -111,6 +115,11 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>workflow</artifactId>
                 <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.siegmar</groupId>
+                <artifactId>fastcsv</artifactId>
+                <version>${fastcsv.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
