@@ -7,7 +7,8 @@ import io.github.rakshitsharma0402.dataorbit.storage.api.StagingRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StagingResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageException;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageFailure;
-import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadRequest;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StorageTier;
+import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedTransferRequest;
 import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -168,9 +169,10 @@ class LocalStorageServiceStageTest {
 
     @Test
     void operationsFromLaterIssuesAreNotAvailableYet() {
-        assertThatThrownBy(() -> storage.open(new StorageReadRequest(ObjectPaths.reference("staging/x.csv"))))
+        assertThatThrownBy(() -> storage.transfer(new VerifiedTransferRequest(
+                        DATASET, ObjectPaths.reference("staging/x.csv"), StorageTier.HOT, EMPTY_SHA256)))
                 .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("#17");
+                .hasMessageContaining("#18");
     }
 
     private static StagingRequest request(String filename, long cap) {

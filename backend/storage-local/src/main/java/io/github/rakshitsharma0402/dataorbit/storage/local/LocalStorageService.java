@@ -20,10 +20,12 @@ import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedTransferResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -176,9 +178,54 @@ public final class LocalStorageService implements StorageService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Opens finalized objects only; a {@code .part} key is refused. The size comes from the same
+     * open file the bytes are read from. The stream is not buffered: read it in chunks. A failure while
+     * reading is reported as {@link StorageFailure#READ_FAILED}, never as something about the content.
+     * The checksum is not re-verified here; transfer verifies it.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_NOT_FOUND} if no regular file exists for the
+     *     reference; {@link StorageFailure#OBJECT_KEY_REJECTED} for a temporary object, another
+     *     provider, or a path through or to a symbolic link
+     */
     @Override
-    public StorageReadResult open(StorageReadRequest request) {
-        throw new UnsupportedOperationException("open is not implemented yet (#17)");
+    public StorageReadResult open(StorageReadRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        StorageReference reference = request.reference();
+        Path path = paths.resolveExisting(reference);
+        String key = reference.objectKey();
+        if (key.endsWith(PART_SUFFIX)) {
+            throw new StorageException(StorageFailure.OBJECT_KEY_REJECTED, "temporary objects cannot be opened");
+        }
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw notFound(null);
+        }
+
+        FileChannel channel;
+        try {
+            channel = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+        } catch (NoSuchFileException e) {
+            throw notFound(e);
+        }
+        // Until the result is returned, this method owns the channel and must close it on failure.
+        try {
+            long sizeBytes = channel.size();
+            String filename = key.substring(key.lastIndexOf('/') + 1);
+            return new StorageReadResult(new ReadFailureStream(Channels.newInputStream(channel)), sizeBytes, filename);
+        } catch (Throwable failure) {
+            try {
+                channel.close();
+            } catch (IOException e) {
+                failure.addSuppressed(e);
+            }
+            throw failure;
+        }
+    }
+
+    private static StorageException notFound(Throwable cause) {
+        return new StorageException(StorageFailure.OBJECT_NOT_FOUND, "no object exists for this reference", cause);
     }
 
     @Override
