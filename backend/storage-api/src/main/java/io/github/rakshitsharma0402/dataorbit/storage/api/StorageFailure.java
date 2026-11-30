@@ -7,5 +7,12 @@ public enum StorageFailure {
     /** The stream held more bytes than the request allowed. */
     SIZE_LIMIT_EXCEEDED,
     /** An object already exists where a new one would be written; it was left untouched. */
-    OBJECT_ALREADY_EXISTS
+    OBJECT_ALREADY_EXISTS,
+    /** No object exists for the reference. */
+    OBJECT_NOT_FOUND,
+    /**
+     * Reading an object's bytes failed part-way. This is an operational storage failure: it never
+     * says anything about the content, so it must not be reported as invalid CSV.
+     */
+    READ_FAILED
 }
