@@ -77,6 +77,9 @@
                     <groups>${surefire.groups}</groups>
                     <argLine>${surefire.argLine}</argLine>
                     <trimStackTrace>false</trimStackTrace>
+                    <!-- A candidate's FAIL rows are findings, not a broken build: the run completes and
+                         writes target/results/. Surefire still lists every failing fixture. -->
+                    <testFailureIgnore>true</testFailureIgnore>
                 </configuration>
             </plugin>
         </plugins>
