@@ -16,20 +16,20 @@ import org.springframework.context.ConfigurableApplicationContext;
 import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
 
 /**
- * Milestone 1 evidence: Flyway applies the baseline on startup and records it, and a failed
+ * Milestone 1 evidence: Flyway applies the migrations on startup and records them, and a failed
  * migration, an unreachable database or an invalid setting stops startup. Each test uses its own
  * empty temporary schema in the dataorbit_test database.
  */
 class FlywayBaselineTest {
 
     @Test
-    void startupAppliesBaselineToEmptySchemaAndRecordsIt() throws SQLException {
+    void startupAppliesEveryMigrationToEmptySchemaAndRecordsThem() throws SQLException {
         try (TemporarySchema schema = TemporarySchema.create()) {
             try (ConfigurableApplicationContext context = TestApplication.start(schema.flywaySettings())) {
                 Flyway flyway = context.getBean(Flyway.class);
-                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
             }
-            assertThat(schema.appliedMigrations()).containsExactly("1:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true");
         }
     }
 
@@ -39,7 +39,7 @@ class FlywayBaselineTest {
             TestApplication.start(schema.flywaySettings()).close();
             TestApplication.start(schema.flywaySettings()).close();
 
-            assertThat(schema.appliedMigrations()).containsExactly("1:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true");
         }
     }
 
@@ -53,8 +53,8 @@ class FlywayBaselineTest {
                     .hasCauseInstanceOf(FlywayException.class)
                     .satisfies(e -> assertThat(e).hasStackTraceContaining("V1000__deliberately_broken.sql"));
 
-            // PostgreSQL rolls the failed migration back; only the baseline stays recorded as applied.
-            assertThat(schema.appliedMigrations()).containsExactly("1:true");
+            // PostgreSQL rolls the failed migration back; only the real migrations stay recorded as applied.
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true");
         }
     }
 
