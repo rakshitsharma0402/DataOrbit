@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.SQLException;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import org.flywaydb.core.Flyway;
@@ -49,8 +50,11 @@ class FlywayBaselineTest {
             String[] settings = with(schema.flywaySettings(),
                     "spring.flyway.locations=classpath:db/migration,classpath:db/broken");
 
+            // Which bean surfaces the failure depends on who needs the database first; Flyway's
+            // exception is somewhere in the cause chain.
             assertThatThrownBy(() -> TestApplication.start(settings))
-                    .hasCauseInstanceOf(FlywayException.class)
+                    .satisfies(e -> assertThat(Stream.iterate(e, Objects::nonNull, Throwable::getCause))
+                            .anyMatch(FlywayException.class::isInstance))
                     .satisfies(e -> assertThat(e).hasStackTraceContaining("V1000__deliberately_broken.sql"));
 
             // PostgreSQL rolls the failed migration back; only the real migrations stay recorded as applied.

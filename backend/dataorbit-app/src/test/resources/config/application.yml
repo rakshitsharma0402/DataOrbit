@@ -9,6 +9,9 @@ spring:
     # The real password if DATAORBIT_DB_PASSWORD is set; otherwise a placeholder that only works
     # while local PostgreSQL uses trust authentication (the Homebrew default).
     password: ${DATAORBIT_DB_PASSWORD:unset-test-password}
+    # The app's own connections use the same schema as Flyway.
+    hikari:
+      schema: dataorbit_it
   flyway:
     schemas: dataorbit_it
     default-schema: dataorbit_it
