@@ -56,6 +56,12 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Every state change is a conditional update on the dataset, state, attempt and run owner, and must change exactly one row. Otherwise it changes nothing and reports not found or conflict.
   - Each change commits together with its processing event.
   - Concurrent claims let exactly one win (UPL-01), and a stale attempt or another run's claim is rejected (UPL-02).
+- Streaming upload and the upload endpoints (Milestone 4, #40):
+  - `POST /api/v1/uploads/initialize` returns `201` with the dataset ID.
+  - `PUT /api/v1/uploads/{datasetId}/content` takes `text/csv` only and streams the request body straight into staging (no multipart, no buffering). It answers `200` with the safe filename, size and SHA-256, and only after STAGED is committed.
+  - Failures are settled from evidence: if storage holds nothing from the failed attempt, the claim is released (`413` for the size cap). Otherwise, or if the commit fails, the dataset becomes RECOVERY_REQUIRED and its bytes are kept (UPL-03).
+  - Every error is the same JSON envelope with a stable code (API-01): `400`, `404`, `409`, `413`, `415`, `500`.
+  - End-to-end tests over HTTP against PostgreSQL and a real storage folder: a full upload with matching SHA-256, a 50 MB upload, `409` for a duplicate or concurrent upload, `413` with nothing stored, and recovery after a failed commit.
 
 ### Changed
 
