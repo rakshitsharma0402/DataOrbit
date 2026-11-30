@@ -29,13 +29,19 @@ final class UploadApi implements AutoCloseable {
     final ConfigurableApplicationContext app;
     // HTTP/1.1 as the backend serves it; the JDK default would first try an h2c upgrade.
     final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
+    private final int port;
     private final String base;
 
     private UploadApi(TemporarySchema schema, Path root, ConfigurableApplicationContext app) {
         this.schema = schema;
         this.root = root;
         this.app = app;
-        this.base = "http://127.0.0.1:" + app.getEnvironment().getRequiredProperty("local.server.port");
+        this.port = Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
+        this.base = "http://127.0.0.1:" + port;
+    }
+
+    int port() {
+        return port;
     }
 
     static UploadApi start(String... settings) throws SQLException, IOException {
