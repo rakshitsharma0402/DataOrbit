@@ -356,9 +356,26 @@ public final class LocalStorageService implements StorageService {
         return CleanupResult.REMOVED;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The reference must be exactly this dataset's quarantine object. It is removed only if it is a
+     * regular file with {@code expectedSha256}; absent is {@link CleanupResult#ALREADY_ABSENT}. Expiry
+     * eligibility is decided by the caller before this request is made.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} if the reference is not this
+     *     dataset's quarantine object or is a symbolic link; {@link StorageFailure#CHECKSUM_MISMATCH} if
+     *     the object does not match {@code expectedSha256} (it is kept)
+     */
     @Override
-    public CleanupResult removeQuarantinedObject(QuarantineRemovalRequest request) {
-        throw new UnsupportedOperationException("removeQuarantinedObject is not implemented yet (#19)");
+    public CleanupResult removeQuarantinedObject(QuarantineRemovalRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        if (!quarantineKey(request.datasetId()).equals(request.quarantineReference().objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED, "reference is not this dataset's quarantine object");
+        }
+        Path target = paths.resolveExisting(request.quarantineReference());
+        return removeIfMatching(target, request.expectedSha256());
     }
 
     @Override
