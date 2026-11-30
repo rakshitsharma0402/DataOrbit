@@ -3,6 +3,11 @@ package io.github.rakshitsharma0402.dataorbit.storage.local;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;
+import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRequest;
+import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StagingCleanupRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StagingRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StagingResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageException;
@@ -211,6 +216,171 @@ class StorageFailureInjectionTest {
 
         VerifiedTransferRequest request(StorageTier tier) {
             return new VerifiedTransferRequest(DATASET, staged.reference(), tier, staged.sha256Checksum());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // STO-03
+
+    @Nested
+    @DisplayName("STO-03 quarantine verification failure: no false QUARANTINED disposition")
+    class Sto03 {
+
+        byte[] invalidCsv;
+        StagingResult staged;
+
+        @BeforeEach
+        void stageInvalidUpload() throws IOException {
+            invalidCsv = ("id,name\n1,\"never closed\n2,b,c\n").repeat(COPY_SIZE / 20).getBytes();
+            staged = stage(invalidCsv, 10_000_000);
+        }
+
+        @Test
+        void aVerifiedQuarantineCopyIsExact() throws IOException {
+            QuarantineResult result = storage.quarantine(request());
+
+            assertThat(result.sha256Checksum()).isEqualTo(sha256(invalidCsv));
+            assertThat(readBack(result.reference())).isEqualTo(invalidCsv);
+            assertThat(readBack(staged.reference())).isEqualTo(invalidCsv);
+        }
+
+        @ParameterizedTest(name = "write fails after {0} bytes")
+        @ValueSource(ints = {0, 1, CHUNK})
+        void aWriteFailureMidCopyChangesNothing(int failAfter) throws IOException {
+            IOException diskFull = new IOException("no space left on device");
+            Map<String, String> before = tree(root);
+
+            assertThatThrownBy(() -> faulty(writeFailsAfter(failAfter, diskFull)).quarantine(request()))
+                    .isSameAs(diskFull);
+
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        @ParameterizedTest(name = "copy {0} before verification")
+        @EnumSource(Corruption.class)
+        void aCorruptedCopyIsNeverReportedAsQuarantined(Corruption corruption) throws IOException {
+            Map<String, String> before = tree(root);
+
+            expectFailure(() -> faulty(corruptBeforeVerify(corruption)).quarantine(request()),
+                    StorageFailure.CHECKSUM_MISMATCH);
+
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        @Test
+        void aCrashJustBeforeVerificationLeavesNoCopy() throws IOException {
+            IOException crash = new IOException("process interrupted");
+            Map<String, String> before = tree(root);
+
+            assertThatThrownBy(() -> faulty(failBeforeVerify(crash)).quarantine(request())).isSameAs(crash);
+
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        @Test
+        void aDifferentExistingQuarantineObjectOrPartialCopyIsKept() throws IOException {
+            Path dir = Files.createDirectories(root.resolve("quarantine/" + DATASET));
+            Files.writeString(dir.resolve(DATASET + ".csv.part"), "half a copy");
+            Map<String, String> before = tree(root);
+
+            expectFailure(() -> storage.quarantine(request()), StorageFailure.OBJECT_ALREADY_EXISTS);
+            assertThat(tree(root)).isEqualTo(before);
+
+            Files.delete(dir.resolve(DATASET + ".csv.part"));
+            Files.writeString(dir.resolve(DATASET + ".csv"), "another object");
+            Map<String, String> beforeSecond = tree(root);
+
+            expectFailure(() -> storage.quarantine(request()), StorageFailure.OBJECT_ALREADY_EXISTS);
+            assertThat(tree(root)).isEqualTo(beforeSecond);
+        }
+
+        QuarantineRequest request() {
+            return new QuarantineRequest(DATASET, staged.reference(), staged.sha256Checksum());
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // STO-04
+
+    @Nested
+    @DisplayName("STO-04 repeat authorized cleanup: idempotent removal, foreign object protected")
+    class Sto04 {
+
+        byte[] content;
+        StagingResult staged;
+        VerifiedTransferResult retained;
+
+        @BeforeEach
+        void stageAndRetain() throws IOException {
+            content = bytes(COPY_SIZE, 40);
+            staged = stage(content, 10_000_000);
+            retained = storage.transfer(
+                    new VerifiedTransferRequest(DATASET, staged.reference(), StorageTier.HOT, staged.sha256Checksum()));
+        }
+
+        @Test
+        void repeatingAnAuthorizedCleanupRemovesOnceAndKeepsTheRetainedCopy() throws IOException {
+            assertThat(storage.cleanupStaging(cleanup())).isEqualTo(CleanupResult.REMOVED);
+            Map<String, String> afterFirst = tree(root);
+
+            assertThat(storage.cleanupStaging(cleanup())).isEqualTo(CleanupResult.ALREADY_ABSENT);
+            assertThat(storage.cleanupStaging(cleanup())).isEqualTo(CleanupResult.ALREADY_ABSENT);
+
+            assertThat(tree(root)).isEqualTo(afterFirst).containsOnlyKeys(retained.destinationReference().objectKey());
+            assertThat(readBack(retained.destinationReference())).isEqualTo(content);
+        }
+
+        @Test
+        void aForeignObjectAtTheStagedKeyIsProtected() throws IOException {
+            Files.writeString(root.resolve(stagedKey()), "a different upload");
+            Map<String, String> before = tree(root);
+
+            expectFailure(() -> storage.cleanupStaging(cleanup()), StorageFailure.CHECKSUM_MISMATCH);
+
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        @Test
+        void aRetainedCopyThatDoesNotMatchBlocksCleanup() throws IOException {
+            VerifiedCopyTest.flipOneByte(root.resolve(retained.destinationReference().objectKey()), 3);
+            Map<String, String> before = tree(root);
+
+            expectFailure(() -> storage.cleanupStaging(cleanup()), StorageFailure.CHECKSUM_MISMATCH);
+
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        @Test
+        void aMissingRetainedCopyBlocksCleanupWhetherOrNotStagingIsPresent() throws IOException {
+            Files.delete(root.resolve(retained.destinationReference().objectKey()));
+            Map<String, String> before = tree(root);
+
+            expectFailure(() -> storage.cleanupStaging(cleanup()), StorageFailure.OBJECT_NOT_FOUND);
+            assertThat(tree(root)).isEqualTo(before);
+
+            Files.delete(root.resolve(stagedKey()));
+            expectFailure(() -> storage.cleanupStaging(cleanup()), StorageFailure.OBJECT_NOT_FOUND);
+        }
+
+        @Test
+        void quarantineRemovalIsIdempotentAndProtectsAReplacedObject() throws IOException {
+            QuarantineResult quarantined = storage.quarantine(
+                    new QuarantineRequest(DATASET, staged.reference(), staged.sha256Checksum()));
+            QuarantineRemovalRequest removal =
+                    new QuarantineRemovalRequest(DATASET, quarantined.reference(), quarantined.sha256Checksum());
+
+            assertThat(storage.removeQuarantinedObject(removal)).isEqualTo(CleanupResult.REMOVED);
+            assertThat(storage.removeQuarantinedObject(removal)).isEqualTo(CleanupResult.ALREADY_ABSENT);
+
+            Files.writeString(root.resolve(quarantined.reference().objectKey()), "a later object");
+            Map<String, String> before = tree(root);
+            expectFailure(() -> storage.removeQuarantinedObject(removal), StorageFailure.CHECKSUM_MISMATCH);
+            assertThat(tree(root)).isEqualTo(before);
+        }
+
+        StagingCleanupRequest cleanup() {
+            return new StagingCleanupRequest(
+                    DATASET, staged.reference(), retained.destinationReference(), staged.sha256Checksum());
         }
     }
 
