@@ -82,6 +82,8 @@ mkdir -p "$HOME/dataorbit-storage"
 export DATAORBIT_STORAGE_ROOT="$HOME/dataorbit-storage"
 ```
 
+You can keep these two settings in a git-ignored `config/application.yml` instead; see "Local settings file" in [`docs/setup.md`](docs/setup.md).
+
 ### 2. Build and test the backend
 
 From the repository root:
