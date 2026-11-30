@@ -51,7 +51,7 @@ class FlywayBaselineTest {
 
             assertThatThrownBy(() -> TestApplication.start(settings))
                     .hasCauseInstanceOf(FlywayException.class)
-                    .satisfies(e -> assertThat(e).hasStackTraceContaining("V2__deliberately_broken.sql"));
+                    .satisfies(e -> assertThat(e).hasStackTraceContaining("V1000__deliberately_broken.sql"));
 
             // PostgreSQL rolls the failed migration back; only the baseline stays recorded as applied.
             assertThat(schema.appliedMigrations()).containsExactly("1:true");
