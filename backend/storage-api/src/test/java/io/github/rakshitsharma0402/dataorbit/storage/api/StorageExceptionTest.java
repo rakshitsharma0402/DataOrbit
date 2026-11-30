@@ -32,6 +32,7 @@ class StorageExceptionTest {
                         StorageFailure.SIZE_LIMIT_EXCEEDED,
                         StorageFailure.OBJECT_ALREADY_EXISTS,
                         StorageFailure.OBJECT_NOT_FOUND,
-                        StorageFailure.READ_FAILED);
+                        StorageFailure.READ_FAILED,
+                        StorageFailure.CHECKSUM_MISMATCH);
     }
 }
