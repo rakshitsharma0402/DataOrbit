@@ -10,8 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * DataOrbit's own startup settings, bound once from the {@code dataorbit.*} properties.
  *
  * <p>The record is immutable and validated in its constructor, so an instance can never hold an
- * invalid value. A missing or invalid setting fails startup (handbook chapter 14). Later milestones
- * add storage, upload, CSV and classification settings here.
+ * invalid value. A missing or invalid setting fails startup (handbook chapter 14). Other groups of
+ * settings have their own records, such as {@link StorageProperties} for {@code dataorbit.storage.*}.
  *
  * @param frontendOrigin the one browser origin the backend accepts (CORS), for example
  *     {@code http://localhost:5173}. It must use http or https, point at a loopback host, and have no

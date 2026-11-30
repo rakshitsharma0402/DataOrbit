@@ -73,10 +73,13 @@ Follow [`docs/setup.md`](docs/setup.md):
 
 - Install JDK 25, Maven 3.9+, Node.js 22.12+ (24 recommended), PostgreSQL and Git.
 - Create the `dataorbit` role and the `dataorbit` and `dataorbit_test` databases.
-- Export the database password in your shell (never commit it):
+- Export the database password in your shell (never commit it).
+- Create a folder for stored files and export its absolute path. DataOrbit never creates this folder, so it must exist before the first start.
 
 ```bash
 export DATAORBIT_DB_PASSWORD='<your password>'
+mkdir -p "$HOME/dataorbit-storage"
+export DATAORBIT_STORAGE_ROOT="$HOME/dataorbit-storage"
 ```
 
 ### 2. Build and test the backend
@@ -154,6 +157,7 @@ Defaults live in `backend/dataorbit-app/src/main/resources/application.yml`. Ove
 | `spring.datasource.url` | `jdbc:postgresql://127.0.0.1:5432/dataorbit` | |
 | `spring.datasource.password` | from `DATAORBIT_DB_PASSWORD` | Required; no default |
 | `dataorbit.frontend-origin` | `http://127.0.0.1:5173` | Required; the only browser origin the API accepts |
+| `dataorbit.storage.root` | from `DATAORBIT_STORAGE_ROOT` | Required; no default. An absolute path to an existing directory that DataOrbit can read and write. DataOrbit never creates or removes it |
 
 ### Continuous integration
 
