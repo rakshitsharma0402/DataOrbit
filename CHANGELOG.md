@@ -35,6 +35,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Field (UTF-16 units), record (UTF-8 source bytes) and column limits are checked as each field is tokenized; header keys, column consistency and the issue budget with error priority follow handbook chapter 08.
   - The field limit can be at most 536,866,814 UTF-16 units (FastCSV's buffer limit).
   - Conformance suite: the experiment's 52 workbook fixtures plus three new ones (ENC-G, LIN-H, LIN-I) and six generated boundary fixtures, named CSV-ENC-01 to CSV-DIA-10. Bounded-memory runs under a 64 MiB heap cover valid and pathological inputs of up to 250 MB, in every build.
+- Storage-tier classification (Milestone 3, #31): `DatasetClassifier` with `ThresholdDatasetClassifier`, `ClassificationRequest`, `ClassificationResult` and the immutable `ClassificationPolicy`. Inclusive thresholds in exact decimal bytes (defaults: HOT up to 10,000,000, WARM up to 100,000,000, COLD above). The policy rejects a negative HOT maximum and a WARM maximum not above it. A result carries the request's dataset ID, the size and the policy it was decided with, and cannot contradict them. No upload cap, no I/O, no configuration access.
 
 ### Changed
 
