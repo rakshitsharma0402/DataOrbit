@@ -12,3 +12,9 @@ spring:
   flyway:
     schemas: dataorbit_it
     default-schema: dataorbit_it
+
+dataorbit:
+  storage:
+    # Tests that never stage a file share the system temp directory; nothing is written to it.
+    # Tests that store files pass their own temporary root. Never the developer's real root.
+    root: ${java.io.tmpdir}
