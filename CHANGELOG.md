@@ -44,6 +44,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Only then does it create its `ApplicationRunId` (in `status`), the owner that claims will record.
   - A second backend on the same database fails to start with a short report naming only the database.
   - A check every 5 seconds confirms the lock is still held. If it is lost, the backend logs it and shuts down.
+- Storage root setting (Milestone 4, #22): `dataorbit.storage.root`, set with `DATAORBIT_STORAGE_ROOT`, is required. It must be an absolute path to an existing directory that DataOrbit can read, write and search. DataOrbit never creates it. An invalid value stops startup before any migration, with a report naming the setting but never the path. `dataorbit-app` builds the single `StorageService` bean (`LocalStorageService`) from it.
 
 ### Changed
 
