@@ -50,6 +50,12 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - The immutable `CsvValidationPolicy` and `ClassificationPolicy` are built once at startup.
   - After taking runtime ownership, the backend records the classification thresholds in `classification_policies`. Unchanged thresholds reuse the latest revision; changed ones add the next revision, and earlier revisions stay exact (CLS-03). The `ClassificationPolicy` in use is built from that recorded revision.
   - An untracked `config/application.yml` at the repository root can hold personal settings such as the storage root (see `docs/setup.md`).
+- Initialize and upload claims (Milestone 4, #39):
+  - `IngestionService.initialize` reserves a dataset in INITIALIZED. The filename is untrusted metadata (at most 1,024 characters, no control characters), and a declared size above the upload maximum is refused with nothing recorded.
+  - The upload persistence port `UploadCommands` (in `status`) and its JdbcClient adapter: create, claim, commit STAGED, release and mark RECOVERY_REQUIRED.
+  - Every state change is a conditional update on the dataset, state, attempt and run owner, and must change exactly one row. Otherwise it changes nothing and reports not found or conflict.
+  - Each change commits together with its processing event.
+  - Concurrent claims let exactly one win (UPL-01), and a stale attempt or another run's claim is rejected (UPL-02).
 
 ### Changed
 
