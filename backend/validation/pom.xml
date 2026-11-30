@@ -19,6 +19,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>storage-api</artifactId>
         </dependency>
+        <!-- The strict CSV tokenizer behind StrictCsvFileValidator (ADR-0004). -->
+        <dependency>
+            <groupId>de.siegmar</groupId>
+            <artifactId>fastcsv</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
