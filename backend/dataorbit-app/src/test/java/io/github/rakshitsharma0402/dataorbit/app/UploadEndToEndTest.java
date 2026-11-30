@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -15,8 +17,6 @@ import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -93,24 +93,27 @@ class UploadEndToEndTest {
     void upl01_aConcurrentPutWhileTheFirstIsStreamingIs409() throws Exception {
         try (UploadApi api = UploadApi.start()) {
             UUID id = api.initialize("a.csv", 2 * CSV.length);
-            CountDownLatch release = new CountDownLatch(1);
-            CompletableFuture<HttpResponse<String>> first = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return api.put(id.toString(), "text/csv",
-                            HttpRequest.BodyPublishers.ofInputStream(() -> new HeldStream(CSV, CSV, release)));
-                } catch (IOException | InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            awaitState(api, id, UploadState.UPLOADING);
+            // A raw HTTP/1.1 request, so the first half of the body is provably sent and the rest held back.
+            try (Socket first = new Socket("127.0.0.1", api.port())) {
+                OutputStream out = first.getOutputStream();
+                out.write(("PUT /api/v1/uploads/" + id + "/content HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                        + "Content-Type: text/csv\r\nContent-Length: " + 2 * CSV.length + "\r\nConnection: close\r\n\r\n")
+                        .getBytes(StandardCharsets.US_ASCII));
+                out.write(CSV);
+                out.flush();
+                awaitState(api, id, UploadState.UPLOADING);
 
-            HttpResponse<String> second = api.put(id, CSV);
+                HttpResponse<String> second = api.put(id, CSV);
 
-            assertThat(second.statusCode()).isEqualTo(409);
-            assertThat(second.body()).contains("\"code\":\"UPLOAD_CONFLICT\"");
-            release.countDown();
-            assertThat(first.get(30, TimeUnit.SECONDS).statusCode()).isEqualTo(200);
+                assertThat(second.statusCode()).isEqualTo(409);
+                assertThat(second.body()).contains("\"code\":\"UPLOAD_CONFLICT\"");
+                out.write(CSV);
+                out.flush();
+                String response = new String(first.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                assertThat(response).startsWith("HTTP/1.1 200");
+            }
             DatasetUpload row = row(api, id);
+            assertThat(row.state()).isEqualTo(UploadState.STAGED);
             assertThat(row.staged().sizeBytes()).isEqualTo(2L * CSV.length);
             assertThat(stagingFiles(api, id)).hasSize(1);
         }
@@ -232,50 +235,6 @@ class UploadEndToEndTest {
                 return n;
             }
         };
-    }
-
-    /** Sends {@code head}, then waits for the latch before sending {@code tail}. */
-    private static final class HeldStream extends InputStream {
-        private final byte[] bytes;
-        private final int holdAt;
-        private final CountDownLatch release;
-        private int position;
-
-        HeldStream(byte[] head, byte[] tail, CountDownLatch release) {
-            this.bytes = new byte[head.length + tail.length];
-            System.arraycopy(head, 0, bytes, 0, head.length);
-            System.arraycopy(tail, 0, bytes, head.length, tail.length);
-            this.holdAt = head.length;
-            this.release = release;
-        }
-
-        @Override
-        public int read() throws IOException {
-            byte[] one = new byte[1];
-            return read(one, 0, 1) == -1 ? -1 : one[0] & 0xff;
-        }
-
-        @Override
-        public int read(byte[] target, int offset, int length) throws IOException {
-            if (position == holdAt) {
-                try {
-                    if (!release.await(30, TimeUnit.SECONDS)) {
-                        throw new IOException("never released");
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new IOException(e);
-                }
-            }
-            if (position >= bytes.length) {
-                return -1;
-            }
-            int end = position < holdAt ? holdAt : bytes.length;
-            int n = Math.min(length, end - position);
-            System.arraycopy(bytes, position, target, offset, n);
-            position += n;
-            return n;
-        }
     }
 
     private static String sha256(byte[] bytes) throws Exception {
