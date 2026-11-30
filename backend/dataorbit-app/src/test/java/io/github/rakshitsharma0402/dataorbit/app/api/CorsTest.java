@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -20,6 +21,9 @@ import io.github.rakshitsharma0402.dataorbit.app.DataOrbitApplication;
  * http://127.0.0.1:5173). Real HTTP on a random port, so Tomcat and Spring's CORS handling both run.
  */
 @SpringBootTest(classes = DataOrbitApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
+// Close the application after this class: it holds the runtime ownership lock (ADR-0002), and a
+// cached context would block every later start in this test JVM.
+@DirtiesContext
 class CorsTest {
 
     private static final String FRONTEND = "http://127.0.0.1:5173";
