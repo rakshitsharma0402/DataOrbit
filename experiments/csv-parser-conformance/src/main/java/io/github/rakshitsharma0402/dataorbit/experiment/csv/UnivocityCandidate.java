@@ -106,9 +106,11 @@ public final class UnivocityCandidate implements Candidate {
                 validation.fatal(Code.INVALID_ENCODING, encoding.line());
             } else if (io != null) {
                 throw io;
-            } else if (message.contains("maxCharsPerColumn") || message.contains("maximum number of characters")) {
+            } else if (message.contains("exceeds the maximum number of characters")) {
                 validation.fatal(Code.FIELD_TOO_LARGE, line);
-            } else if (message.contains("maxColumns") || message.contains("maximum number of columns")) {
+            } else if (find(e, ArrayIndexOutOfBoundsException.class) != null) {
+                // uniVocity 2.9.1 reports exceeding maxColumns only as an internal
+                // ArrayIndexOutOfBoundsException, with no message of its own.
                 validation.fatal(Code.TOO_MANY_COLUMNS, line);
             } else {
                 validation.fatal(Code.MALFORMED_CSV, line);

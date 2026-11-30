@@ -19,13 +19,19 @@ import java.util.Map;
  * <p>Library settings: comma, double quote, no comments, empty lines reported, field-count mismatch
  * left to the adapter, no characters allowed after a closing quote, unclosed quotes rejected, no
  * trimming around quotes, BOM handled by {@link StrictUtf8Reader}. {@code maxBufferSize} bounds one
- * field's raw characters, so a runaway field stops before memory grows: a quoted field's raw length is
- * at most twice its decoded length plus two, so the cap is {@code 2 × maxFieldUtf16Units + 2}.
+ * field's raw characters, so a runaway field stops before memory grows. The buffer must hold the part
+ * of a field read so far plus one read chunk ({@value #READ_CHUNK} chars), and a quoted field's raw
+ * length is at most twice its decoded length plus two quotes; one more char covers the lookahead after
+ * a closing quote. So the cap is {@code 2 × maxFieldUtf16Units + 3 + 8192}, and exceeding it proves the
+ * decoded field exceeds maxFieldUtf16Units.
  *
  * <p>Adapter, in the callback handler, per field as it is tokenized: field units, running record
  * source bytes, field count, and a double quote inside an unquoted field.
  */
 public final class FastCsvCandidate implements Candidate {
+
+    /** FastCSV's read chunk (StrictCsvParser.CsvBuffer.DEFAULT_READ_SIZE in 4.4.1). */
+    static final int READ_CHUNK = 8192;
 
     @Override
     public String name() {
@@ -74,7 +80,7 @@ public final class FastCsvCandidate implements Candidate {
                         .allowUnclosedQuote(false)
                         .trimWhitespacesAroundQuotes(false)
                         .detectBomHeader(false)
-                        .maxBufferSize(2 * limits.maxFieldUtf16Units() + 2)
+                        .maxBufferSize(2 * limits.maxFieldUtf16Units() + 3 + READ_CHUNK)
                         .build(handler, reader)) {
             for (Parsed record : csv) {
                 if (!validation.record(record.line, record.fieldCount, record.blank, record.fields)) {
@@ -96,8 +102,8 @@ public final class FastCsvCandidate implements Candidate {
             } else if (cause instanceof IOException io) {
                 throw io;
             } else if (String.valueOf(e.getMessage()).contains("maximum buffer size")) {
-                // One field's raw characters exceeded 2 × maxFieldUtf16Units + 2, so its decoded length
-                // exceeds maxFieldUtf16Units.
+                // More than 2 × maxFieldUtf16Units + 3 raw characters of one field were buffered, so its
+                // decoded length exceeds maxFieldUtf16Units.
                 validation.fatal(Code.FIELD_TOO_LARGE, handler.line);
             } else {
                 validation.fatal(Code.MALFORMED_CSV, handler.line);
