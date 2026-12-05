@@ -4,6 +4,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
+First usable development release (ADR-0005): upload, process, inspect and download a CSV file through the browser.
+
 **Milestone 1 (Project Foundation) complete** (closed 2026-11-23, evidence re-run 2026-11-30). Clean build of the nine-module backend (66 tests) and the frontend, local startup from the README commands, Flyway baseline recorded in `flyway_schema_history`, and the frontend showing the backend version through CORS. Issues #1–#7, pull requests #8–#14. The evidence is in the GitHub milestone description.
 
 **Milestone 2 (Storage Foundation) complete** (closed 2026-11-30). The Storage API contracts and the local adapter implement all seven storage operations with streaming, SHA-256 verification, no-overwrite finalization and authorized, idempotent cleanup. The failure-injection suite (62 tests; 318 backend tests in total) shows exact byte round trips, checksum-mismatch handling, source preservation and no path escape (STO-01 to STO-04). Issues #15–#20, pull requests #21 and #23–#27. The evidence is in the GitHub milestone description.
@@ -28,6 +32,8 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - durable maintenance (MNT-01, MNT-02)
 
 749 backend tests in total. Issues #47–#52, pull requests #53–#57. The evidence is in the GitHub milestone description.
+
+**Milestone 6 (React Frontend) complete** (closed 2026-12-05). In a real browser against the packaged backend, a user uploads a CSV with measured transfer progress, processes it, follows its recorded steps on the pipeline diagram, reads its attempts and events, and downloads it. The download is byte-identical (SHA-256 `115ca13a…`). An invalid file is quarantined and offers no download. None of this needs a database or filesystem command. 53 frontend tests, including UI-01. Issues #58–#62, pull requests #64–#66. The evidence is in the GitHub milestone description.
 
 ### Added
 
@@ -124,3 +130,6 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 ### Changed
 
 - ADR-0004 records the outcome: FastCSV 4.4.1 is the selected CSV parser, used by the `validation` module only. The parser experiment is frozen; its fixtures now live in the production conformance suite.
+
+[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v0.1.0
