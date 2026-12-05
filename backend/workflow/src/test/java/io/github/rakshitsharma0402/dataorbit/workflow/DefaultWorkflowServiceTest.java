@@ -213,6 +213,26 @@ class DefaultWorkflowServiceTest {
                 .satisfies(e -> assertThat(e.getSuppressed()).containsExactly(jobs.failFailure));
     }
 
+    @Test
+    void aRetryClaimsANewJobAndRunsTheSameSequence() {
+        ExecutionResult result = service().retry(DATASET);
+
+        assertThat(result.state()).isEqualTo(JobState.COMPLETED);
+        assertThat(result.jobId()).isEqualTo(jobs.claim.jobId());
+        assertThat(jobs.calls).first().isEqualTo("claimRetry");
+        assertThat(jobs.calls).last().asString().startsWith("commitStored ");
+    }
+
+    @Test
+    void anIneligibleRetryStartsNothing() {
+        jobs.refuseClaim = true;
+
+        assertThatThrownBy(() -> service().retry(DATASET)).isInstanceOf(JobConflictException.class);
+
+        assertThat(jobs.calls).containsExactly("claimRetry");
+        assertThat(storage.calls).isEmpty();
+    }
+
     private DefaultWorkflowService service() {
         return new DefaultWorkflowService(new FakeUploads(), jobs, request -> validator.validate(request),
                 request -> classifier.classify(request), storage, RUN, POLICY);
@@ -234,6 +254,31 @@ class DefaultWorkflowServiceTest {
                 throw new JobConflictException(claim.datasetId());
             }
             this.claim = claim;
+        }
+
+        @Override
+        public void claimRetry(JobClaim claim) {
+            calls.add("claimRetry");
+            assertThat(claim.owner()).isEqualTo(RUN);
+            if (refuseClaim) {
+                throw new JobConflictException(claim.datasetId());
+            }
+            this.claim = claim;
+        }
+
+        @Override
+        public List<ProcessingJob> findInterrupted(ApplicationRunId current) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public JobClaim takeOver(ProcessingJob interrupted, ApplicationRunId owner) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void failForReview(JobClaim claim, JobState from, String safeDiagnostic) {
+            throw new AssertionError("Execute never blocks a retry");
         }
 
         @Override
@@ -307,6 +352,11 @@ class DefaultWorkflowServiceTest {
 
         @Override
         public void markRecoveryRequired(UploadClaim claim) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<UploadClaim> findInterrupted(ApplicationRunId current) {
             throw new UnsupportedOperationException();
         }
     }

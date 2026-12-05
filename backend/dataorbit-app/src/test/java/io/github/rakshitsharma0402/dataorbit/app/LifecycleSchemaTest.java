@@ -66,10 +66,10 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(2);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(3);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true");
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true");
                 for (String table : List.of("datasets", "processing_jobs", "processing_events",
                         "classification_policies", "maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();
@@ -260,6 +260,15 @@ class LifecycleSchemaTest {
                     job(dataset, "COMPLETED").with("finished_at", null));
             assertRejected(CHECK, "processing_jobs_finished_when_terminal", "processing_jobs",
                     job(dataset, "VALIDATING").with("finished_at", NOW));
+        }
+
+        @Test
+        void onlyAFailedJobCanBlockRetry() throws SQLException {
+            Row dataset = insert("datasets", staged());
+
+            assertRejected(CHECK, "processing_jobs_retry_blocked_only_failed", "processing_jobs",
+                    job(dataset, "COMPLETED").with("retry_blocked", true));
+            assertAccepted("processing_jobs", job(dataset, "FAILED").with("retry_blocked", true));
         }
 
         @Test

@@ -24,4 +24,14 @@ public interface WorkflowService {
      *     disposition; nothing was started
      */
     ExecutionResult execute(UUID datasetId);
+
+    /**
+     * A controlled manual retry (handbook chapters 11 and 18): claims a new job, with a new job ID,
+     * for a dataset whose every earlier job FAILED and none is blocked for review, then runs the
+     * same sequence as {@link #execute}. Earlier jobs and their events stay as history.
+     *
+     * @throws DatasetNotFoundException if the dataset does not exist
+     * @throws JobConflictException if the dataset is not eligible for a retry; nothing was started
+     */
+    ExecutionResult retry(UUID datasetId);
 }

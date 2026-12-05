@@ -1,5 +1,6 @@
 package io.github.rakshitsharma0402.dataorbit.status;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,6 +35,12 @@ public interface UploadCommands {
 
     /** UPLOADING owned by this claim → RECOVERY_REQUIRED, keeping the attempt for reconciliation. */
     void markRecoveryRequired(UploadClaim claim);
+
+    /**
+     * The UPLOADING claims whose run owner is not {@code current}: uploads an earlier run left
+     * unfinished (handbook chapter 18). Read-only.
+     */
+    List<UploadClaim> findInterrupted(ApplicationRunId current);
 
     /** The dataset's committed upload facts, if it exists. */
     Optional<DatasetUpload> find(UUID datasetId);
