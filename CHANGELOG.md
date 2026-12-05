@@ -4,6 +4,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
+V1 release candidate (ADR-0005): the complete V1 feature set, with the failure-injection, maximum-size, backup and restore, and security evidence of Milestone 7. The evidence is gathered in `docs/testing/v1-test-report.md`; accepted limitations are in `docs/known-limitations.md`.
+
 ### Added
 
 - End-to-end drill-card tests for handbook chapter 29 drills 1 and 5 to 8, and `docs/testing/verification-matrix.md`, which maps every chapter 25 test ID and chapter 29 drill to its tests (#67).
@@ -142,5 +146,6 @@ First usable development release (ADR-0005): upload, process, inspect and downlo
 
 - ADR-0004 records the outcome: FastCSV 4.4.1 is the selected CSV parser, used by the `validation` module only. The parser experiment is frozen; its fixtures now live in the production conformance suite.
 
-[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.1.0...v0.9.0
 [0.1.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v0.1.0
