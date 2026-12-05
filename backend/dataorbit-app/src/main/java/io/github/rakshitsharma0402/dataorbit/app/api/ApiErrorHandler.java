@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import io.github.rakshitsharma0402.dataorbit.ingestion.UploadIncompleteException;
 import io.github.rakshitsharma0402.dataorbit.ingestion.UploadRecoveryRequiredException;
 import io.github.rakshitsharma0402.dataorbit.ingestion.UploadTooLargeException;
+import io.github.rakshitsharma0402.dataorbit.status.DatasetNotDownloadableException;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetNotFoundException;
 import io.github.rakshitsharma0402.dataorbit.status.JobConflictException;
 import io.github.rakshitsharma0402.dataorbit.status.UploadConflictException;
@@ -43,6 +44,12 @@ class ApiErrorHandler {
     ResponseEntity<ApiError> conflict(UploadConflictException e) {
         return error(HttpStatus.CONFLICT, "UPLOAD_CONFLICT",
                 "The dataset is not ready for this upload. Check its status before trying again.", e.datasetId());
+    }
+
+    @ExceptionHandler(DatasetNotDownloadableException.class)
+    ResponseEntity<ApiError> notDownloadable(DatasetNotDownloadableException e) {
+        return error(HttpStatus.CONFLICT, "DATASET_NOT_DOWNLOADABLE",
+                "Only a stored valid dataset can be downloaded.", e.datasetId());
     }
 
     @ExceptionHandler(JobConflictException.class)
