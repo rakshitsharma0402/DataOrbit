@@ -63,7 +63,7 @@ describe('API calls', () => {
     jobId: null,
     jobState: null,
     storageTier: null,
-    currentStep: 'Ready to process',
+    currentStep: null,
     lastError: null,
     cleanupPending: false,
   };
