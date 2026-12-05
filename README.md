@@ -60,8 +60,8 @@ DataOrbit/
 | 3 | CSV Validation & Classification | |
 | 4 | Ingestion & Persistence | |
 | 5 | Workflow, Status & Recovery | |
-| 6 | React Frontend | `v0.1.0` |
-| 7 | Integration Testing & V1 Hardening | `v0.9.0` (release candidate), `v1.0.0` |
+| 6 | React Frontend | version 0.1.0 (not tagged) |
+| 7 | Integration Testing & V1 Hardening | version 0.9.0 (release candidate, not tagged), `v1.0.0` |
 
 Details and acceptance evidence: [`docs/planning/milestones.md`](docs/planning/milestones.md).
 
