@@ -70,3 +70,7 @@ Every drill uses a throwaway PostgreSQL schema or the `dataorbit_test` database 
 | 10 | Crash after DB commit | `ReconciliationEndToEndTest.afterTheFinalCommitBeforeCleanup_theCompletedJobStaysCompletedAndMaintenanceCleansUp` | The completed job stays completed; maintenance finishes the cleanup |
 | 11 | Quarantine deletion interrupted | `MaintenanceEndToEndTest.mnt02_*`; `DefaultMaintenanceServiceTest.mnt02_*` | Evidence-based `EXPIRED` recovery; a missing object without recorded intent is never marked expired |
 | 12 | Unclear recovery evidence | `ReconciliationEndToEndTest.ambiguousEvidence_*` | Retry blocked for review, every object kept |
+
+## Chapter 17: security defaults
+
+The threat table in chapter 17 is covered by `SecurityEndToEndTest` (`dataorbit-app`) together with the storage-local path and symlink tests, `CorsTest` and `RuntimeOwnershipTest`. The claim-by-claim mapping and the review findings are in `docs/testing/security-review.md`.
