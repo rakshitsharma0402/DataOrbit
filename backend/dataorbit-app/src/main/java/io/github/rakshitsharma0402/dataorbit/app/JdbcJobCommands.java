@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,12 +18,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.status.ClassificationProvenance;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetNotFoundException;
 import io.github.rakshitsharma0402.dataorbit.status.JobClaim;
 import io.github.rakshitsharma0402.dataorbit.status.JobCommands;
 import io.github.rakshitsharma0402.dataorbit.status.JobConflictException;
 import io.github.rakshitsharma0402.dataorbit.status.JobState;
 import io.github.rakshitsharma0402.dataorbit.status.ProcessingJob;
+import io.github.rakshitsharma0402.dataorbit.status.RetentionTier;
+import io.github.rakshitsharma0402.dataorbit.status.VerifiedCopy;
 
 /**
  * {@link JobCommands} on PostgreSQL through JdbcClient (ADR-0001, handbook chapters 11 and 13).
@@ -34,7 +38,12 @@ import io.github.rakshitsharma0402.dataorbit.status.ProcessingJob;
  *
  * <p>Every later state change is a conditional {@code UPDATE} naming the job, its dataset, expected
  * state and run owner, and must change exactly one row. Its event, named {@code JOB_<state>}, is
- * inserted in the same transaction (DB-02); payloads hold IDs and state names only.
+ * inserted in the same transaction (DB-02); payloads hold IDs, state names, tiers and issue codes
+ * only.
+ *
+ * <p>A final outcome commit runs four statements in one transaction: the fenced job completion, the
+ * dataset's disposition (conditional on NONE and on the staged size and SHA-256 matching the copy),
+ * the completion event and the maintenance tasks. Any failure rolls all of them back (DB-01).
  */
 final class JdbcJobCommands implements JobCommands {
 
@@ -141,11 +150,112 @@ final class JdbcJobCommands implements JobCommands {
     }
 
     @Override
+    public void recordClassification(JobClaim claim, ClassificationProvenance provenance) {
+        Objects.requireNonNull(claim, "claim");
+        Objects.requireNonNull(provenance, "provenance");
+        inTransaction(now -> {
+            int changed = jdbc.sql("""
+                            UPDATE processing_jobs
+                            SET state = 'STORING', policy_id = :policyId, classified_size_bytes = :sizeBytes,
+                                storage_tier = :tier, classified_at = :now, updated_at = :now
+                            WHERE job_id = :jobId
+                              AND dataset_id = :datasetId
+                              AND state = 'CLASSIFYING'
+                              AND owner_run_id = :ownerRunId""")
+                    .param("policyId", provenance.policyId())
+                    .param("sizeBytes", provenance.sizeBytes())
+                    .param("tier", provenance.tier().name())
+                    .param("now", now)
+                    .param("jobId", claim.jobId())
+                    .param("datasetId", claim.datasetId())
+                    .param("ownerRunId", claim.owner().value())
+                    .update();
+            requireOneRow(changed, claim);
+            event(claim, "JOB_STORING", "{\"from\":\"CLASSIFYING\",\"tier\":\"" + provenance.tier().name()
+                    + "\",\"classifiedSizeBytes\":" + provenance.sizeBytes() + ",\"policyId\":\""
+                    + provenance.policyId() + "\"}", now);
+        });
+    }
+
+    @Override
+    public void commitStored(JobClaim claim, VerifiedCopy retained) {
+        Objects.requireNonNull(claim, "claim");
+        Objects.requireNonNull(retained, "retained");
+        inTransaction(now -> {
+            RetentionTier tier = completeJob(claim, JobState.STORING, now);
+            int changed = jdbc.sql("""
+                            UPDATE datasets
+                            SET disposition = 'STORED', storage_tier = :tier, retained_provider = :provider,
+                                retained_object_key = :objectKey, updated_at = :now
+                            WHERE dataset_id = :datasetId
+                              AND upload_state = 'STAGED'
+                              AND disposition = 'NONE'
+                              AND size_bytes = :sizeBytes
+                              AND sha256 = :sha256""")
+                    .param("tier", tier.name())
+                    .param("provider", retained.location().provider())
+                    .param("objectKey", retained.location().objectKey())
+                    .param("now", now)
+                    .param("datasetId", claim.datasetId())
+                    .param("sizeBytes", retained.sizeBytes())
+                    .param("sha256", retained.sha256())
+                    .update();
+            requireOneRow(changed, claim);
+            event(claim, "JOB_COMPLETED", "{\"from\":\"STORING\",\"disposition\":\"STORED\",\"tier\":\""
+                    + tier.name() + "\"}", now);
+            stagingCleanupTask(claim, retained.sha256(), now);
+        });
+    }
+
+    @Override
+    public Instant commitQuarantined(JobClaim claim, VerifiedCopy quarantined, List<String> issueCodes) {
+        Objects.requireNonNull(claim, "claim");
+        Objects.requireNonNull(quarantined, "quarantined");
+        List<String> codes = List.copyOf(issueCodes);
+        for (String code : codes) {
+            if (!code.matches("[A-Z][A-Z0-9_]{0,63}")) {
+                throw new IllegalArgumentException("issue codes must be upper-case identifiers");
+            }
+        }
+        OffsetDateTime now = now();
+        OffsetDateTime expiresAt = now.plus(QUARANTINE_RETENTION);
+        transaction.executeWithoutResult(status -> {
+            completeJob(claim, JobState.QUARANTINING, now);
+            int changed = jdbc.sql("""
+                            UPDATE datasets
+                            SET disposition = 'QUARANTINED', retained_provider = :provider,
+                                retained_object_key = :objectKey, quarantine_expires_at = :expiresAt,
+                                updated_at = :now
+                            WHERE dataset_id = :datasetId
+                              AND upload_state = 'STAGED'
+                              AND disposition = 'NONE'
+                              AND size_bytes = :sizeBytes
+                              AND sha256 = :sha256""")
+                    .param("provider", quarantined.location().provider())
+                    .param("objectKey", quarantined.location().objectKey())
+                    .param("expiresAt", expiresAt)
+                    .param("now", now)
+                    .param("datasetId", claim.datasetId())
+                    .param("sizeBytes", quarantined.sizeBytes())
+                    .param("sha256", quarantined.sha256())
+                    .update();
+            requireOneRow(changed, claim);
+            event(claim, "JOB_COMPLETED", "{\"from\":\"QUARANTINING\",\"disposition\":\"QUARANTINED\","
+                    + "\"issueCodes\":[" + String.join(",", codes.stream().distinct().map(c -> "\"" + c + "\"").toList())
+                    + "],\"quarantineExpiresAt\":\"" + expiresAt.toInstant() + "\"}", now);
+            stagingCleanupTask(claim, quarantined.sha256(), now);
+            task(claim, "QUARANTINE_EXPIRY", quarantined.location().provider(), quarantined.location().objectKey(),
+                    quarantined.sha256(), expiresAt, now);
+        });
+        return expiresAt.toInstant();
+    }
+
+    @Override
     public Optional<ProcessingJob> find(UUID jobId) {
         Objects.requireNonNull(jobId, "jobId");
         return jdbc.sql("""
-                        SELECT job_id, dataset_id, state, owner_run_id, safe_diagnostic, created_at, updated_at,
-                               finished_at
+                        SELECT job_id, dataset_id, state, owner_run_id, policy_id, classified_size_bytes,
+                               storage_tier, safe_diagnostic, created_at, updated_at, finished_at
                         FROM processing_jobs
                         WHERE job_id = :jobId""")
                 .param("jobId", jobId)
@@ -155,8 +265,73 @@ final class JdbcJobCommands implements JobCommands {
 
     /** Runs the work in one transaction with one timestamp; any exception rolls everything back. */
     private void inTransaction(Consumer<OffsetDateTime> work) {
-        OffsetDateTime now = clock.instant().truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC);
+        OffsetDateTime now = now();
         transaction.executeWithoutResult(status -> work.accept(now));
+    }
+
+    private OffsetDateTime now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC);
+    }
+
+    /** The fenced completion of an active job; returns the job's recorded tier, if any. */
+    private RetentionTier completeJob(JobClaim claim, JobState from, OffsetDateTime now) {
+        List<String> tiers = jdbc.sql("""
+                        UPDATE processing_jobs
+                        SET state = 'COMPLETED', updated_at = :now, finished_at = :now
+                        WHERE job_id = :jobId
+                          AND dataset_id = :datasetId
+                          AND state = :from
+                          AND owner_run_id = :ownerRunId
+                        RETURNING coalesce(storage_tier, '')""")
+                .param("now", now)
+                .param("jobId", claim.jobId())
+                .param("datasetId", claim.datasetId())
+                .param("from", from.name())
+                .param("ownerRunId", claim.owner().value())
+                .query(String.class)
+                .list();
+        requireOneRow(tiers.size(), claim);
+        String tier = tiers.getFirst();
+        if (from == JobState.STORING && tier.isEmpty()) {
+            throw new IllegalStateException("a STORING job has no recorded tier");
+        }
+        return tier.isEmpty() ? null : RetentionTier.valueOf(tier);
+    }
+
+    /** A PENDING cleanup task for the dataset's staged object, due now. */
+    private void stagingCleanupTask(JobClaim claim, String sha256, OffsetDateTime now) {
+        int inserted = jdbc.sql("""
+                        INSERT INTO maintenance_tasks (task_id, dataset_id, task_type, state, target_provider,
+                                                       target_object_key, expected_sha256, due_at, created_at, updated_at)
+                        SELECT :taskId, dataset_id, 'STAGING_CLEANUP', 'PENDING', staged_provider, staged_object_key,
+                               :sha256, :now, :now, :now
+                        FROM datasets
+                        WHERE dataset_id = :datasetId""")
+                .param("taskId", UUID.randomUUID())
+                .param("sha256", sha256)
+                .param("now", now)
+                .param("datasetId", claim.datasetId())
+                .update();
+        if (inserted != 1) {
+            throw new IllegalStateException("creating the staging-cleanup task inserted " + inserted + " rows");
+        }
+    }
+
+    private void task(JobClaim claim, String type, String provider, String objectKey, String sha256,
+            OffsetDateTime dueAt, OffsetDateTime now) {
+        jdbc.sql("""
+                        INSERT INTO maintenance_tasks (task_id, dataset_id, task_type, state, target_provider,
+                                                       target_object_key, expected_sha256, due_at, created_at, updated_at)
+                        VALUES (:taskId, :datasetId, :type, 'PENDING', :provider, :objectKey, :sha256, :dueAt, :now, :now)""")
+                .param("taskId", UUID.randomUUID())
+                .param("datasetId", claim.datasetId())
+                .param("type", type)
+                .param("provider", provider)
+                .param("objectKey", objectKey)
+                .param("sha256", sha256)
+                .param("dueAt", dueAt)
+                .param("now", now)
+                .update();
     }
 
     /** Exactly one changed row, or the command is classified and rolled back. */
@@ -198,11 +373,17 @@ final class JdbcJobCommands implements JobCommands {
 
     private static ProcessingJob processingJob(ResultSet row, int rowNumber) throws SQLException {
         OffsetDateTime finishedAt = row.getObject("finished_at", OffsetDateTime.class);
+        UUID policyId = row.getObject("policy_id", UUID.class);
+        ClassificationProvenance provenance = policyId == null
+                ? null
+                : new ClassificationProvenance(policyId, row.getLong("classified_size_bytes"),
+                        RetentionTier.valueOf(row.getString("storage_tier")));
         return new ProcessingJob(
                 row.getObject("job_id", UUID.class),
                 row.getObject("dataset_id", UUID.class),
                 JobState.valueOf(row.getString("state")),
                 new ApplicationRunId(row.getObject("owner_run_id", UUID.class)),
+                provenance,
                 row.getString("safe_diagnostic"),
                 instant(row, "created_at"),
                 instant(row, "updated_at"),
