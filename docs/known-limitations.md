@@ -2,7 +2,7 @@
 
 DataOrbit V1 is a local, single-user system (handbook chapters 1 and 17). The limitations below are known and accepted for V1. None is a safety defect: in every case bytes are kept and the state shown is the true one. Each entry gives its impact and the workaround.
 
-Recorded for Milestone 7 on 2026-12-05 (version 0.9.0 release candidate). Add an entry when a new limitation is found; remove one when a later version lifts it.
+Recorded for Milestone 7 on 2026-12-05 (release candidate 0.9.0, published as 1.0.0). Add an entry when a new limitation is found; remove one when a later version lifts it.
 
 ## Scope and deployment
 
