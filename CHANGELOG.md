@@ -10,6 +10,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - Opt-in large-file check: `mvn -f backend/pom.xml -P large-file verify` uploads, executes and downloads a 250 MB CSV under a 128 MiB heap with exact SHA-256, and records peak heap and timings (#68). Results: `docs/testing/large-file-run.md`.
 - Coordinated backup and restore (#69): `scripts/backup.sh` takes the database and the storage root as one set while holding the runtime ownership lock, `scripts/restore.sh` restores into a new database and root, and `scripts/verify-restore.sh` checks every retained object's size and SHA-256 against its row (OPS-01). Runbook and rehearsal: `docs/operations/backup-and-restore.md`.
 
+### Security
+
+- Security and log-hygiene review (#70): `SecurityEndToEndTest` checks traversal and symlink escape through the HTTP API, cross-origin writes (403, nothing changed), error bodies (no paths, stack traces, SQL or secrets) and logs (no CSV content or database password). Embedded Tomcat raised from 11.0.27 to 11.0.29 for the 2026-11-13 advisories; frontend development dependencies `cross-spawn` and `minimatch` updated for `npm audit` advisories. Report: `docs/testing/security-review.md`.
+
 ## [0.1.0] - 2026-12-05
 
 First usable development release (ADR-0005): upload, process, inspect and download a CSV file through the browser.
