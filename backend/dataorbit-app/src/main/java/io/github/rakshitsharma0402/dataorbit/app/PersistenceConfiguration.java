@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import io.github.rakshitsharma0402.dataorbit.status.JobCommands;
 import io.github.rakshitsharma0402.dataorbit.status.UploadCommands;
 
 /**
@@ -19,5 +20,10 @@ class PersistenceConfiguration {
     @Bean
     UploadCommands uploadCommands(JdbcClient jdbc, TransactionTemplate transaction, Clock clock) {
         return new JdbcUploadCommands(jdbc, transaction, clock);
+    }
+
+    @Bean
+    JobCommands jobCommands(JdbcClient jdbc, TransactionTemplate transaction, Clock clock) {
+        return new JdbcJobCommands(jdbc, transaction, clock);
     }
 }
