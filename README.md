@@ -2,7 +2,7 @@
 
 An intelligent CSV data-management and tiered-storage system. DataOrbit V1 accepts analytical CSV files in a browser, validates them strictly, classifies valid datasets into simulated **HOT / WARM / COLD** storage tiers by exact byte size, quarantines invalid files for seven days, and keeps an auditable history of everything that happened.
 
-> **Status:** the V1 architecture is approved; implementation has not started. Nothing in this README is described as working until its milestone is complete and tested.
+> **Status:** V1 is complete and released as [`v1.0.0`](https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0). All seven milestones are closed, with their acceptance evidence recorded in [`docs/testing/v1-test-report.md`](docs/testing/v1-test-report.md).
 
 ## What V1 delivers
 
@@ -53,15 +53,15 @@ DataOrbit/
 
 ## Roadmap
 
-| # | Milestone | Releases |
-|---|---|---|
-| 1 | Project Foundation | |
-| 2 | Storage Foundation | |
-| 3 | CSV Validation & Classification | |
-| 4 | Ingestion & Persistence | |
-| 5 | Workflow, Status & Recovery | |
-| 6 | React Frontend | version 0.1.0 (not tagged) |
-| 7 | Integration Testing & V1 Hardening | version 0.9.0 (release candidate, not tagged), `v1.0.0` |
+| # | Milestone | Status | Releases |
+|---|---|---|---|
+| 1 | Project Foundation | Done | |
+| 2 | Storage Foundation | Done | |
+| 3 | CSV Validation & Classification | Done | |
+| 4 | Ingestion & Persistence | Done | |
+| 5 | Workflow, Status & Recovery | Done | |
+| 6 | React Frontend | Done | version 0.1.0 (not tagged) |
+| 7 | Integration Testing & V1 Hardening | Done | version 0.9.0 (release candidate, not tagged), `v1.0.0` |
 
 Details and acceptance evidence: [`docs/planning/milestones.md`](docs/planning/milestones.md).
 
