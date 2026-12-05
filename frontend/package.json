@@ -1,7 +1,7 @@
 {
   "name": "dataorbit-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "DataOrbit V1 browser UI.",
   "license": "MIT",
   "type": "module",
