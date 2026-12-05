@@ -11,6 +11,8 @@ import java.util.UUID;
  * @param datasetId the dataset it processes
  * @param state the job state
  * @param owner the run that claimed the job
+ * @param provenance the classification provenance, once the job has been classified, otherwise
+ *     {@code null}
  * @param safeDiagnostic a fixed, safe explanation of an operational failure, or {@code null}
  * @param createdAt when the job was claimed
  * @param updatedAt when the job last changed
@@ -21,6 +23,7 @@ public record ProcessingJob(
         UUID datasetId,
         JobState state,
         ApplicationRunId owner,
+        ClassificationProvenance provenance,
         String safeDiagnostic,
         Instant createdAt,
         Instant updatedAt,

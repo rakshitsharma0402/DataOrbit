@@ -1,5 +1,8 @@
 package io.github.rakshitsharma0402.dataorbit.status;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,8 +15,10 @@ import java.util.UUID;
  * that cannot apply changes nothing and throws {@link DatasetNotFoundException} or
  * {@link JobConflictException}.
  *
- * <p>COMPLETED is reached only through the final outcome commands, which also record the dataset's
- * disposition in the same transaction; this interface never completes a job on its own.
+ * <p>COMPLETED is reached only through the final outcome commands, {@link #commitStored} and
+ * {@link #commitQuarantined}. Each is one transaction that completes the job, records the dataset's
+ * disposition and retained copy, appends the event and creates the maintenance tasks, or changes
+ * nothing at all (DB-01). Nothing is deleted here: staging cleanup is left to those tasks.
  */
 public interface JobCommands {
 
@@ -43,6 +48,33 @@ public interface JobCommands {
      *     {@link #MAX_SAFE_DIAGNOSTIC_LENGTH} characters
      */
     void fail(JobClaim claim, JobState from, String safeDiagnostic);
+
+    /** How long an invalid file stays in quarantine before it may expire (handbook chapter 13). */
+    Duration QUARANTINE_RETENTION = Duration.ofDays(7);
+
+    /**
+     * CLASSIFYING → STORING, recording the classification provenance on the job: the policy
+     * revision, the classified size and the chosen tier, with the time of this commit.
+     */
+    void recordClassification(JobClaim claim, ClassificationProvenance provenance);
+
+    /**
+     * STORING → COMPLETED, and the dataset from disposition NONE to STORED with the verified copy in
+     * the job's recorded tier, plus a PENDING staging-cleanup task for the staged object. The copy's
+     * size and SHA-256 must equal the staged facts.
+     */
+    void commitStored(JobClaim claim, VerifiedCopy retained);
+
+    /**
+     * QUARANTINING → COMPLETED, and the dataset from disposition NONE to QUARANTINED with the
+     * verified quarantine copy and an expiry exactly {@link #QUARANTINE_RETENTION} after this commit,
+     * plus a PENDING staging-cleanup task and a quarantine-expiry task due at that expiry. The copy's
+     * size and SHA-256 must equal the staged facts.
+     *
+     * @param issueCodes the validation issue codes, recorded in the event; never CSV content
+     * @return the persisted expiry
+     */
+    Instant commitQuarantined(JobClaim claim, VerifiedCopy quarantined, List<String> issueCodes);
 
     /** The job's committed facts, if it exists. */
     Optional<ProcessingJob> find(UUID jobId);
