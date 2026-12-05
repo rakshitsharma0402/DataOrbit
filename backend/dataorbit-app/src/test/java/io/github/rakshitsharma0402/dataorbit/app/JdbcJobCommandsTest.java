@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.status.ClassificationProvenance;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetNotFoundException;
 import io.github.rakshitsharma0402.dataorbit.status.JobClaim;
 import io.github.rakshitsharma0402.dataorbit.status.JobConflictException;
@@ -35,8 +37,10 @@ import io.github.rakshitsharma0402.dataorbit.status.JobState;
 import io.github.rakshitsharma0402.dataorbit.status.NewDataset;
 import io.github.rakshitsharma0402.dataorbit.status.ObjectLocation;
 import io.github.rakshitsharma0402.dataorbit.status.ProcessingJob;
+import io.github.rakshitsharma0402.dataorbit.status.RetentionTier;
 import io.github.rakshitsharma0402.dataorbit.status.StagedUpload;
 import io.github.rakshitsharma0402.dataorbit.status.UploadClaim;
+import io.github.rakshitsharma0402.dataorbit.status.VerifiedCopy;
 
 /** The job commands against real PostgreSQL, on a migrated temporary schema, with a fixed clock. */
 class JdbcJobCommandsTest {
@@ -50,6 +54,7 @@ class JdbcJobCommandsTest {
     private JdbcClient jdbc;
     private JdbcUploadCommands uploads;
     private JdbcJobCommands jobs;
+    private UUID policyId;
 
     @BeforeEach
     void migrate() throws SQLException {
@@ -59,6 +64,8 @@ class JdbcJobCommandsTest {
         jdbc = JdbcClient.create(dataSource);
         uploads = new JdbcUploadCommands(jdbc, transaction(), clock());
         jobs = jobs();
+        policyId = new JdbcClassificationPolicyRevisions(jdbc, transaction(), clock())
+                .recordIfChanged(10_000_000, 100_000_000).policyId();
     }
 
     @AfterEach
@@ -331,6 +338,197 @@ class JdbcJobCommandsTest {
         assertThatThrownBy(() -> jobs.claim(claimFor(id))).isInstanceOf(DataAccessException.class);
 
         assertThat(jobCount()).isZero();
+    }
+
+    @Test
+    void recordClassificationStoresTheProvenanceAndMovesToStoring() {
+        JobClaim claim = classifying();
+
+        jobs.recordClassification(claim, provenance());
+
+        ProcessingJob job = jobs.find(claim.jobId()).orElseThrow();
+        assertThat(job.state()).isEqualTo(JobState.STORING);
+        assertThat(job.provenance()).isEqualTo(provenance());
+        assertThat(jdbc.sql("SELECT classified_at FROM processing_jobs WHERE job_id = :id")
+                .param("id", claim.jobId()).query(java.time.OffsetDateTime.class).single().toInstant()).isEqualTo(NOW);
+        assertThat(jobEvents(claim)).last().asString().isEqualTo("JOB_STORING {\"from\": \"CLASSIFYING\", "
+                + "\"tier\": \"HOT\", \"policyId\": \"" + policyId + "\", \"classifiedSizeBytes\": 1200}");
+        assertConflict(() -> jobs.recordClassification(new JobClaim(claim.datasetId(), claim.jobId(),
+                ApplicationRunId.random()), provenance()));
+    }
+
+    @Test
+    void commitStoredCompletesTheJobStoresTheDatasetAndSchedulesCleanup() {
+        JobClaim claim = storing();
+
+        jobs.commitStored(claim, retained(SHA));
+
+        ProcessingJob job = jobs.find(claim.jobId()).orElseThrow();
+        assertThat(job.state()).isEqualTo(JobState.COMPLETED);
+        assertThat(job.finishedAt()).isEqualTo(NOW);
+        assertThat(dataset(claim)).isEqualTo("STAGED|STORED|HOT|local|hot/x/x.csv|null");
+        assertThat(jobEvents(claim)).last().asString()
+                .isEqualTo("JOB_COMPLETED {\"from\": \"STORING\", \"tier\": \"HOT\", \"disposition\": \"STORED\"}");
+        assertThat(tasks(claim)).containsExactly(
+                "STAGING_CLEANUP|PENDING|local|" + stagedKey(claim) + "|" + SHA + "|" + NOW);
+    }
+
+    @Test
+    void commitQuarantinedPersistsTheSevenDayExpiryOnceWithBothTasks() {
+        JobClaim claim = quarantining();
+        Instant expiry = NOW.plus(Duration.ofDays(7));
+
+        Instant returned = jobs.commitQuarantined(claim, quarantined(SHA), List.of("MALFORMED_CSV", "MALFORMED_CSV", "EMPTY_HEADER"));
+
+        assertThat(returned).isEqualTo(expiry);
+        assertThat(jobs.find(claim.jobId()).orElseThrow().state()).isEqualTo(JobState.COMPLETED);
+        assertThat(dataset(claim)).isEqualTo("STAGED|QUARANTINED|null|local|quarantine/x/x.csv|" + expiry);
+        assertThat(jobEvents(claim)).last().asString().isEqualTo("JOB_COMPLETED {\"from\": \"QUARANTINING\", "
+                + "\"issueCodes\": [\"MALFORMED_CSV\", \"EMPTY_HEADER\"], \"disposition\": \"QUARANTINED\", "
+                + "\"quarantineExpiresAt\": \"" + expiry + "\"}");
+        assertThat(tasks(claim)).containsExactly(
+                "QUARANTINE_EXPIRY|PENDING|local|quarantine/x/x.csv|" + SHA + "|" + expiry,
+                "STAGING_CLEANUP|PENDING|local|" + stagedKey(claim) + "|" + SHA + "|" + NOW);
+    }
+
+    @Test
+    void aCopyThatDoesNotMatchTheStagedFactsIsRefusedAndNothingCommits() {
+        JobClaim stored = storing();
+        JobClaim quarantine = quarantining();
+
+        assertConflict(() -> jobs.commitStored(stored, retained("cd".repeat(32))));
+        assertConflict(() -> jobs.commitStored(stored, new VerifiedCopy(new ObjectLocation("local", "hot/x/x.csv"), 1_201, SHA)));
+        assertConflict(() -> jobs.commitQuarantined(quarantine, quarantined("cd".repeat(32)), List.of()));
+
+        assertThat(jobs.find(stored.jobId()).orElseThrow().state()).isEqualTo(JobState.STORING);
+        assertThat(jobs.find(quarantine.jobId()).orElseThrow().state()).isEqualTo(JobState.QUARANTINING);
+        assertThat(dataset(stored)).startsWith("STAGED|NONE|");
+        assertThat(dataset(quarantine)).startsWith("STAGED|NONE|");
+        assertThat(taskCount()).isZero();
+    }
+
+    @Test
+    void aStaleOwnerOrTheWrongBranchCannotCommitAnOutcome() {
+        JobClaim stored = storing();
+        JobClaim otherRun = new JobClaim(stored.datasetId(), stored.jobId(), ApplicationRunId.random());
+
+        assertConflict(() -> jobs.commitStored(otherRun, retained(SHA)));
+        assertConflict(() -> jobs.commitQuarantined(stored, quarantined(SHA), List.of()));
+
+        assertThat(jobs.find(stored.jobId()).orElseThrow().state()).isEqualTo(JobState.STORING);
+        assertThat(dataset(stored)).startsWith("STAGED|NONE|");
+        assertThat(taskCount()).isZero();
+    }
+
+    @Test
+    void db01_aFailureInTheLastStatementOfTheFinalCommitRollsBackEveryFact() {
+        JobClaim stored = storing();
+        JobClaim quarantine = quarantining();
+        jdbc.sql("""
+                CREATE FUNCTION fail_tasks() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'injected task failure'; END $$""").update();
+        jdbc.sql("CREATE TRIGGER fail_tasks BEFORE INSERT ON maintenance_tasks"
+                + " FOR EACH ROW EXECUTE FUNCTION fail_tasks()").update();
+        List<String> storedEvents = jobEvents(stored);
+        List<String> quarantineEvents = jobEvents(quarantine);
+
+        assertThatThrownBy(() -> jobs.commitStored(stored, retained(SHA))).isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jobs.commitQuarantined(quarantine, quarantined(SHA), List.of("EMPTY_FILE")))
+                .isInstanceOf(DataAccessException.class);
+
+        assertThat(jobs.find(stored.jobId()).orElseThrow().state()).isEqualTo(JobState.STORING);
+        assertThat(jobs.find(quarantine.jobId()).orElseThrow().state()).isEqualTo(JobState.QUARANTINING);
+        assertThat(dataset(stored)).isEqualTo("STAGED|NONE|null|null|null|null");
+        assertThat(dataset(quarantine)).isEqualTo("STAGED|NONE|null|null|null|null");
+        assertThat(jobEvents(stored)).isEqualTo(storedEvents);
+        assertThat(jobEvents(quarantine)).isEqualTo(quarantineEvents);
+        assertThat(taskCount()).isZero();
+    }
+
+    @Test
+    void db01_aFailingCompletionEventRollsBackTheDisposition() {
+        JobClaim stored = storing();
+        jdbc.sql("""
+                CREATE FUNCTION fail_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF NEW.event_type = 'JOB_COMPLETED' THEN RAISE EXCEPTION 'injected event failure'; END IF;
+                    RETURN NEW;
+                END $$""").update();
+        jdbc.sql("CREATE TRIGGER fail_completion BEFORE INSERT ON processing_events"
+                + " FOR EACH ROW EXECUTE FUNCTION fail_completion()").update();
+
+        assertThatThrownBy(() -> jobs.commitStored(stored, retained(SHA))).isInstanceOf(DataAccessException.class);
+
+        assertThat(jobs.find(stored.jobId()).orElseThrow().state()).isEqualTo(JobState.STORING);
+        assertThat(dataset(stored)).isEqualTo("STAGED|NONE|null|null|null|null");
+        assertThat(taskCount()).isZero();
+    }
+
+    private JobClaim classifying() {
+        JobClaim claim = claimFor(staged());
+        jobs.claim(claim);
+        jobs.advance(claim, JobState.PENDING, JobState.VALIDATING);
+        jobs.advance(claim, JobState.VALIDATING, JobState.CLASSIFYING);
+        return claim;
+    }
+
+    private JobClaim storing() {
+        JobClaim claim = classifying();
+        jobs.recordClassification(claim, provenance());
+        return claim;
+    }
+
+    private JobClaim quarantining() {
+        JobClaim claim = claimFor(staged());
+        jobs.claim(claim);
+        jobs.advance(claim, JobState.PENDING, JobState.VALIDATING);
+        jobs.advance(claim, JobState.VALIDATING, JobState.QUARANTINING);
+        return claim;
+    }
+
+    private ClassificationProvenance provenance() {
+        return new ClassificationProvenance(policyId, 1_200, RetentionTier.HOT);
+    }
+
+    private static VerifiedCopy retained(String sha) {
+        return new VerifiedCopy(new ObjectLocation("local", "hot/x/x.csv"), 1_200, sha);
+    }
+
+    private static VerifiedCopy quarantined(String sha) {
+        return new VerifiedCopy(new ObjectLocation("local", "quarantine/x/x.csv"), 1_200, sha);
+    }
+
+    private String dataset(JobClaim claim) {
+        return jdbc.sql("""
+                        SELECT upload_state || '|' || disposition || '|' || coalesce(storage_tier, 'null') || '|'
+                               || coalesce(retained_provider, 'null') || '|' || coalesce(retained_object_key, 'null')
+                        FROM datasets WHERE dataset_id = :id""")
+                .param("id", claim.datasetId()).query(String.class).single()
+                + "|" + jdbc.sql("SELECT quarantine_expires_at FROM datasets WHERE dataset_id = :id")
+                        .param("id", claim.datasetId()).query((row, n) -> {
+                            java.time.OffsetDateTime at = row.getObject(1, java.time.OffsetDateTime.class);
+                            return at == null ? "null" : at.toInstant().toString();
+                        }).single();
+    }
+
+    private String stagedKey(JobClaim claim) {
+        return jdbc.sql("SELECT staged_object_key FROM datasets WHERE dataset_id = :id")
+                .param("id", claim.datasetId()).query(String.class).single();
+    }
+
+    private List<String> tasks(JobClaim claim) {
+        return jdbc.sql("""
+                        SELECT task_type, state, target_provider, target_object_key, expected_sha256, due_at
+                        FROM maintenance_tasks WHERE dataset_id = :id ORDER BY task_type""")
+                .param("id", claim.datasetId())
+                .query((row, n) -> String.join("|", row.getString(1), row.getString(2), row.getString(3),
+                        row.getString(4), row.getString(5),
+                        row.getObject(6, java.time.OffsetDateTime.class).toInstant().toString()))
+                .list();
+    }
+
+    private long taskCount() {
+        return jdbc.sql("SELECT count(*) FROM maintenance_tasks").query(Long.class).single();
     }
 
     private JdbcJobCommands jobs() {

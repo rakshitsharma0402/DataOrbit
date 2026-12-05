@@ -77,6 +77,13 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - The job persistence port `JobCommands` (in `status`) and its JdbcClient adapter: claim, advance, fail and find. COMPLETED is left to the final outcome commands, which also record the dataset's disposition.
   - A claim locks the dataset row, then creates a PENDING job only for a STAGED dataset with disposition NONE and no earlier job. The one-active-job index stays as a second guard. Of concurrent claims, exactly one wins (JOB-01).
   - Every later change is fenced on dataset, job, expected state and run owner, must change exactly one row, and commits with its `JOB_<state>` event or not at all (DB-02).
+- Execute, valid and invalid paths (Milestone 5, #48 and #49):
+  - `POST /api/v1/datasets/{datasetId}/execute` runs one job synchronously and answers `200` with `{jobId, datasetId, state}`. A dataset that is unknown gets `404`. One that is not STAGED, already has a job, or already has a disposition gets `409 PROCESSING_CONFLICT`; of concurrent calls, exactly one runs (JOB-01).
+  - `WorkflowService` (in `workflow`) runs a short claim, the long work with no transaction open, then one short final commit. Each step's state commits before the step starts.
+  - Valid path: validate, classify with the recorded policy revision (provenance: policy, size, tier and time on the job), verified copy to the tier, then one transaction that completes the job, marks the dataset STORED, appends `JOB_COMPLETED` and creates a PENDING `STAGING_CLEANUP` task.
+  - Invalid path: an INVALID file is copied to quarantine and the job COMPLETES. The same kind of transaction marks the dataset QUARANTINED with an expiry exactly seven days after the commit, records the issue codes (never CSV content) and creates `STAGING_CLEANUP` and `QUARANTINE_EXPIRY` tasks.
+  - The outcome commit accepts a copy only if its size and SHA-256 equal the staged facts. Any failing statement rolls back every fact (DB-01).
+  - Operational failures end the job FAILED with a fixed, safe diagnostic and staging kept. These are a validation read error (never reported as INVALID), a classifier defect (no fallback tier), and a failed or mismatched copy. Execute never deletes anything.
 
 ### Changed
 
