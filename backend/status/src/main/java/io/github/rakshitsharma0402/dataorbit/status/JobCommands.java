@@ -33,6 +33,30 @@ public interface JobCommands {
     void claim(JobClaim claim);
 
     /**
+     * Creates a new job in PENDING for a controlled manual retry (handbook chapters 11 and 18). The
+     * dataset must be STAGED with disposition NONE, and every earlier job must be FAILED with none
+     * blocked for review, so a retry never overlaps an active job or an attempt whose evidence is
+     * uncertain. Earlier jobs and their events stay as history. Of concurrent retries for one
+     * dataset, exactly one succeeds.
+     */
+    void claimRetry(JobClaim claim);
+
+    /**
+     * Active jobs whose run owner is not {@code current}: work that an earlier run left unfinished
+     * (handbook chapter 18). Read-only.
+     */
+    List<ProcessingJob> findInterrupted(ApplicationRunId current);
+
+    /**
+     * Takes over an earlier run's active job for reconciliation. The update is fenced on the job, its
+     * dataset, its state and its previous owner, and records a {@code JOB_RECONCILING} event. From
+     * then on the previous owner's claim can never commit anything.
+     *
+     * @return the claim now owned by {@code owner}
+     */
+    JobClaim takeOver(ProcessingJob interrupted, ApplicationRunId owner);
+
+    /**
      * Moves the claim's job from {@code from} to the active state {@code to}.
      *
      * @throws IllegalArgumentException if {@code from} cannot move to {@code to}, or {@code to} is
@@ -48,6 +72,12 @@ public interface JobCommands {
      *     {@link #MAX_SAFE_DIAGNOSTIC_LENGTH} characters
      */
     void fail(JobClaim claim, JobState from, String safeDiagnostic);
+
+    /**
+     * As {@link #fail}, and also blocks any retry of the dataset: the evidence an interrupted run
+     * left behind could not be verified, so every object is kept for review (handbook chapter 18).
+     */
+    void failForReview(JobClaim claim, JobState from, String safeDiagnostic);
 
     /** How long an invalid file stays in quarantine before it may expire (handbook chapter 13). */
     Duration QUARANTINE_RETENTION = Duration.ofDays(7);

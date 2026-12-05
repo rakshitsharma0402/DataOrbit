@@ -33,6 +33,16 @@ class ProcessingController {
         return new ExecuteResponse(result.jobId(), result.datasetId(), result.state());
     }
 
-    /** 200 response of Execute. */
+    /**
+     * A controlled manual retry (handbook chapters 11 and 15): a new job for a dataset whose earlier
+     * jobs all FAILED and none is blocked for review. 409 PROCESSING_CONFLICT when not eligible.
+     */
+    @PostMapping("/{datasetId}/retry")
+    ExecuteResponse retry(@PathVariable("datasetId") String datasetId) {
+        ExecutionResult result = workflow.retry(UploadController.parseId(datasetId));
+        return new ExecuteResponse(result.jobId(), result.datasetId(), result.state());
+    }
+
+    /** 200 response of Execute and retry. */
     record ExecuteResponse(UUID jobId, UUID datasetId, JobState state) {}
 }

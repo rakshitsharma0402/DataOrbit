@@ -97,6 +97,11 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Quarantine expiry runs only at or after the persisted expiry (MNT-01), and only once the dataset's staging cleanup is done. It inspects the quarantine object first. A finalized object with the expected SHA-256 is removed, then the dataset becomes EXPIRED in the same transaction that completes the task. The job stays COMPLETED.
   - A missing object counts as removed only when an earlier run left the task RUNNING, its recorded intent to remove it. Otherwise the task is BLOCKED (MNT-02).
   - A refusal or ambiguous evidence blocks the task with every object kept. Transient failures are retried after 1, 2, 4 and 8 minutes, then blocked.
+- Startup reconciliation and controlled manual retry (Milestone 5, #52):
+  - At startup, after runtime ownership and before Execute, retry or maintenance can run, `ReconciliationService` (in `workflow`) examines once every upload and job an earlier run left unfinished. It never reruns validation, classification or a copy, and never deletes anything.
+  - An interrupted upload becomes `RECOVERY_REQUIRED` with its attempt and bytes kept. An interrupted job is first taken over, fenced on its previous owner (`JOB_RECONCILING` event), so the old run can never commit again.
+  - A job interrupted before any copy is `FAILED` with staging kept. A job interrupted while storing or quarantining is judged from Storage inspection alone (JOB-02): one finalized copy matching the staged size and SHA-256, for a dataset with no other job, is recovered by the normal final commit; no copy means `FAILED`; a copy that cannot be attributed to the job means `FAILED` with every file kept. A damaged source or a partial, unreadable or mismatched object fails the job for review, keeps every object and blocks retry (`processing_jobs.retry_blocked`, migration V3).
+  - `POST /api/v1/datasets/{id}/retry` claims a new job (new job ID) when every earlier job is `FAILED` and none is blocked; earlier jobs and events stay. Otherwise `409 PROCESSING_CONFLICT`. Of concurrent retries, exactly one wins.
 
 ### Changed
 

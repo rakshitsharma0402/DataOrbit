@@ -26,11 +26,11 @@ final class UploadApi implements AutoCloseable {
 
     final TemporarySchema schema;
     final Path root;
-    final ConfigurableApplicationContext app;
+    ConfigurableApplicationContext app;
     // HTTP/1.1 as the backend serves it; the JDK default would first try an h2c upgrade.
     final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
-    private final int port;
-    private final String base;
+    private int port;
+    private String base;
 
     private UploadApi(TemporarySchema schema, Path root, ConfigurableApplicationContext app) {
         this.schema = schema;
@@ -38,6 +38,27 @@ final class UploadApi implements AutoCloseable {
         this.app = app;
         this.port = Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
         this.base = "http://127.0.0.1:" + port;
+    }
+
+    /**
+     * Closes the application and starts a new one on the same schema and storage root: a restart
+     * with a new run ID, as after a crash once the old process is gone.
+     */
+    void restart(String... settings) {
+        app.close();
+        List<String> all = new ArrayList<>(List.of(schema.flywaySettings()));
+        all.add("dataorbit.storage.root=" + root);
+        all.addAll(List.of(settings));
+        app = TestApplication.start(all.toArray(String[]::new));
+        port = Integer.parseInt(app.getEnvironment().getRequiredProperty("local.server.port"));
+        base = "http://127.0.0.1:" + port;
+    }
+
+    HttpResponse<String> post(String path) throws IOException, InterruptedException {
+        return http.send(HttpRequest.newBuilder(URI.create(base + path))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     int port() {

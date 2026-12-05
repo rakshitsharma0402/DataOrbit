@@ -2,6 +2,7 @@ package io.github.rakshitsharma0402.dataorbit.app;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 
 import io.github.rakshitsharma0402.dataorbit.classification.ClassificationPolicy;
 import io.github.rakshitsharma0402.dataorbit.classification.DatasetClassifier;
@@ -35,6 +36,7 @@ class WorkflowConfiguration {
     }
 
     @Bean
+    @DependsOn("startupReconciliation")
     WorkflowService workflowService(UploadCommands uploadCommands, JobCommands jobCommands, FileValidator fileValidator,
             DatasetClassifier datasetClassifier, StorageService storageService, ApplicationRunId applicationRunId,
             PolicyRevision effectivePolicyRevision) {
