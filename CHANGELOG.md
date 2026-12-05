@@ -20,6 +20,15 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 652 backend tests in total. Issues #22 and #36–#40, pull requests #41–#46. The evidence is in the GitHub milestone description.
 
+**Milestone 5 (Workflow, Status & Recovery) complete** (closed 2026-12-05). Valid and invalid files run end to end through Execute: stored in their tier, or quarantined with a completed job. The status, job and event history is durable and paged. Crash scenarios are injected by restarting the real application:
+- every interruption window, including JOB-02 recovery from a verified copy
+- stale-owner fencing
+- blocked review for ambiguous evidence
+- controlled manual retry
+- durable maintenance (MNT-01, MNT-02)
+
+749 backend tests in total. Issues #47–#52, pull requests #53–#57. The evidence is in the GitHub milestone description.
+
 ### Added
 
 - Repository documentation: README, CONTRIBUTING, architecture decision records (ADR-0001 to ADR-0005), milestone and backlog plans, issue and pull request templates, and the GitHub Engineering Standard.
