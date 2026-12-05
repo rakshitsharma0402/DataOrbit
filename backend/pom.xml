@@ -39,7 +39,7 @@
 
     <properties>
         <!-- Single project version, shared by every module (ADR-0005). -->
-        <revision>0.1.0</revision>
+        <revision>0.9.0</revision>
 
         <!-- Java 25 baseline (ADR-0006). -->
         <java.version>25</java.version>
