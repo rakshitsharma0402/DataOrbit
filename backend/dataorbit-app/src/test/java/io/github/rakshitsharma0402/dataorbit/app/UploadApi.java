@@ -89,6 +89,23 @@ final class UploadApi implements AutoCloseable {
         return put(datasetId.toString(), "text/csv", HttpRequest.BodyPublishers.ofByteArray(csv));
     }
 
+    HttpResponse<String> execute(String datasetId) throws IOException, InterruptedException {
+        return http.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/datasets/" + datasetId + "/execute"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** Initializes and uploads the bytes; returns the STAGED dataset. */
+    UUID staged(String filename, byte[] csv) throws IOException, InterruptedException {
+        UUID id = initialize(filename, csv.length);
+        HttpResponse<String> response = put(id, csv);
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("upload returned " + response.statusCode() + ": " + response.body());
+        }
+        return id;
+    }
+
     static UUID datasetId(String json) {
         Matcher matcher = DATASET_ID.matcher(json);
         if (!matcher.find()) {

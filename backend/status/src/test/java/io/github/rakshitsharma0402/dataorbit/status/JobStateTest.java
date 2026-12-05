@@ -62,11 +62,11 @@ class JobStateTest {
         UUID job = UUID.randomUUID();
         UUID dataset = UUID.randomUUID();
 
-        assertThatThrownBy(() -> new ProcessingJob(job, dataset, PENDING, run, null, now, now, now))
+        assertThatThrownBy(() -> new ProcessingJob(job, dataset, PENDING, run, null, null, now, now, now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new ProcessingJob(job, dataset, FAILED, run, "x", now, now, null))
+        assertThatThrownBy(() -> new ProcessingJob(job, dataset, FAILED, run, null, "x", now, now, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(new ProcessingJob(job, dataset, COMPLETED, run, null, now, now, now).claim())
+        assertThat(new ProcessingJob(job, dataset, COMPLETED, run, null, null, now, now, now).claim())
                 .isEqualTo(new JobClaim(dataset, job, run));
     }
 }

@@ -66,7 +66,8 @@ class UploadController {
         }
     }
 
-    private static UUID parseId(String value) {
+    /** A canonical UUID path segment, or 400. */
+    static UUID parseId(String value) {
         try {
             UUID id = UUID.fromString(value);
             if (!id.toString().equalsIgnoreCase(value)) {

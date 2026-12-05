@@ -16,6 +16,7 @@ import io.github.rakshitsharma0402.dataorbit.ingestion.UploadIncompleteException
 import io.github.rakshitsharma0402.dataorbit.ingestion.UploadRecoveryRequiredException;
 import io.github.rakshitsharma0402.dataorbit.ingestion.UploadTooLargeException;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetNotFoundException;
+import io.github.rakshitsharma0402.dataorbit.status.JobConflictException;
 import io.github.rakshitsharma0402.dataorbit.status.UploadConflictException;
 
 /**
@@ -42,6 +43,12 @@ class ApiErrorHandler {
     ResponseEntity<ApiError> conflict(UploadConflictException e) {
         return error(HttpStatus.CONFLICT, "UPLOAD_CONFLICT",
                 "The dataset is not ready for this upload. Check its status before trying again.", e.datasetId());
+    }
+
+    @ExceptionHandler(JobConflictException.class)
+    ResponseEntity<ApiError> processingConflict(JobConflictException e) {
+        return error(HttpStatus.CONFLICT, "PROCESSING_CONFLICT",
+                "The dataset cannot be processed now. Check its status before trying again.", e.datasetId());
     }
 
     @ExceptionHandler(UploadTooLargeException.class)
