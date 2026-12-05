@@ -19,6 +19,10 @@ The standard fixes Semantic Versioning with `v`-prefixed tags and gives example 
 - The handbook revision (currently "First book-style edition, 10 November 2026") and the milestone number are never encoded in the software version.
 - Each release gets a GitHub Release with a summary, and `CHANGELOG.md` is updated in the same pull request. Published tags are immutable.
 
+## Amendment (2026-12-05)
+
+The maintainer decided to publish only `v1.0.0`. Versions 0.1.0 (end of Milestone 6) and 0.9.0 (the V1 release candidate) were set in `${revision}` and recorded in `CHANGELOG.md`, but were not tagged and have no GitHub Release. Milestone 6 closed on its acceptance evidence without a tag. `v1.0.0` is the first tag and the first GitHub Release. Later releases follow the rules above.
+
 ## Consequences
 
 The first tag arrives late (after six milestones), so the GitHub Milestones and `CHANGELOG.md` `Unreleased` section carry the progress story until then.
