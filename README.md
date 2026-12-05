@@ -129,6 +129,15 @@ curl -s -X PUT http://127.0.0.1:8080/api/v1/uploads/6e0c9db2-…/content \
 
 The upload succeeds only once the bytes are staged and recorded in PostgreSQL. A second upload for the same dataset gets `409`, and a file over `dataorbit.upload.max-bytes` gets `413` with nothing stored. Errors are JSON: `{"code":"…","message":"…","datasetId":"…"}`. If a client sends much more than the maximum (over about 2 MB beyond it), the server may close the connection before the client reads the `413`. The dataset is still left ready for a new upload.
 
+To process the staged file, call Execute. It runs synchronously and answers with the job's final state:
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/execute
+# {"jobId":"9e2c2c96-…","datasetId":"6e0c9db2-…","state":"COMPLETED"}
+```
+
+A valid file is copied to its tier (`hot/`, `warm/` or `cold/` under the storage root) and the dataset becomes `STORED`. An invalid file is copied to `quarantine/` and the dataset becomes `QUARANTINED` for seven days. Either way the job is `COMPLETED`. `FAILED` means an operational problem, such as an unreadable file; the staged file is kept. The staged copy also stays in `staging/` for now: a cleanup task is recorded, and the maintenance that runs it arrives later in Milestone 5. Calling Execute again on the same dataset gets `409`.
+
 ### 4. Start the frontend
 
 In a second terminal, install the exact dependency versions from the lockfile, then start the dev server:
