@@ -1,4 +1,4 @@
-/* Minimal, readable defaults. The real visual design arrives in Milestone 6. */
+/* Readable defaults: semantic labels, high contrast, visible focus (handbook chapter 16). */
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -41,4 +41,48 @@ button {
 button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+.panel {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border-radius: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+progress {
+  width: 100%;
+  height: 1rem;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+[role='alert'] {
+  color: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  [role='alert'] {
+    color: #ff8a80;
+  }
 }
