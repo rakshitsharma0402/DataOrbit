@@ -72,6 +72,11 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Failures are settled from evidence: if storage holds nothing from the failed attempt, the claim is released (`413` for the size cap). Otherwise, or if the commit fails, the dataset becomes RECOVERY_REQUIRED and its bytes are kept (UPL-03).
   - Every error is the same JSON envelope with a stable code (API-01): `400`, `404`, `409`, `413`, `415`, `500`.
   - End-to-end tests over HTTP against PostgreSQL and a real storage folder: a full upload with matching SHA-256, a 50 MB upload, `409` for a duplicate or concurrent upload, `413` with nothing stored, and recovery after a failed commit.
+- Processing-job claim and states (Milestone 5, #47):
+  - `JobState` with the seven job states. The five non-terminal states are active, and only the approved transitions are allowed: the valid branch PENDING → VALIDATING → CLASSIFYING → STORING → COMPLETED, the invalid branch VALIDATING → QUARANTINING → COMPLETED, and any active state → FAILED.
+  - The job persistence port `JobCommands` (in `status`) and its JdbcClient adapter: claim, advance, fail and find. COMPLETED is left to the final outcome commands, which also record the dataset's disposition.
+  - A claim locks the dataset row, then creates a PENDING job only for a STAGED dataset with disposition NONE and no earlier job. The one-active-job index stays as a second guard. Of concurrent claims, exactly one wins (JOB-01).
+  - Every later change is fenced on dataset, job, expected state and run owner, must change exactly one row, and commits with its `JOB_<state>` event or not at all (DB-02).
 
 ### Changed
 
