@@ -4,7 +4,13 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-05
+## [1.0.0] - 2026-12-05
+
+Stable DataOrbit V1 and the first published release (ADR-0005, amended): versions 0.1.0 and 0.9.0 were built but never tagged. No code changes since 0.9.0.
+
+**Milestone 7 (Integration Testing & V1 Hardening) complete** (closed 2026-12-05). The acceptance evidence is the V1 test report (`docs/testing/v1-test-report.md`): 761 backend and 53 frontend tests, every chapter 25 test ID and chapter 29 drill card covered, a 250 MB upload, Execute and download under a 128 MiB heap, the OPS-01 backup and restore rehearsal, and the security review with no critical finding open. Startup and restore procedures are in the README, `docs/setup.md` (checked from scratch) and `docs/operations/backup-and-restore.md`; accepted limitations are in `docs/known-limitations.md`. Issues #67–#72, pull requests #74–#80.
+
+## 0.9.0 - 2026-12-05 (not tagged)
 
 V1 release candidate (ADR-0005): the complete V1 feature set, with the failure-injection, maximum-size, backup and restore, and security evidence of Milestone 7. The evidence is gathered in `docs/testing/v1-test-report.md`; accepted limitations are in `docs/known-limitations.md`.
 
@@ -19,7 +25,7 @@ V1 release candidate (ADR-0005): the complete V1 feature set, with the failure-i
 
 - Security and log-hygiene review (#70): `SecurityEndToEndTest` checks traversal and symlink escape through the HTTP API, cross-origin writes (403, nothing changed), error bodies (no paths, stack traces, SQL or secrets) and logs (no CSV content or database password). Embedded Tomcat raised from 11.0.27 to 11.0.29 for the 2026-11-13 advisories; frontend development dependencies `cross-spawn` and `minimatch` updated for `npm audit` advisories. Report: `docs/testing/security-review.md`.
 
-## [0.1.0] - 2026-12-05
+## 0.1.0 - 2026-12-05 (not tagged)
 
 First usable development release (ADR-0005): upload, process, inspect and download a CSV file through the browser.
 
@@ -146,6 +152,5 @@ First usable development release (ADR-0005): upload, process, inspect and downlo
 
 - ADR-0004 records the outcome: FastCSV 4.4.1 is the selected CSV parser, used by the `validation` module only. The parser experiment is frozen; its fixtures now live in the production conformance suite.
 
-[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/rakshitsharma0402/DataOrbit/compare/v0.1.0...v0.9.0
-[0.1.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v0.1.0
+[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0

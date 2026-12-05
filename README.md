@@ -60,8 +60,8 @@ DataOrbit/
 | 3 | CSV Validation & Classification | |
 | 4 | Ingestion & Persistence | |
 | 5 | Workflow, Status & Recovery | |
-| 6 | React Frontend | `v0.1.0` |
-| 7 | Integration Testing & V1 Hardening | `v0.9.0` (release candidate), `v1.0.0` |
+| 6 | React Frontend | version 0.1.0 (not tagged) |
+| 7 | Integration Testing & V1 Hardening | version 0.9.0 (release candidate, not tagged), `v1.0.0` |
 
 Details and acceptance evidence: [`docs/planning/milestones.md`](docs/planning/milestones.md).
 
@@ -101,7 +101,7 @@ To also run the opt-in large-file check (a 250 MB upload, Execute and download i
 ### 3. Start the backend
 
 ```bash
-java -jar backend/dataorbit-app/target/dataorbit-app-0.9.0.jar
+java -jar backend/dataorbit-app/target/dataorbit-app-1.0.0.jar
 ```
 
 On startup the backend checks its settings, then Flyway applies any pending database migrations. If a setting is missing or invalid (for example `DATAORBIT_DB_PASSWORD`), it stops with a short "APPLICATION FAILED TO START" report naming the setting.
@@ -112,7 +112,7 @@ Only one backend may run per database ([ADR-0002](docs/adr/0002-exclusive-runtim
 curl http://127.0.0.1:8080/api/v1/version
 ```
 
-It answers `{"name":"DataOrbit","version":"0.9.0"}`. To see the applied migrations:
+It answers `{"name":"DataOrbit","version":"1.0.0"}`. To see the applied migrations:
 
 ```bash
 psql -h 127.0.0.1 -U dataorbit -d dataorbit -c 'select version, description, success from flyway_schema_history;'
@@ -169,7 +169,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open `http://127.0.0.1:5173`. The page shows "Connected to DataOrbit version 0.9.0". If the backend is not running, it says it cannot reach the backend and offers **Try again**. Choose a CSV file and press **Upload**: the progress bar shows the bytes your browser has sent, and the file is reported as staged once the backend has recorded it with its SHA-256. Then press **Process file**. The page never shows a percentage for processing; it shows the step the backend has recorded. The **Datasets** table lists every upload, newest first; **Show** opens a dataset with its pipeline diagram, its processing attempts and events, **Retry processing** after a failure, and **Download CSV** once it is stored. While processing runs, the page reads the status every 1.5 seconds and stops when nothing is left to change.
+Open `http://127.0.0.1:5173`. The page shows "Connected to DataOrbit version 1.0.0". If the backend is not running, it says it cannot reach the backend and offers **Try again**. Choose a CSV file and press **Upload**: the progress bar shows the bytes your browser has sent, and the file is reported as staged once the backend has recorded it with its SHA-256. Then press **Process file**. The page never shows a percentage for processing; it shows the step the backend has recorded. The **Datasets** table lists every upload, newest first; **Show** opens a dataset with its pipeline diagram, its processing attempts and events, **Retry processing** after a failure, and **Download CSV** once it is stored. While processing runs, the page reads the status every 1.5 seconds and stops when nothing is left to change.
 
 ### 5. Check the frontend
 

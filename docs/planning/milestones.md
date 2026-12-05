@@ -37,11 +37,11 @@ Execute claims and the seven job states; invoke Validation, Classification and S
 Upload panel, typed API client, fixed clickable React Flow diagram, Status polling hook, dataset browser, history views and downloads. Browser-measured upload progress; processing status from PostgreSQL. Tests for lost Execute responses and polling cleanup.
 **Learning focus:** components and hooks, TypeScript DTOs, asynchronous HTTP, accessible UI state.
 **Acceptance evidence:** a user can upload, execute, inspect and download a file without direct database or filesystem commands.
-**Release:** `v0.1.0`.
+**Release:** version 0.1.0, not tagged (ADR-0005 amendment).
 
 ## 7. Integration Testing & V1 Hardening
 
 Complete conformance and failure-injection suites on real PostgreSQL and local storage; maximum-size upload under realistic constraints; coordinated backup and restore rehearsal; path-traversal and log-hygiene review; reproducible setup guide. Resolve critical safety findings.
 **Learning focus:** integration environments, repeatable fixtures, performance measurement, test evidence, runbooks.
 **Acceptance evidence:** a written test report; reproducible startup and restore procedure; a recorded list of known non-critical limitations.
-**Releases:** `v0.9.0` (release candidate), then `v1.0.0`.
+**Releases:** version 0.9.0 (release candidate, not tagged), then `v1.0.0`, the first tag and GitHub Release (ADR-0005 amendment).

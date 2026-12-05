@@ -92,6 +92,7 @@ Proposed issues for each milestone, to be created with `gh issue create` using t
    - [ ] UI-01 passes
 5. **[TASK] Release `v0.1.0`** (`component: app`)
    - [ ] CHANGELOG updated, tag and GitHub Release published per ADR-0005
+   - Outcome: version 0.1.0 was released in `${revision}` and the CHANGELOG but not tagged (ADR-0005 amendment, 2026-12-05).
 
 ## Milestone 7: Integration Testing & V1 Hardening
 
@@ -107,3 +108,4 @@ Proposed issues for each milestone, to be created with `gh issue create` using t
    - [ ] Reproducible startup and restore procedure documented
 6. **[TASK] Release candidate `v0.9.0` and stable `v1.0.0`** (`component: app`)
    - [ ] Critical safety findings resolved; releases per ADR-0005
+   - Outcome: version 0.9.0 was set but not tagged; `v1.0.0` is the first tag and GitHub Release (ADR-0005 amendment, 2026-12-05).
