@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getStatus } from './api/client.ts';
 import { BackendCheck } from './components/BackendCheck.tsx';
+import { PipelineGraph } from './components/pipeline/PipelineGraph.tsx';
 import { ProcessingActions } from './components/ProcessingActions.tsx';
 import { UploadPanel } from './components/UploadPanel.tsx';
 import type { StatusResponse } from './types/api.ts';
@@ -63,6 +64,7 @@ export function App() {
             status={read.kind === 'loaded' ? read.status : null}
             onSettled={refresh}
           />
+          <PipelineGraph status={read.kind === 'loaded' ? read.status : null} />
           {read.kind === 'loaded' && (
             <p role="status">
               Current step: <strong>{read.status.currentStep}</strong>
