@@ -90,6 +90,13 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Paged reads take `page` (default 0) and `size` (default 20, at most 100) and return `items`, `page`, `size`, `totalItems` and `totalPages`. Anything malformed or out of range is `400`.
   - `GET /api/v1/datasets/{id}/download` streams only a STORED dataset (API-02), as `text/csv` with an attachment filename. The stream is closed on every outcome. Unprocessed, quarantined or expired datasets get `409 DATASET_NOT_DOWNLOADABLE`. A retained object whose size no longer matches its record is not served.
   - The read-only port `StatusQueries` (in `status`) and its JdbcClient adapter. No response carries a storage reference, owner or local path.
+- Durable maintenance tasks (Milestone 5, #51):
+  - `MaintenanceService` (in `workflow`) runs due tasks from `maintenance_tasks`. A background thread runs it once the application is ready, then every `dataorbit.maintenance.interval` (default 30 s). `dataorbit.maintenance.enabled=false` turns it off; tests turn it off and run passes directly.
+  - Claims are atomic (`FOR UPDATE SKIP LOCKED`) and fenced by run owner. Concurrent runners never hold the same task, and a stale owner cannot record an outcome. Each outcome commits with an event: `STAGING_CLEANED`, `QUARANTINE_EXPIRED`, `MAINTENANCE_RETRY_PENDING` or `MAINTENANCE_BLOCKED`.
+  - Staging cleanup removes the staged source through `cleanupStaging`, which checks the retained copy's SHA-256 on every call. A failed cleanup never changes the job or disposition; status keeps `cleanupPending`.
+  - Quarantine expiry runs only at or after the persisted expiry (MNT-01), and only once the dataset's staging cleanup is done. It inspects the quarantine object first. A finalized object with the expected SHA-256 is removed, then the dataset becomes EXPIRED in the same transaction that completes the task. The job stays COMPLETED.
+  - A missing object counts as removed only when an earlier run left the task RUNNING, its recorded intent to remove it. Otherwise the task is BLOCKED (MNT-02).
+  - A refusal or ambiguous evidence blocks the task with every object kept. Transient failures are retried after 1, 2, 4 and 8 minutes, then blocked.
 
 ### Changed
 
