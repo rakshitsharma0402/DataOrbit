@@ -80,6 +80,19 @@ public final class DefaultWorkflowService implements WorkflowService {
         Objects.requireNonNull(datasetId, "datasetId");
         JobClaim claim = new JobClaim(datasetId, UUID.randomUUID(), runId);
         jobs.claim(claim);
+        return run(claim);
+    }
+
+    @Override
+    public ExecutionResult retry(UUID datasetId) {
+        Objects.requireNonNull(datasetId, "datasetId");
+        JobClaim claim = new JobClaim(datasetId, UUID.randomUUID(), runId);
+        jobs.claimRetry(claim);
+        return run(claim);
+    }
+
+    private ExecutionResult run(JobClaim claim) {
+        UUID datasetId = claim.datasetId();
         // The claim proved the dataset STAGED, and staged facts never change once recorded.
         StagedUpload staged = uploads.find(datasetId)
                 .orElseThrow(() -> new DatasetNotFoundException(datasetId))

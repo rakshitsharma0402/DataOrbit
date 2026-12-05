@@ -2,11 +2,13 @@ package io.github.rakshitsharma0402.dataorbit.ingestion;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetNotFoundException;
 import io.github.rakshitsharma0402.dataorbit.status.DatasetUpload;
 import io.github.rakshitsharma0402.dataorbit.status.NewDataset;
@@ -65,6 +67,11 @@ final class InMemoryUploadCommands implements UploadCommands {
             throw failMark;
         }
         put(owned(claim), UploadState.RECOVERY_REQUIRED, claim, null);
+    }
+
+    @Override
+    public List<UploadClaim> findInterrupted(ApplicationRunId current) {
+        return List.of();
     }
 
     @Override
