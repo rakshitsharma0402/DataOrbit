@@ -17,6 +17,9 @@ spring:
     default-schema: dataorbit_it
 
 dataorbit:
+  # Tests run maintenance directly, so a background pass never races their assertions.
+  maintenance:
+    enabled: false
   storage:
     # Tests that never stage a file share the system temp directory; nothing is written to it.
     # Tests that store files pass their own temporary root. Never the developer's real root.

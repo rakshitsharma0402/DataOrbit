@@ -48,5 +48,11 @@ dataorbit:
     hot-max-bytes: 10000000
     warm-max-bytes: 100000000
 
+  # Durable maintenance (handbook chapter 13): staging cleanup and quarantine expiry run on one
+  # background thread, first when the application is ready, then at this fixed delay.
+  maintenance:
+    enabled: true
+    interval: 30s
+
   # storage.root has no default: set DATAORBIT_STORAGE_ROOT or use a local config/application.yml
   # (docs/setup.md).
