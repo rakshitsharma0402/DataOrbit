@@ -67,7 +67,8 @@ export interface StatusResponse {
   readonly jobId: string | null;
   readonly jobState: JobState | null;
   readonly storageTier: StorageTier | null;
-  readonly currentStep: string;
+  /** The current job's step as text; null until a job exists. */
+  readonly currentStep: string | null;
   readonly lastError: string | null;
   readonly cleanupPending: boolean;
 }

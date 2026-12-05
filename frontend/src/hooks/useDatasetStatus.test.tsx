@@ -13,7 +13,7 @@ const STAGED: StatusResponse = {
   jobId: null,
   jobState: null,
   storageTier: null,
-  currentStep: 'Ready to process',
+  currentStep: null,
   lastError: null,
   cleanupPending: false,
 };
@@ -173,5 +173,32 @@ describe('useDatasetStatus', () => {
     await wait(POLL_INTERVAL_MS);
     expect(result.current.unavailable).toBe(false);
     expect(result.current.status).toEqual(COMPLETED);
+  });
+});
+
+describe('useDatasetStatus version', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reads again when the version changes, for example after the page finished an upload', async () => {
+    const INITIALIZED: StatusResponse = { ...STAGED, uploadState: 'INITIALIZED', currentStep: 'Waiting for upload' };
+    const fetchMock = serve(INITIALIZED, STAGED);
+    const { result, rerender } = renderHook(({ version }) => useDatasetStatus(ID, false, version), {
+      initialProps: { version: '1' },
+    });
+    await flush();
+    expect(result.current.status).toEqual(INITIALIZED);
+    expect(result.current.polling).toBe(false);
+
+    rerender({ version: '2' });
+    await flush();
+
+    expect(result.current.status).toEqual(STAGED);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

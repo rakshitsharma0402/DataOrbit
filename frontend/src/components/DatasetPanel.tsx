@@ -2,23 +2,34 @@ import { useState } from 'react';
 
 import { downloadUrl } from '../api/client.ts';
 import { useDatasetStatus } from '../hooks/useDatasetStatus.ts';
+import type { UploadState } from '../types/api.ts';
 import { DatasetHistory } from './DatasetHistory.tsx';
 import { PipelineGraph } from './pipeline/PipelineGraph.tsx';
 import { ProcessingActions } from './ProcessingActions.tsx';
+
+/** What to say before any job exists, from the recorded upload state alone. */
+const UPLOAD_STEP: Readonly<Record<UploadState, string>> = {
+  INITIALIZED: 'Waiting for the file',
+  UPLOADING: 'Receiving the file',
+  STAGED: 'Ready to process',
+  RECOVERY_REQUIRED: 'Upload needs recovery',
+};
 
 interface DatasetPanelProps {
   readonly datasetId: string;
   /** Called when the server's state for this dataset may have changed. */
   readonly onChanged?: () => void;
+  /** Changes when something outside this panel changed the dataset, such as its upload finishing. */
+  readonly version?: string;
 }
 
 /**
  * One dataset: its recorded status, the pipeline diagram, processing actions, download and
  * history. Render with `key={datasetId}`. Everything shown comes from the server.
  */
-export function DatasetPanel({ datasetId, onChanged }: DatasetPanelProps) {
+export function DatasetPanel({ datasetId, onChanged, version = '' }: DatasetPanelProps) {
   const [watching, setWatching] = useState(false);
-  const { status, unavailable, polling, refresh } = useDatasetStatus(datasetId, watching);
+  const { status, unavailable, polling, refresh } = useDatasetStatus(datasetId, watching, version);
   const historyVersion = status === null ? 'none' : `${status.jobId ?? ''}|${status.jobState ?? ''}|${status.disposition}`;
 
   return (
@@ -31,7 +42,7 @@ export function DatasetPanel({ datasetId, onChanged }: DatasetPanelProps) {
       {status !== null && (
         <div role="status" aria-live="polite">
           <p>
-            Current step: <strong>{status.currentStep}</strong>
+            Current step: <strong>{status.currentStep ?? UPLOAD_STEP[status.uploadState]}</strong>
             {polling && ' (watching for changes)'}
           </p>
           {status.lastError !== null && <p className="error-text">{status.lastError}</p>}

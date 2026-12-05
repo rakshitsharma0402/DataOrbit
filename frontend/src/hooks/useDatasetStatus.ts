@@ -43,9 +43,10 @@ export function isProcessingActive(status: StatusResponse | null): boolean {
  *   retry request is in flight, so the server is about to change state);
  * - it stops once the server reports a state that will not change by itself, until `refresh`;
  * - on unmount or when the dataset changes, the pending timer is cleared and the request in
- *   flight is aborted, so no state is set afterwards.
+ *   flight is aborted, so no state is set afterwards;
+ * - a change of `version` reads again, for changes the page itself caused (an upload finishing).
  */
-export function useDatasetStatus(datasetId: string, watching = false): DatasetStatusRead {
+export function useDatasetStatus(datasetId: string, watching = false, version = ''): DatasetStatusRead {
   const [snapshot, setSnapshot] = useState<Snapshot>({ datasetId, status: null, unavailable: false, polling: true });
   const [reads, setReads] = useState(0);
 
@@ -85,7 +86,7 @@ export function useDatasetStatus(datasetId: string, watching = false): DatasetSt
         clearTimeout(timer);
       }
     };
-  }, [datasetId, watching, reads]);
+  }, [datasetId, watching, reads, version]);
 
   const refresh = useCallback(() => {
     setReads((n) => n + 1);
