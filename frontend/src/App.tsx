@@ -1,66 +1,84 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { getVersion } from './api/client.ts';
-import type { VersionResponse } from './types/api.ts';
+import { getStatus } from './api/client.ts';
+import { BackendCheck } from './components/BackendCheck.tsx';
+import { ProcessingActions } from './components/ProcessingActions.tsx';
+import { UploadPanel } from './components/UploadPanel.tsx';
+import type { StatusResponse } from './types/api.ts';
 
-type BackendState =
-  | { readonly kind: 'checking' }
-  | { readonly kind: 'connected'; readonly info: VersionResponse }
-  | { readonly kind: 'unreachable' };
+type StatusRead =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'loaded'; readonly status: StatusResponse }
+  | { readonly kind: 'unavailable' };
 
 /**
- * Milestone 1 shell: shows which backend this page is talking to.
- *
- * A failed request is reported as "cannot reach the backend", an observation problem. It says
- * nothing about the backend's own state (handbook chapter 16), so the user can simply retry.
+ * Application composition: backend check, upload, and processing of the dataset just uploaded.
+ * Status is always read from the server; nothing here predicts it.
  */
 export function App() {
-  const [state, setState] = useState<BackendState>({ kind: 'checking' });
-  const [attempt, setAttempt] = useState(0);
+  const [datasetId, setDatasetId] = useState<string | null>(null);
+  const [read, setRead] = useState<StatusRead>({ kind: 'none' });
+  const [reads, setReads] = useState(0);
+
+  const refresh = useCallback(() => {
+    setReads((n) => n + 1);
+  }, []);
 
   useEffect(() => {
+    if (datasetId === null) {
+      return;
+    }
     const controller = new AbortController();
-    getVersion(controller.signal)
-      .then((info) => {
-        setState({ kind: 'connected', info });
+    getStatus(datasetId, controller.signal)
+      .then((status) => {
+        setRead({ kind: 'loaded', status });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!controller.signal.aborted) {
-          console.warn('Version request failed', error);
-          setState({ kind: 'unreachable' });
+          setRead({ kind: 'unavailable' });
         }
       });
     return () => {
       controller.abort();
     };
-  }, [attempt]);
-
-  const retry = () => {
-    setState({ kind: 'checking' });
-    setAttempt((n) => n + 1);
-  };
+  }, [datasetId, reads]);
 
   return (
     <main>
       <h1>DataOrbit</h1>
-      <section aria-labelledby="backend-heading">
-        <h2 id="backend-heading">Backend</h2>
-        <p role="status" aria-live="polite">
-          {state.kind === 'checking' && 'Checking the backend…'}
-          {state.kind === 'connected' && (
-            <>
-              Connected to {state.info.name} version <strong>{state.info.version}</strong>.
-            </>
+      <BackendCheck />
+      <UploadPanel
+        onDataset={(id) => {
+          setDatasetId(id);
+          setRead({ kind: 'none' });
+        }}
+        onStaged={refresh}
+      />
+      {datasetId !== null && (
+        <section aria-labelledby="processing-heading" className="panel">
+          <h2 id="processing-heading">Processing</h2>
+          <ProcessingActions
+            key={datasetId}
+            datasetId={datasetId}
+            status={read.kind === 'loaded' ? read.status : null}
+            onSettled={refresh}
+          />
+          {read.kind === 'loaded' && (
+            <p role="status">
+              Current step: <strong>{read.status.currentStep}</strong>
+              {read.status.lastError !== null && <> ({read.status.lastError})</>}
+            </p>
           )}
-          {state.kind === 'unreachable' &&
-            'Cannot reach the DataOrbit backend at the moment. Check that it is running, then try again.'}
-        </p>
-        {state.kind === 'unreachable' && (
-          <button type="button" onClick={retry}>
-            Try again
-          </button>
-        )}
-      </section>
+          {read.kind === 'unavailable' && (
+            <p role="alert">
+              Could not read the status from the server. This says nothing about the processing itself.{' '}
+              <button type="button" onClick={refresh}>
+                Refresh status
+              </button>
+            </p>
+          )}
+        </section>
+      )}
     </main>
   );
 }
