@@ -23,7 +23,7 @@ body {
 }
 
 main {
-  max-width: 40rem;
+  max-width: 56rem;
   margin: 0 auto;
   padding: 2rem 1rem;
 }
@@ -85,4 +85,66 @@ code {
   [role='alert'] {
     color: #ff8a80;
   }
+}
+
+.pipeline-graph {
+  height: 220px;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 8.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.step-state {
+  font-size: 0.8rem;
+}
+
+.step-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.step-done {
+  border-color: #15803d;
+}
+
+.step-skipped {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.step-attention {
+  border-color: #b42318;
+}
+
+.edge-unused path {
+  stroke-dasharray: 4 4;
+  opacity: 0.4;
+}
+
+.pipeline-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline-steps button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.step-details {
+  margin-top: 0.5rem;
 }
