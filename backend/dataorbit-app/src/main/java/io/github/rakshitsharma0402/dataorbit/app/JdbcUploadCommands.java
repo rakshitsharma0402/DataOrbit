@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -159,6 +160,23 @@ final class JdbcUploadCommands implements UploadCommands {
             requireOneRow(changed, claim.datasetId());
             event(claim.datasetId(), "UPLOAD_RECOVERY_REQUIRED", "{\"attemptId\":\"" + claim.attemptId() + "\"}", now);
         });
+    }
+
+    @Override
+    public List<UploadClaim> findInterrupted(ApplicationRunId current) {
+        Objects.requireNonNull(current, "current");
+        return jdbc.sql("""
+                        SELECT dataset_id, upload_attempt_id, upload_owner_run_id
+                        FROM datasets
+                        WHERE upload_state = 'UPLOADING'
+                          AND upload_owner_run_id <> :current
+                        ORDER BY created_at, dataset_id""")
+                .param("current", current.value())
+                .query((row, n) -> new UploadClaim(
+                        row.getObject("dataset_id", UUID.class),
+                        row.getObject("upload_attempt_id", UUID.class),
+                        new ApplicationRunId(row.getObject("upload_owner_run_id", UUID.class))))
+                .list();
     }
 
     @Override

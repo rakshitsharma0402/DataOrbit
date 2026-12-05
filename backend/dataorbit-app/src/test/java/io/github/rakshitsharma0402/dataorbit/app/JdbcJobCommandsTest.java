@@ -279,7 +279,7 @@ class JdbcJobCommandsTest {
         assertThat(job.state()).isEqualTo(JobState.FAILED);
         assertThat(job.safeDiagnostic()).isEqualTo("The staged file could not be read.");
         assertThat(job.finishedAt()).isEqualTo(NOW);
-        assertThat(jobEvents(claim)).last().asString().isEqualTo("JOB_FAILED {\"from\": \"VALIDATING\"}");
+        assertThat(jobEvents(claim)).last().asString().isEqualTo("JOB_FAILED {\"from\": \"VALIDATING\", \"retryBlocked\": false}");
         assertConflict(() -> jobs.advance(claim, JobState.VALIDATING, JobState.CLASSIFYING));
     }
 
