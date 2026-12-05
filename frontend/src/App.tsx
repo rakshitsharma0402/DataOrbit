@@ -29,7 +29,14 @@ export function App() {
         onStaged={inventoryChanged}
       />
       <DatasetTable selected={selected} onSelect={setSelected} version={String(inventoryVersion)} />
-      {selected !== null && <DatasetPanel key={selected} datasetId={selected} onChanged={inventoryChanged} />}
+      {selected !== null && (
+        <DatasetPanel
+          key={selected}
+          datasetId={selected}
+          onChanged={inventoryChanged}
+          version={String(inventoryVersion)}
+        />
+      )}
     </main>
   );
 }

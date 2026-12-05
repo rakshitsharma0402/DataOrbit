@@ -187,7 +187,7 @@ export function isStatusResponse(v: unknown): v is StatusResponse {
     isNullableString(v.jobId) &&
     isNullableJobState(v.jobState) &&
     isNullableTier(v.storageTier) &&
-    isString(v.currentStep) &&
+    isNullableString(v.currentStep) &&
     isNullableString(v.lastError) &&
     typeof v.cleanupPending === 'boolean'
   );

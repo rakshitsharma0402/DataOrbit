@@ -13,7 +13,7 @@ const STAGED: StatusResponse = {
   jobId: null,
   jobState: null,
   storageTier: null,
-  currentStep: 'Ready to process',
+  currentStep: null,
   lastError: null,
   cleanupPending: false,
 };
