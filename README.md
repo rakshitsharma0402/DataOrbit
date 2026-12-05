@@ -94,6 +94,8 @@ mvn -f backend/pom.xml verify
 
 This builds all nine modules, checks the module dependency rules and runs the backend tests against `dataorbit_test`. It produces the executable jar.
 
+To also run the opt-in large-file check (a 250 MB upload, Execute and download in a JVM capped at 128 MiB of heap, about 500 MB of free disk in the temporary directory, about a minute), add the `large-file` profile: `mvn -f backend/pom.xml -P large-file verify`. Its heap and timings are written to `backend/dataorbit-app/target/large-file-report.txt`.
+
 ### 3. Start the backend
 
 ```bash

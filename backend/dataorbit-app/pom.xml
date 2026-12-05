@@ -82,6 +82,22 @@
     <build>
         <plugins>
             <!--
+              The large-file test (@Tag("large-file"), issue #68) never runs in the default test run.
+              It is opt-in through the large-file profile below.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>large-file</excludedGroups>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
               Dependency direction (handbook chapter 05).
               Allowed DataOrbit modules: storage-api, status, configuration, classification, validation, storage-local, ingestion, workflow.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
@@ -137,4 +153,35 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          mvn -f backend/pom.xml -P large-file verify
+          Adds a second test run with only the large-file test, in a JVM capped at 128 MiB of heap: a
+          250 MB upload, Execute and download that completes there cannot have been buffered whole.
+        -->
+        <profile>
+            <id>large-file</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>large-file</id>
+                                <goals>
+                                    <goal>test</goal>
+                                </goals>
+                                <configuration>
+                                    <groups>large-file</groups>
+                                    <argLine>-Xmx128m</argLine>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
