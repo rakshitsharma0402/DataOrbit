@@ -136,7 +136,9 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/execute
 # {"jobId":"9e2c2c96-…","datasetId":"6e0c9db2-…","state":"COMPLETED"}
 ```
 
-A valid file is copied to its tier (`hot/`, `warm/` or `cold/` under the storage root) and the dataset becomes `STORED`. An invalid file is copied to `quarantine/` and the dataset becomes `QUARANTINED` for seven days. Either way the job is `COMPLETED`. `FAILED` means an operational problem, such as an unreadable file; the staged file is kept. The staged copy is removed from `staging/` by background maintenance shortly after, once the copy in its tier or in quarantine has been checked. A quarantined file is removed seven days after it was quarantined, and the dataset then shows `EXPIRED`. Calling Execute again on the same dataset gets `409`.
+A valid file is copied to its tier (`hot/`, `warm/` or `cold/` under the storage root) and the dataset becomes `STORED`. An invalid file is copied to `quarantine/` and the dataset becomes `QUARANTINED` for seven days. Either way the job is `COMPLETED`. `FAILED` means an operational problem, such as an unreadable file; the staged file is kept. The staged copy is removed from `staging/` by background maintenance shortly after, once the copy in its tier or in quarantine has been checked. A quarantined file is removed seven days after it was quarantined, and the dataset then shows `EXPIRED`. Calling Execute again on the same dataset gets `409`. After a `FAILED` job, `POST /api/v1/datasets/{id}/retry` starts a new job with the same answer shape; earlier jobs stay in `/jobs`. A retry is refused with `409` unless every earlier job failed and none is blocked for review.
+
+If the backend stops in the middle of an upload or a job, the next start reconciles it before serving requests: an interrupted upload shows `RECOVERY_REQUIRED`; an interrupted job either completes from a verified copy it had already made, or shows `FAILED` and can be retried. When the files left behind cannot be verified, the job shows a "Recovery requires review" error, every file is kept and retry is refused.
 
 To follow a dataset, read its status, history or the file itself:
 
