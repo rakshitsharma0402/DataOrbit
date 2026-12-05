@@ -138,6 +138,19 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/execute
 
 A valid file is copied to its tier (`hot/`, `warm/` or `cold/` under the storage root) and the dataset becomes `STORED`. An invalid file is copied to `quarantine/` and the dataset becomes `QUARANTINED` for seven days. Either way the job is `COMPLETED`. `FAILED` means an operational problem, such as an unreadable file; the staged file is kept. The staged copy also stays in `staging/` for now: a cleanup task is recorded, and the maintenance that runs it arrives later in Milestone 5. Calling Execute again on the same dataset gets `409`.
 
+To follow a dataset, read its status, history or the file itself:
+
+```bash
+curl -s http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/status
+# {"datasetId":"6e0c9db2-…","uploadState":"STAGED","disposition":"STORED","jobId":"…","jobState":"COMPLETED",
+#  "storageTier":"HOT","currentStep":"Processing completed","lastError":null,"cleanupPending":true}
+curl -s 'http://127.0.0.1:8080/api/v1/datasets?page=0&size=20'
+curl -s http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/events
+curl -s -OJ http://127.0.0.1:8080/api/v1/datasets/6e0c9db2-…/download
+```
+
+`/jobs` lists every processing attempt. Lists are paged with `page` and `size` (at most 100). Only a `STORED` dataset can be downloaded.
+
 ### 4. Start the frontend
 
 In a second terminal, install the exact dependency versions from the lockfile, then start the dev server:

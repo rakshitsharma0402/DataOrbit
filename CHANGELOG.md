@@ -84,6 +84,12 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - Invalid path: an INVALID file is copied to quarantine and the job COMPLETES. The same kind of transaction marks the dataset QUARANTINED with an expiry exactly seven days after the commit, records the issue codes (never CSV content) and creates `STAGING_CLEANUP` and `QUARANTINE_EXPIRY` tasks.
   - The outcome commit accepts a copy only if its size and SHA-256 equal the staged facts. Any failing statement rolls back every fact (DB-01).
   - Operational failures end the job FAILED with a fixed, safe diagnostic and staging kept. These are a validation read error (never reported as INVALID), a classifier defect (no fallback tier), and a failed or mismatched copy. Execute never deletes anything.
+- Status and read endpoints (Milestone 5, #50):
+  - `GET /api/v1/datasets/{id}/status` reads committed state for polling. It returns upload state, disposition, the latest job and its state, tier, a fixed `currentStep` (never a percentage), a safe `lastError` and `cleanupPending`. It is never rebuilt from events.
+  - `GET /api/v1/datasets` (newest first) and `GET /api/v1/datasets/{id}`. `GET /api/v1/datasets/{id}/jobs` (every attempt, oldest first, with classification provenance but not the run owner). `GET /api/v1/datasets/{id}/events` (commit order, payloads as JSON).
+  - Paged reads take `page` (default 0) and `size` (default 20, at most 100) and return `items`, `page`, `size`, `totalItems` and `totalPages`. Anything malformed or out of range is `400`.
+  - `GET /api/v1/datasets/{id}/download` streams only a STORED dataset (API-02), as `text/csv` with an attachment filename. The stream is closed on every outcome. Unprocessed, quarantined or expired datasets get `409 DATASET_NOT_DOWNLOADABLE`. A retained object whose size no longer matches its record is not served.
+  - The read-only port `StatusQueries` (in `status`) and its JdbcClient adapter. No response carries a storage reference, owner or local path.
 
 ### Changed
 

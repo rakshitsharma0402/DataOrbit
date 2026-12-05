@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.rakshitsharma0402.dataorbit.status.JobCommands;
+import io.github.rakshitsharma0402.dataorbit.status.StatusQueries;
 import io.github.rakshitsharma0402.dataorbit.status.UploadCommands;
 
 /**
@@ -25,5 +26,10 @@ class PersistenceConfiguration {
     @Bean
     JobCommands jobCommands(JdbcClient jdbc, TransactionTemplate transaction, Clock clock) {
         return new JdbcJobCommands(jdbc, transaction, clock);
+    }
+
+    @Bean
+    StatusQueries statusQueries(JdbcClient jdbc, TransactionTemplate transaction) {
+        return new JdbcStatusQueries(jdbc, transaction);
     }
 }
