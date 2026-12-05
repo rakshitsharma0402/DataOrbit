@@ -1,6 +1,6 @@
 # DataOrbit V1 test report
 
-Milestone 7 acceptance evidence (handbook chapter 22): what was tested, how, and the results, for the V1 release candidate. Recorded on 2026-12-05 against `main` at `fb4350e` (version 0.1.0 code; the release PR raises it to 0.9.0).
+Milestone 7 acceptance evidence (handbook chapter 22): what was tested, how, and the results, for the V1 release candidate. Recorded on 2026-12-05 against `main` at `fb4350e` (version 0.1.0 code, the same code released as 1.0.0 apart from the version number).
 
 ## Summary
 
@@ -96,4 +96,4 @@ Not verifiable in that environment: the Homebrew and macOS-specific commands (`b
 
 ## Release readiness
 
-No critical safety finding is open. The acceptance evidence for Milestone 7 is this report, the startup and restore procedures (README, `docs/setup.md`, `docs/operations/backup-and-restore.md`) and the [known limitations](../known-limitations.md). The candidate is ready to be tagged `v0.9.0`, and, with this evidence accepted, `v1.0.0` (ADR-0005).
+No critical safety finding is open. The acceptance evidence for Milestone 7 is this report, the startup and restore procedures (README, `docs/setup.md`, `docs/operations/backup-and-restore.md`) and the [known limitations](../known-limitations.md). With this evidence accepted, the release is tagged `v1.0.0`, the first published release; versions 0.1.0 and 0.9.0 were not tagged (ADR-0005 amendment).
