@@ -62,14 +62,7 @@ final class JdbcJobCommands implements JobCommands {
         Objects.requireNonNull(claim, "claim");
         try {
             inTransaction(now -> {
-                boolean exists = jdbc.sql("SELECT dataset_id FROM datasets WHERE dataset_id = :datasetId FOR UPDATE")
-                        .param("datasetId", claim.datasetId())
-                        .query(UUID.class)
-                        .optional()
-                        .isPresent();
-                if (!exists) {
-                    throw new DatasetNotFoundException(claim.datasetId());
-                }
+                lockDataset(claim);
                 int inserted = jdbc.sql("""
                                 INSERT INTO processing_jobs (job_id, dataset_id, state, owner_run_id, created_at, updated_at)
                                 SELECT :jobId, d.dataset_id, 'PENDING', :ownerRunId, :now, :now
@@ -91,6 +84,85 @@ final class JdbcJobCommands implements JobCommands {
         } catch (DuplicateKeyException activeJobExists) {
             throw new JobConflictException(claim.datasetId());
         }
+    }
+
+    @Override
+    public void claimRetry(JobClaim claim) {
+        Objects.requireNonNull(claim, "claim");
+        try {
+            inTransaction(now -> {
+                lockDataset(claim);
+                int inserted = jdbc.sql("""
+                                INSERT INTO processing_jobs (job_id, dataset_id, state, owner_run_id, created_at, updated_at)
+                                SELECT :jobId, d.dataset_id, 'PENDING', :ownerRunId, :now, :now
+                                FROM datasets d
+                                WHERE d.dataset_id = :datasetId
+                                  AND d.upload_state = 'STAGED'
+                                  AND d.disposition = 'NONE'
+                                  AND EXISTS (SELECT 1 FROM processing_jobs j WHERE j.dataset_id = d.dataset_id)
+                                  AND NOT EXISTS (SELECT 1 FROM processing_jobs j
+                                                  WHERE j.dataset_id = d.dataset_id
+                                                    AND (j.state <> 'FAILED' OR j.retry_blocked))""")
+                        .param("jobId", claim.jobId())
+                        .param("ownerRunId", claim.owner().value())
+                        .param("now", now)
+                        .param("datasetId", claim.datasetId())
+                        .update();
+                if (inserted != 1) {
+                    throw new JobConflictException(claim.datasetId());
+                }
+                event(claim, "JOB_CLAIMED", "{\"ownerRunId\":\"" + claim.owner().value() + "\",\"retry\":true}", now);
+            });
+        } catch (DuplicateKeyException activeJobExists) {
+            throw new JobConflictException(claim.datasetId());
+        }
+    }
+
+    @Override
+    public List<ProcessingJob> findInterrupted(ApplicationRunId current) {
+        Objects.requireNonNull(current, "current");
+        return jdbc.sql("""
+                        SELECT job_id, dataset_id, state, owner_run_id, policy_id, classified_size_bytes,
+                               storage_tier, safe_diagnostic, created_at, updated_at, finished_at
+                        FROM processing_jobs
+                        WHERE state IN ('PENDING', 'VALIDATING', 'CLASSIFYING', 'STORING', 'QUARANTINING')
+                          AND owner_run_id <> :current
+                        ORDER BY created_at, job_id""")
+                .param("current", current.value())
+                .query(JdbcJobCommands::processingJob)
+                .list();
+    }
+
+    @Override
+    public JobClaim takeOver(ProcessingJob interrupted, ApplicationRunId owner) {
+        Objects.requireNonNull(interrupted, "interrupted");
+        Objects.requireNonNull(owner, "owner");
+        if (interrupted.state().isTerminal() || interrupted.owner().equals(owner)) {
+            throw new IllegalArgumentException("only another run's active job can be taken over");
+        }
+        JobClaim previous = new JobClaim(interrupted.datasetId(), interrupted.jobId(), interrupted.owner());
+        JobClaim taken = new JobClaim(interrupted.datasetId(), interrupted.jobId(), owner);
+        inTransaction(now -> {
+            int changed = jdbc.sql("""
+                            UPDATE processing_jobs
+                            SET owner_run_id = :owner, updated_at = :now
+                            WHERE job_id = :jobId
+                              AND dataset_id = :datasetId
+                              AND state = :state
+                              AND owner_run_id = :previousOwner""")
+                    .param("owner", owner.value())
+                    .param("now", now)
+                    .param("jobId", interrupted.jobId())
+                    .param("datasetId", interrupted.datasetId())
+                    .param("state", interrupted.state().name())
+                    .param("previousOwner", interrupted.owner().value())
+                    .update();
+            requireOneRow(changed, previous);
+            event(taken, "JOB_RECONCILING", "{\"state\":\"" + interrupted.state().name()
+                    + "\",\"previousOwnerRunId\":\"" + interrupted.owner().value() + "\",\"ownerRunId\":\""
+                    + owner.value() + "\"}", now);
+        });
+        return taken;
     }
 
     @Override
@@ -123,6 +195,15 @@ final class JdbcJobCommands implements JobCommands {
 
     @Override
     public void fail(JobClaim claim, JobState from, String safeDiagnostic) {
+        fail(claim, from, safeDiagnostic, false);
+    }
+
+    @Override
+    public void failForReview(JobClaim claim, JobState from, String safeDiagnostic) {
+        fail(claim, from, safeDiagnostic, true);
+    }
+
+    private void fail(JobClaim claim, JobState from, String safeDiagnostic, boolean blockRetry) {
         Objects.requireNonNull(claim, "claim");
         Objects.requireNonNull(from, "from");
         requireSafeDiagnostic(safeDiagnostic);
@@ -132,12 +213,14 @@ final class JdbcJobCommands implements JobCommands {
         inTransaction(now -> {
             int changed = jdbc.sql("""
                             UPDATE processing_jobs
-                            SET state = 'FAILED', safe_diagnostic = :diagnostic, updated_at = :now, finished_at = :now
+                            SET state = 'FAILED', safe_diagnostic = :diagnostic, retry_blocked = :blockRetry,
+                                updated_at = :now, finished_at = :now
                             WHERE job_id = :jobId
                               AND dataset_id = :datasetId
                               AND state = :from
                               AND owner_run_id = :ownerRunId""")
                     .param("diagnostic", safeDiagnostic)
+                    .param("blockRetry", blockRetry)
                     .param("now", now)
                     .param("jobId", claim.jobId())
                     .param("datasetId", claim.datasetId())
@@ -145,7 +228,7 @@ final class JdbcJobCommands implements JobCommands {
                     .param("ownerRunId", claim.owner().value())
                     .update();
             requireOneRow(changed, claim);
-            event(claim, "JOB_FAILED", "{\"from\":\"" + from.name() + "\"}", now);
+            event(claim, "JOB_FAILED", "{\"from\":\"" + from.name() + "\",\"retryBlocked\":" + blockRetry + "}", now);
         });
     }
 
@@ -261,6 +344,18 @@ final class JdbcJobCommands implements JobCommands {
                 .param("jobId", jobId)
                 .query(JdbcJobCommands::processingJob)
                 .optional();
+    }
+
+    /** Locks the dataset row, so claims for one dataset run one after another. */
+    private void lockDataset(JobClaim claim) {
+        boolean exists = jdbc.sql("SELECT dataset_id FROM datasets WHERE dataset_id = :datasetId FOR UPDATE")
+                .param("datasetId", claim.datasetId())
+                .query(UUID.class)
+                .optional()
+                .isPresent();
+        if (!exists) {
+            throw new DatasetNotFoundException(claim.datasetId());
+        }
     }
 
     /** Runs the work in one transaction with one timestamp; any exception rolls everything back. */

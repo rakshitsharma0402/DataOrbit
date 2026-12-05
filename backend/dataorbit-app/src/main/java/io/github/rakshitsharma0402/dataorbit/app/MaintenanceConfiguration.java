@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.event.EventListener;
 
 import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
@@ -25,6 +26,7 @@ import io.github.rakshitsharma0402.dataorbit.workflow.MaintenanceService;
 class MaintenanceConfiguration {
 
     @Bean
+    @DependsOn("startupReconciliation")
     MaintenanceService maintenanceService(MaintenanceCommands maintenanceCommands, StorageService storageService,
             ApplicationRunId applicationRunId, Clock clock) {
         return new DefaultMaintenanceService(maintenanceCommands, storageService, applicationRunId, clock);
