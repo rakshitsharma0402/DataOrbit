@@ -54,6 +54,11 @@
              Re-run the validation conformance suite on every upgrade. -->
         <fastcsv.version>4.4.1</fastcsv.version>
 
+        <!-- Embedded Tomcat, newer than the 11.0.27 that Spring Boot 4.2.0 manages: 11.0.29 fixes the
+             advisories of 2026-11-13 (docs/testing/security-review.md). Remove this override once a
+             Spring Boot release manages 11.0.29 or later. -->
+        <tomcat.version>11.0.29</tomcat.version>
+
         <!-- Plugin versions, pinned for reproducible builds. -->
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
@@ -66,6 +71,23 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Declared before the Spring Boot BOM so that these versions win over the BOM's. -->
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-core</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-el</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-websocket</artifactId>
+                <version>${tomcat.version}</version>
+            </dependency>
+
             <!-- Versions of Spring Boot and every library it manages (imported BOM). -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
