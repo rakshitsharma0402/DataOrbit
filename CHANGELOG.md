@@ -102,6 +102,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - An interrupted upload becomes `RECOVERY_REQUIRED` with its attempt and bytes kept. An interrupted job is first taken over, fenced on its previous owner (`JOB_RECONCILING` event), so the old run can never commit again.
   - A job interrupted before any copy is `FAILED` with staging kept. A job interrupted while storing or quarantining is judged from Storage inspection alone (JOB-02): one finalized copy matching the staged size and SHA-256, for a dataset with no other job, is recovered by the normal final commit; no copy means `FAILED`; a copy that cannot be attributed to the job means `FAILED` with every file kept. A damaged source or a partial, unreadable or mismatched object fails the job for review, keeps every object and blocks retry (`processing_jobs.retry_blocked`, migration V3).
   - `POST /api/v1/datasets/{id}/retry` claims a new job (new job ID) when every earlier job is `FAILED` and none is blocked; earlier jobs and events stay. Otherwise `409 PROCESSING_CONFLICT`. Of concurrent retries, exactly one wins.
+- Browser upload and processing (Milestone 6, #58):
+  - A typed API client for every V1 endpoint checks each response's shape, keeps nullable fields nullable, and turns the error envelope into an `ApiError` that carries its stable code.
+  - The Upload Panel initializes a dataset, then streams the file with `XMLHttpRequest`. The progress bar comes only from the browser's upload-progress events, and the upload can be cancelled. The file is reported as staged only after the backend answers with its size and SHA-256.
+  - **Process file** and **Retry processing** run Execute and retry. A lost response is reported as unknown and the page reads Status instead; a `409` shows the server's message. Nothing is retried automatically, and processing never shows a percentage.
 
 ### Changed
 
