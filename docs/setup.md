@@ -15,7 +15,7 @@ The JDK version is a project decision ([ADR-0006](adr/0006-java-25-baseline.md))
 | PostgreSQL | current | 18.6 (Homebrew `postgresql@18`) | `psql --version` and `pg_ctl --version` |
 | Git | current | 2.56.0 | `git --version` |
 
-Verified on macOS (Apple silicon) on 2026-11-23.
+Verified on macOS (Apple silicon) on 2026-11-23. Re-verified from scratch on Linux (Ubuntu 24.04, OpenJDK 25.0.5, Maven 3.9.11, Node 22.23.5, PostgreSQL 16.15) on 2026-12-05; see [the V1 test report](testing/v1-test-report.md#setup-guide-check).
 
 ### Selecting the JDK
 
@@ -94,6 +94,34 @@ export DATAORBIT_DB_PASSWORD='<your password>'
 ```
 
 Put that line in your shell profile, or in an untracked `.env` file you `source`; `.env` files are git-ignored. Never commit the password or a real connection string.
+
+### On Linux
+
+The same steps work on Linux. Install JDK 25, a current Maven 3.x, Node.js and PostgreSQL from your distribution or the vendors (distribution Maven packages can be older than the table above; the project was checked with Maven 3.9.11). On Ubuntu 24.04, for example:
+
+```bash
+sudo apt-get install openjdk-25-jdk-headless postgresql
+```
+
+```bash
+sudo service postgresql start
+```
+
+Run the `psql -d postgres ...` commands of step 2 and 3 as the `postgres` admin user: `sudo -u postgres psql -d postgres -c "..."`. Ubuntu's `pg_hba.conf` (`/etc/postgresql/<version>/main/pg_hba.conf`) already checks passwords for TCP connections from `127.0.0.1`.
+
+### A server on another port or host
+
+The backend and the tests expect PostgreSQL on `127.0.0.1:5432`. For another port, point both at it:
+
+```bash
+export DATAORBIT_TEST_DB_URL=jdbc:postgresql://127.0.0.1:5433/dataorbit_test
+```
+
+```bash
+java -jar backend/dataorbit-app/target/dataorbit-app-<version>.jar --spring.datasource.url=jdbc:postgresql://127.0.0.1:5433/dataorbit
+```
+
+(or set `spring.datasource.url` in `config/application.yml`). The backup scripts read `DATAORBIT_DB_PORT` and `DATAORBIT_DB_HOST`.
 
 ## Storage root
 

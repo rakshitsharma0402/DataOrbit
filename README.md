@@ -225,6 +225,7 @@ Every pull request and every push to `main` runs the `backend` and `frontend` jo
 - [GitHub Engineering Standard](docs/engineering/GitHub-Engineering-Standard-v1.0.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - [Backup and restore runbook](docs/operations/backup-and-restore.md): `scripts/backup.sh`, `scripts/restore.sh`, `scripts/verify-restore.sh`
 - [Verification matrix](docs/testing/verification-matrix.md): every handbook test ID and drill card mapped to its tests
+- [V1 test report](docs/testing/v1-test-report.md) and [known limitations](docs/known-limitations.md)
 - [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Versioning
