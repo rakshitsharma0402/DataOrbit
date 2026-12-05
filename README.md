@@ -44,8 +44,10 @@ DataOrbit/
 │   ├── book/         Architecture & Engineering Handbook (PDF + Markdown chapters)
 │   ├── adr/          Architecture decision records
 │   ├── planning/     Milestones, issue backlog, GitHub setup
-│   └── engineering/  GitHub Engineering Standard
-├── scripts/          Repository automation
+│   ├── engineering/  GitHub Engineering Standard
+│   ├── operations/   Runbooks (backup and restore)
+│   └── testing/      Verification matrix and recorded test runs
+├── scripts/          Repository automation, backup and restore
 └── .github/          Issue and pull request templates, workflows
 ```
 
@@ -221,6 +223,8 @@ Every pull request and every push to `main` runs the `backend` and `frontend` jo
 - [Architecture decision records](docs/adr/README.md)
 - [Milestones](docs/planning/milestones.md) and [initial backlog](docs/planning/initial-issues.md)
 - [GitHub Engineering Standard](docs/engineering/GitHub-Engineering-Standard-v1.0.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- [Backup and restore runbook](docs/operations/backup-and-restore.md): `scripts/backup.sh`, `scripts/restore.sh`, `scripts/verify-restore.sh`
+- [Verification matrix](docs/testing/verification-matrix.md): every handbook test ID and drill card mapped to its tests
 - [`CHANGELOG.md`](CHANGELOG.md)
 
 ## Versioning

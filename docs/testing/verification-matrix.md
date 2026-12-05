@@ -50,7 +50,7 @@ Bounded memory: `BoundedMemoryTest` (`@Tag("bounded-memory")`) runs the validato
 | API-01 | HTTP error taxonomy and 413 | `dataorbit-app`: `UploadApiContractTest` (whole class: 400, 404, 409, 413, 415 and the stable error envelope); `UploadEndToEndTest.anOversizedPutIs413ReleasesTheClaimAndStoresNothing` |
 | API-02 | Download eligibility and stream close | `dataorbit-app`: `StatusEndpointsTest.api02_*` |
 | UI-01 | Poll cleanup and lost Execute response | `frontend`: `src/hooks/useDatasetStatus.test.tsx` ("UI-01: ..." cases), `src/components/DatasetPanel.test.tsx` ("UI-01: after a lost Execute response ..."), `src/components/ProcessingActions.test.tsx` |
-| OPS-01 | Backup/restore rehearsal | Not yet: issue #69 adds the backup and restore scripts, the runbook and the recorded rehearsal. |
+| OPS-01 | Backup/restore rehearsal | Scripted procedure and rehearsal, not a unit test: `scripts/backup.sh`, `scripts/restore.sh` and `scripts/verify-restore.sh`; the recorded rehearsal (including a detected mismatch) is in `docs/operations/backup-and-restore.md`. |
 
 ## Chapter 29: drill cards
 
