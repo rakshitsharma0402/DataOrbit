@@ -8,6 +8,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 - End-to-end drill-card tests for handbook chapter 29 drills 1 and 5 to 8, and `docs/testing/verification-matrix.md`, which maps every chapter 25 test ID and chapter 29 drill to its tests (#67).
 - Opt-in large-file check: `mvn -f backend/pom.xml -P large-file verify` uploads, executes and downloads a 250 MB CSV under a 128 MiB heap with exact SHA-256, and records peak heap and timings (#68). Results: `docs/testing/large-file-run.md`.
+- Coordinated backup and restore (#69): `scripts/backup.sh` takes the database and the storage root as one set while holding the runtime ownership lock, `scripts/restore.sh` restores into a new database and root, and `scripts/verify-restore.sh` checks every retained object's size and SHA-256 against its row (OPS-01). Runbook and rehearsal: `docs/operations/backup-and-restore.md`.
 
 ## [0.1.0] - 2026-12-05
 
