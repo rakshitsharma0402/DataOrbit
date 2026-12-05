@@ -116,6 +116,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
   - The Upload Panel initializes a dataset, then streams the file with `XMLHttpRequest`. The progress bar comes only from the browser's upload-progress events, and the upload can be cancelled. The file is reported as staged only after the backend answers with its size and SHA-256.
   - **Process file** and **Retry processing** run Execute and retry. A lost response is reported as unknown and the page reads Status instead; a `409` shows the server's message. Nothing is retried automatically, and processing never shows a percentage.
 - Pipeline diagram (Milestone 6, #59): a fixed React Flow (`@xyflow/react` 13.0.3) diagram of upload, validation, classification, storage and the quarantine branch. Each step's look comes from the server's committed status alone. A quarantined file never shows a classification, a tier appears only when the server reports one, and a failed job is not pinned on a step that Status does not name. The diagram cannot be rearranged. A keyboard-accessible list of the same steps opens each step's details, so the diagram is never the only way to read status.
+- Status, inventory and history in the browser (Milestone 6, #60 and #61):
+  - `useDatasetStatus` polls Status every 1.5 s while the server reports work in progress, or while an Execute or retry request is in flight. It never overlaps requests, stops at a state that will not change by itself, and clears its timer and aborts its request on unmount or when the dataset changes. A failed read is shown as a problem reading Status, never as a processing failure, and keeps the last answer.
+  - The dataset table (newest first), the job attempts and the events are paged by the backend. A selected dataset shows its recorded step, error and cleanup state, the pipeline diagram, **Process file** or **Retry processing** when allowed, and **Download CSV** only when it is STORED.
+  - UI-01 tests: after a lost Execute response the page shows the state the server recorded, without retrying and without a processing percentage; polling stops after unmount and after a terminal state.
 
 ### Changed
 
