@@ -4,6 +4,11 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+
+- End-to-end drill-card tests for handbook chapter 29 drills 1 and 5 to 8, and `docs/testing/verification-matrix.md`, which maps every chapter 25 test ID and chapter 29 drill to its tests (#67).
+- Opt-in large-file check: `mvn -f backend/pom.xml -P large-file verify` uploads, executes and downloads a 250 MB CSV under a 128 MiB heap with exact SHA-256, and records peak heap and timings (#68). Results: `docs/testing/large-file-run.md`.
+
 ## [0.1.0] - 2026-12-05
 
 First usable development release (ADR-0005): upload, process, inspect and download a CSV file through the browser.
