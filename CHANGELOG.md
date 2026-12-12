@@ -9,6 +9,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - DataOrbit v2 Engineering Book (revision 2) in `docs/book/v2/`: v2 core-platform scope, architecture, milestones M0 to M6 and the planned v3 roadmap.
 - V2 Milestone 0 specifications in `docs/design/v2/`: module map, domain contracts and table ownership, data model, unified job state model, API, error, event and WebSocket conventions, pipeline definition schema for YAML and JSON, V1 migration strategy, and performance budgets measured on V1 (#84 to #91).
 - ADR-0007 to ADR-0016 for the v2 decisions of the book's Appendix A, entries 67 to 76, and ADR-0017 for the v2 module layout (#92).
+- V2 implementation backlog for M1 to M6 (issues #96 to #129), summarized in `docs/planning/v2-backlog.md`, and the v2 design system principles and page inventory (#93).
 
 ## [1.0.0] - 2026-12-05
 
