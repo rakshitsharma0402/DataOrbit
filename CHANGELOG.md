@@ -10,6 +10,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - V2 Milestone 0 specifications in `docs/design/v2/`: module map, domain contracts and table ownership, data model, unified job state model, API, error, event and WebSocket conventions, pipeline definition schema for YAML and JSON, V1 migration strategy, and performance budgets measured on V1 (#84 to #91).
 - ADR-0007 to ADR-0016 for the v2 decisions of the book's Appendix A, entries 67 to 76, and ADR-0017 for the v2 module layout (#92).
 - V2 module skeleton (#96): the fourteen new v2 modules of specification 01 beside the V1 modules, each with its `enforce-module-direction` allow-list; `kernel` contracts (typed identifiers, `WorkspaceContext`, paging, `AccessControl` and `DeletionGuard` ports, error-code base types); `ArchitectureTest`, which fails on a cross-module reference outside an `api` package, on SQL or migrations naming another domain's tables, and on non-configuration classes added to `dataorbit-app`. The development version is now `2.0.0-SNAPSHOT`.
+- Correlation IDs (#96): every request gets an ID (a client may send its own canonical UUID in `X-Correlation-Id`), returned in that header and written on every log line of the request. `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` switches to JSON log lines.
 - V2 implementation backlog for M1 to M6 (issues #96 to #129), summarized in `docs/planning/v2-backlog.md`, and the v2 design system principles and page inventory (#93).
 
 ## [1.0.0] - 2026-12-05
