@@ -4,7 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * The storage port: the seven approved storage capabilities (handbook chapters 10 and 27).
+ * The storage port: the seven V1 storage capabilities (handbook chapters 10 and 27) and the three
+ * workspace-object operations of ADR-0018.
  *
  * <p>Callers identify objects only by {@link StorageReference}; an implementation (for V1, the local
  * adapter) decides where bytes physically live. No operation owns a PostgreSQL transaction. Every
@@ -81,4 +82,38 @@ public interface StorageService {
      * @throws IOException if the dataset's objects cannot be listed at all
      */
     StorageInspection inspect(StorageInspectionRequest request) throws IOException;
+
+    /**
+     * Streams a new workspace object (an asset version or a job artifact), counting actual bytes
+     * against the cap and computing SHA-256 as they arrive, then finalizes it without overwriting
+     * (ADR-0018). The key is built from the target's identifiers only.
+     *
+     * @param request the target object and byte cap
+     * @param source the bytes; read but not closed by this method
+     * @return the finalized object with its actual size and checksum
+     * @throws IOException if the bytes cannot be written, including when the cap is exceeded or the
+     *     object already exists; no finalized object exists then
+     */
+    ObjectWriteResult write(ObjectWriteRequest request, InputStream source) throws IOException;
+
+    /**
+     * Removes one finalized workspace object or V1 retained object, only when its size and SHA-256
+     * match the request (ADR-0018). The caller decides eligibility; Storage verifies evidence.
+     *
+     * @param request the exact object and the evidence it must match
+     * @return {@link CleanupResult#REMOVED} or, when nothing exists for the reference, {@link
+     *     CleanupResult#ALREADY_ABSENT}
+     * @throws IOException if removal is refused or fails; the object is then left in place
+     */
+    CleanupResult remove(VerifiedRemovalRequest request) throws IOException;
+
+    /**
+     * Reports evidence about one object in either key layout (ADR-0018). Never deletes or changes
+     * anything.
+     *
+     * @param request the object to inspect
+     * @return what was observed, with size and SHA-256 when they could be measured
+     * @throws IOException if the reference is refused (another provider, unsafe path)
+     */
+    ObjectEvidence inspectObject(ObjectInspectionRequest request) throws IOException;
 }

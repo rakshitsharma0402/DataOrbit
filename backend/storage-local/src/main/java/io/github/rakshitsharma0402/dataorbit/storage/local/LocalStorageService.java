@@ -1,6 +1,10 @@
 package io.github.rakshitsharma0402.dataorbit.storage.local;
 
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectInspectionRequest;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteRequest;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedRemovalRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectCondition;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;
@@ -44,7 +48,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * The V1 storage adapter: objects are files beneath one local storage root (handbook chapter 10).
+ * The local storage adapter: objects are files beneath one local storage root (handbook chapter 10,
+ * ADR-0018). V1 keys and v2 workspace keys live side by side under the same root.
  *
  * <p>The root is supplied by the application at construction; this module never reads
  * configuration. Every key-to-path conversion goes through {@link ObjectPaths}.
@@ -101,18 +106,41 @@ public final class LocalStorageService implements StorageService {
         Objects.requireNonNull(source, "source");
 
         String key = stagedKey(request.datasetId(), request.uploadAttemptId());
+        Written written = writeNew(
+                key,
+                source,
+                request.maximumAllowedBytes(),
+                FINAL_STAGING_EXISTS,
+                "a temporary object for this upload attempt already exists");
+        return new StagingResult(
+                request.datasetId(),
+                written.reference(),
+                SafeFilenames.sanitize(request.originalFilename()),
+                written.sizeBytes(),
+                written.sha256());
+    }
+
+    private record Written(StorageReference reference, long sizeBytes, String sha256) {}
+
+    /**
+     * Writes {@code key + ".part"} (created new, never reused), copies the source while counting bytes
+     * and computing SHA-256, stops as soon as the cap is exceeded, forces the bytes to disk, then
+     * renames the file to {@code key}. If anything fails, only the {@code .part} file this call created
+     * is removed.
+     */
+    private Written writeNew(String key, InputStream source, long cap, String finalExists, String partExists)
+            throws IOException {
         StorageReference finalReference = ObjectPaths.reference(key);
         Path part = paths.resolveForWrite(ObjectPaths.reference(key + PART_SUFFIX));
         Path target = paths.resolveExisting(finalReference);
-        LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
+        LocalFiles.requireAbsent(target, finalExists);
 
         FileChannel channel;
         try {
             channel = FileChannel.open(
                     part, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
         } catch (FileAlreadyExistsException e) {
-            throw new StorageException(
-                    StorageFailure.OBJECT_ALREADY_EXISTS, "a temporary object for this upload attempt already exists", e);
+            throw new StorageException(StorageFailure.OBJECT_ALREADY_EXISTS, partExists, e);
         }
 
         // From here on, the .part file exists because this call created it, so it is safe to remove.
@@ -120,17 +148,12 @@ public final class LocalStorageService implements StorageService {
             MessageDigest digest = LocalFiles.sha256();
             long sizeBytes;
             try (channel) {
-                sizeBytes = copy(source, channel, digest, request.maximumAllowedBytes());
+                sizeBytes = copy(source, channel, digest, cap);
                 channel.force(true);
             }
-            LocalFiles.requireAbsent(target, FINAL_STAGING_EXISTS);
+            LocalFiles.requireAbsent(target, finalExists);
             Files.move(part, target, StandardCopyOption.ATOMIC_MOVE);
-            return new StagingResult(
-                    request.datasetId(),
-                    finalReference,
-                    SafeFilenames.sanitize(request.originalFilename()),
-                    sizeBytes,
-                    LocalFiles.hex(digest));
+            return new Written(finalReference, sizeBytes, LocalFiles.hex(digest));
         } catch (Throwable failure) {
             LocalFiles.removeOwnTemporary(part, failure);
             throw failure;
@@ -156,7 +179,7 @@ public final class LocalStorageService implements StorageService {
             total += read;
             if (total > cap) {
                 throw new StorageException(
-                        StorageFailure.SIZE_LIMIT_EXCEEDED, "upload is larger than the maximum allowed size");
+                        StorageFailure.SIZE_LIMIT_EXCEEDED, "content is larger than the maximum allowed size");
             }
             digest.update(buffer, 0, read);
             wrapper.clear().limit(read);
@@ -482,6 +505,95 @@ public final class LocalStorageService implements StorageService {
         } catch (IOException e) {
             return new ObjectEvidence(reference, ObjectCondition.UNREADABLE, size, null, attempt);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The key is {@code workspaces/<workspaceId>/assets/<assetId>/versions/<versionId>/content} for
+     * a version and {@code workspaces/<workspaceId>/jobs/<jobId>/<attemptId>/<artifactName>} for an
+     * artifact. The write protocol is the one of {@link #stage}: a new {@code .part} file, counted
+     * bytes, SHA-256 while streaming, forced to disk, then a rename that never overwrites.
+     *
+     * @throws StorageException {@link StorageFailure#SIZE_LIMIT_EXCEEDED} if the source holds more than
+     *     {@code maximumAllowedBytes}; {@link StorageFailure#OBJECT_ALREADY_EXISTS} if the object or its
+     *     temporary object already exists (left untouched); {@link StorageFailure#OBJECT_KEY_REJECTED} if
+     *     the location is unsafe
+     */
+    @Override
+    public ObjectWriteResult write(ObjectWriteRequest request, InputStream source) throws IOException {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(source, "source");
+        Written written = writeNew(
+                WorkspaceKeys.keyOf(request.target()),
+                source,
+                request.maximumAllowedBytes(),
+                "an object already exists for this target",
+                "a temporary object for this target already exists");
+        return new ObjectWriteResult(written.reference(), written.sizeBytes(), written.sha256());
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Accepts finalized workspace objects and V1 objects in {@code hot/}, {@code warm/}, {@code cold/}
+     * and {@code quarantine/}. The object is read in full first; it is removed only if it is a regular
+     * file whose size and SHA-256 both match. An absent object is {@link CleanupResult#ALREADY_ABSENT}.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} for another provider, a V1
+     *     staging or temporary object, a symbolic link, something that is not a regular file, or an
+     *     unsafe path; {@link StorageFailure#CHECKSUM_MISMATCH} if size or SHA-256 differ (the object is
+     *     kept)
+     */
+    @Override
+    public CleanupResult remove(VerifiedRemovalRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        StorageReference reference = request.reference();
+        if (!WorkspaceKeys.isRemovable(reference.objectKey())) {
+            throw new StorageException(
+                    StorageFailure.OBJECT_KEY_REJECTED,
+                    "only finalized workspace objects and V1 retained objects can be removed this way");
+        }
+        Path target = paths.resolveExisting(reference);
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new StorageException(StorageFailure.OBJECT_KEY_REJECTED, "object to remove is not a regular file");
+        }
+        LocalFiles.Measured measured = LocalFiles.measure(target);
+        if (measured.sizeBytes() != request.expectedSizeBytes() || !measured.sha256().equals(request.expectedSha256())) {
+            throw new StorageException(
+                    StorageFailure.CHECKSUM_MISMATCH, "object does not match the authorized size and checksum; it is kept");
+        }
+        try {
+            Files.delete(target);
+        } catch (NoSuchFileException e) {
+            return CleanupResult.ALREADY_ABSENT;
+        }
+        return CleanupResult.REMOVED;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Works for any key in either layout, without following links or creating anything. A {@code
+     * .part} file is TEMPORARY, a readable regular file FINALIZED, an absent object MISSING, and a
+     * symbolic link, a non-regular file or a file that cannot be read in full UNREADABLE.
+     *
+     * @throws StorageException {@link StorageFailure#OBJECT_KEY_REJECTED} for another provider or a path
+     *     through a symbolic link
+     */
+    @Override
+    public ObjectEvidence inspectObject(ObjectInspectionRequest request) throws IOException {
+        Objects.requireNonNull(request, "request");
+        StorageReference reference = request.reference();
+        // resolve(), not resolveExisting(): a symbolic link as the object itself is reported, not refused.
+        Path target = paths.resolveForInspection(reference);
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return new ObjectEvidence(reference, ObjectCondition.MISSING, null, null, attemptOf(reference.objectKey()));
+        }
+        return observe(target, reference);
     }
 
     /**

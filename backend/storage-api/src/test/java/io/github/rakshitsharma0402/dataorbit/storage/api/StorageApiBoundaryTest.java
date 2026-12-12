@@ -53,15 +53,20 @@ class StorageApiBoundaryTest {
             }
         }
 
-        assertThat(types).contains(StorageService.class, StorageReference.class, StagingRequest.class);
+        assertThat(types).contains(
+                StorageService.class, StorageReference.class, StagingRequest.class, ObjectWriteRequest.class,
+                AssetVersionObject.class, JobArtifactObject.class, VerifiedRemovalRequest.class);
         assertThat(violations).isEmpty();
     }
 
     @Test
-    void theServiceOffersExactlyTheSevenApprovedOperations() {
+    void theServiceOffersExactlyTheTenApprovedOperations() {
+        // The seven V1 operations (handbook chapters 10 and 27) and the three of ADR-0018. Changing this
+        // list is an architecture change and needs a new ADR first.
         assertThat(Stream.of(StorageService.class.getDeclaredMethods()).map(Method::getName))
                 .containsExactlyInAnyOrder(
-                        "stage", "open", "transfer", "quarantine", "cleanupStaging", "removeQuarantinedObject", "inspect");
+                        "stage", "open", "transfer", "quarantine", "cleanupStaging", "removeQuarantinedObject", "inspect",
+                        "write", "remove", "inspectObject");
     }
 
     private static void check(List<String> violations, Class<?> owner, String where, Type type) {

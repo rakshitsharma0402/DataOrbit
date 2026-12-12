@@ -287,6 +287,21 @@ class DrillCardsEndToEndTest {
         }
 
         @Override
+        public io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteResult write(io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteRequest request, java.io.InputStream source) throws IOException {
+            return real.write(request, source);
+        }
+
+        @Override
+        public CleanupResult remove(io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedRemovalRequest request) throws IOException {
+            return real.remove(request);
+        }
+
+        @Override
+        public io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence inspectObject(io.github.rakshitsharma0402.dataorbit.storage.api.ObjectInspectionRequest request) throws IOException {
+            return real.inspectObject(request);
+        }
+
+        @Override
         public StorageInspection inspect(StorageInspectionRequest request) throws IOException {
             return real.inspect(request);
         }

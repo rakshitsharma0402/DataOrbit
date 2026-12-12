@@ -84,6 +84,17 @@ final class ObjectPaths {
         return target;
     }
 
+    /**
+     * Resolves a reference for inspection only: like {@link #resolveExisting}, but the object itself
+     * may be a symbolic link, which the caller reports without following.
+     *
+     * @throws StorageException with {@link StorageFailure#OBJECT_KEY_REJECTED} if the reference belongs
+     *     to another provider or a directory on the way is a symbolic link or not a directory
+     */
+    Path resolveForInspection(StorageReference reference) throws IOException {
+        return resolve(reference, false);
+    }
+
     private Path resolve(StorageReference reference, boolean createParents) throws IOException {
         Objects.requireNonNull(reference, "reference");
         if (!PROVIDER.equals(reference.provider())) {
