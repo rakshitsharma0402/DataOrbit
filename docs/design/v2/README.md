@@ -1,0 +1,9 @@
+# DataOrbit v2 design specifications
+
+These documents are the output of V2 Milestone 0 (Product and Technical Foundations, book section 9.3). They turn the [v2 engineering book](../../book/v2/DataOrbit-v2-Engineering-Book.md) into implementation-ready specifications for milestones M1 to M6.
+
+The book stays the approved planning baseline. Where a specification here makes a choice the book leaves open, the specification is the reference for implementation; where it would change an approved direction, an ADR in [`docs/adr/`](../../adr/) records the change. None of these documents claims that a capability is implemented: each one names the milestone that builds what it describes.
+
+| No. | Specification | Issue |
+|---|---|---|
+| 01 | [Module map and domain boundaries](01-module-map.md) | #84 |
