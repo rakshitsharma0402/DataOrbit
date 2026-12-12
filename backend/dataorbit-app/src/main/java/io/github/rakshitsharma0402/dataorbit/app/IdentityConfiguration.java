@@ -24,11 +24,9 @@ import io.github.rakshitsharma0402.dataorbit.identity.domain.SessionTokens;
 import io.github.rakshitsharma0402.dataorbit.identity.infrastructure.JdbcIdentityRepository;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.CorrelationId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
-import io.github.rakshitsharma0402.dataorbit.kernel.infrastructure.JdbcOutbox;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Wires the {@code kernel} outbox and the {@code identity} module: its service implements the
+ * Wires the {@code identity} module: its service implements the
  * authentication, account, workspace and membership contracts and the kernel's {@code AccessControl}.
  */
 @Configuration(proxyBeanMethods = false)
@@ -37,11 +35,6 @@ class IdentityConfiguration {
 
     /** Longest password file read; longer files are refused. */
     private static final int MAX_PASSWORD_FILE_BYTES = 4096;
-
-    @Bean
-    DomainEventPublisher domainEventPublisher(JdbcClient jdbc) {
-        return new JdbcOutbox(jdbc, JsonMapper.builder().build());
-    }
 
     @Bean
     IdentityService identityService(JdbcClient jdbc, DomainEventPublisher events, IdentitySettings settings,

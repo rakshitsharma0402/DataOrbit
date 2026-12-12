@@ -1,8 +1,11 @@
 package io.github.rakshitsharma0402.dataorbit.app;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import java.time.Clock;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -12,8 +15,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import io.github.rakshitsharma0402.dataorbit.configuration.DataOrbitProperties;
 import io.github.rakshitsharma0402.dataorbit.identity.api.AuthenticationService;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.IdempotencyStore;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiSecurityFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CorrelationIdFilter;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.IdempotencyFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.StrictJsonHttpMessageConverter;
 
 /**
@@ -36,15 +41,26 @@ class WebFoundationConfiguration implements WebMvcConfigurer {
     @Bean
     FilterRegistrationBean<ApiSecurityFilter> apiSecurityFilter(AuthenticationService authentication,
             DataOrbitProperties properties) {
-        String origin = properties.frontendOrigin().toString();
-        if (origin.endsWith("/")) {
-            origin = origin.substring(0, origin.length() - 1);
-        }
         FilterRegistrationBean<ApiSecurityFilter> registration =
-                new FilterRegistrationBean<>(new ApiSecurityFilter(authentication, origin));
+                new FilterRegistrationBean<>(new ApiSecurityFilter(authentication, origin(properties)));
         registration.addUrlPatterns("/api/v2/*", "/actuator", "/actuator/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
+    }
+
+    /** Idempotency-Key replays for /api/v2 POSTs, after authentication so the key is per account. */
+    @Bean
+    FilterRegistrationBean<IdempotencyFilter> idempotencyFilter(IdempotencyStore store, Clock clock) {
+        FilterRegistrationBean<IdempotencyFilter> registration = new FilterRegistrationBean<>(new IdempotencyFilter(store, clock));
+        registration.addUrlPatterns("/api/v2/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
+        return registration;
+    }
+
+    /** The configured browser origin without a trailing slash, as browsers send it. */
+    static String origin(DataOrbitProperties properties) {
+        String origin = properties.frontendOrigin().toString();
+        return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
     }
 
     @Override

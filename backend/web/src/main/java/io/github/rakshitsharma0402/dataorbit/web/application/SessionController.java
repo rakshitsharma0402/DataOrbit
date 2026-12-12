@@ -24,6 +24,7 @@ import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.LoginReques
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PasswordChangeRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.Session;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.Workspace;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.SessionCookie;
 
@@ -46,6 +47,7 @@ public class SessionController {
     }
 
     /** Signs in; sets the session cookie. Errors: 400, 401 INVALID_CREDENTIALS, 429 LOGIN_RATE_LIMITED. Public. */
+    @ApiContract(authenticated = false, errors = {"INVALID_REQUEST", "INVALID_CREDENTIALS", "LOGIN_RATE_LIMITED"})
     @PostMapping
     public ResponseEntity<Session> login(@RequestBody LoginRequest login, HttpServletRequest request) {
         NewSession created = authentication.login(login.username(), login.password(), request.getRemoteAddr(),
@@ -58,6 +60,7 @@ public class SessionController {
     }
 
     /** The signed-in account, its workspaces and the CSRF token. Errors: 401. */
+    @ApiContract
     @GetMapping
     public ResponseEntity<Session> current(HttpServletRequest request) {
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -65,6 +68,7 @@ public class SessionController {
     }
 
     /** Signs out: revokes the session and clears the cookie. Errors: 403 CSRF_TOKEN_INVALID. Public. */
+    @ApiContract(authenticated = false, success = 204, errors = "CSRF_TOKEN_INVALID")
     @DeleteMapping
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         SessionCookie.token(request).ifPresent(token -> authentication.logout(token, CurrentSession.correlationId(request)));
@@ -72,6 +76,7 @@ public class SessionController {
     }
 
     /** Changes the signed-in account's password and ends all its sessions. Errors: 400, 401, 403. */
+    @ApiContract(success = 204, errors = {"INVALID_REQUEST", "INVALID_CREDENTIALS"})
     @PostMapping("/password")
     public ResponseEntity<Void> changePassword(@RequestBody PasswordChangeRequest change, HttpServletRequest request) {
         accounts.changePassword(CurrentSession.account(request), change.currentPassword(), change.newPassword(),

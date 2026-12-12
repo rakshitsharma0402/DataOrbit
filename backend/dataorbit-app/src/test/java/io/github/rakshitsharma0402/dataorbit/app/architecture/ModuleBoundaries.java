@@ -67,8 +67,9 @@ final class ModuleBoundaries {
     private static final Pattern SQL_STATEMENT =
             Pattern.compile("^\\s*(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|TRUNCATE|MERGE)\\b",
                     Pattern.CASE_INSENSITIVE);
+    // "ON CONFLICT ... DO UPDATE SET" updates the INSERT's own table, so "DO UPDATE" names no table.
     private static final Pattern TABLE_REFERENCE = Pattern.compile(
-            "(?<![:\\w])(?:FROM|JOIN|INTO|UPDATE|TABLE|TRUNCATE)\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+|ONLY\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
+            "(?<![:\\w])(?:FROM|JOIN|INTO|(?<!DO\\s)UPDATE|TABLE|TRUNCATE)\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+|ONLY\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
             Pattern.CASE_INSENSITIVE);
     private static final Set<String> NOT_TABLES = Set.of("if", "only", "select", "lateral", "unnest");
 

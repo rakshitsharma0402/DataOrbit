@@ -30,6 +30,7 @@ import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.ListBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.Member;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.Workspace;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 
 /**
@@ -54,6 +55,7 @@ public class WorkspaceController {
     }
 
     /** The caller's workspaces with its role in each. Errors: 401. */
+    @ApiContract
     @GetMapping
     public ListBody<Workspace> mine(HttpServletRequest request) {
         return new ListBody<>(workspaceQueries.listForAccount(CurrentSession.account(request)).stream()
@@ -61,6 +63,7 @@ public class WorkspaceController {
     }
 
     /** Creates a workspace; the caller becomes its administrator. Platform administrators only. Errors: 400, 401, 403, 409. */
+    @ApiContract(permission = "platform.admin", success = 201, errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_SLUG_TAKEN"})
     @PostMapping
     public ResponseEntity<Workspace> create(@RequestBody CreateWorkspaceRequest create, HttpServletRequest request) {
         WorkspaceView created = workspaceCommands.create(CurrentSession.account(request), create.slug(), create.name(),
@@ -70,12 +73,14 @@ public class WorkspaceController {
     }
 
     /** One workspace. Permission workspace.read. Errors: 401, 404 WORKSPACE_NOT_FOUND. */
+    @ApiContract(permission = "workspace.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND"})
     @GetMapping("/{workspaceId}")
     public Workspace find(@PathVariable String workspaceId, HttpServletRequest request) {
         return Workspace.of(workspaceQueries.find(context(request, workspaceId)));
     }
 
     /** The workspace's members. Permission workspace.read. Errors: 400, 401, 404. */
+    @ApiContract(permission = "workspace.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND"})
     @GetMapping("/{workspaceId}/members")
     public PageBody<Member> members(@PathVariable String workspaceId, @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size, HttpServletRequest request) {
@@ -84,6 +89,7 @@ public class WorkspaceController {
     }
 
     /** Adds a member. Permission members.manage. Errors: 400, 401, 403, 404, 409 MEMBERSHIP_EXISTS. */
+    @ApiContract(permission = "members.manage", success = 201, errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_NOT_FOUND", "ACCOUNT_NOT_FOUND", "MEMBERSHIP_EXISTS"})
     @PostMapping("/{workspaceId}/members")
     public ResponseEntity<Member> addMember(@PathVariable String workspaceId, @RequestBody AddMemberRequest add,
             HttpServletRequest request) {
@@ -97,6 +103,7 @@ public class WorkspaceController {
     }
 
     /** Changes a member's role. Permission members.manage. Errors: 400, 401, 403, 404, 409 LAST_ADMINISTRATOR. */
+    @ApiContract(permission = "members.manage", errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_NOT_FOUND", "MEMBERSHIP_NOT_FOUND", "LAST_ADMINISTRATOR"})
     @PostMapping("/{workspaceId}/members/{accountId}/role")
     public Member changeRole(@PathVariable String workspaceId, @PathVariable String accountId,
             @RequestBody ChangeRoleRequest change, HttpServletRequest request) {
@@ -108,6 +115,7 @@ public class WorkspaceController {
     }
 
     /** Removes a member. Permission members.manage. Errors: 401, 403, 404, 409 LAST_ADMINISTRATOR. */
+    @ApiContract(permission = "members.manage", success = 204, errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_NOT_FOUND", "MEMBERSHIP_NOT_FOUND", "LAST_ADMINISTRATOR"})
     @DeleteMapping("/{workspaceId}/members/{accountId}")
     public ResponseEntity<Void> removeMember(@PathVariable String workspaceId, @PathVariable String accountId,
             HttpServletRequest request) {

@@ -27,6 +27,12 @@ public interface AuthenticationService {
      */
     SessionResult authenticate(String token);
 
+    /**
+     * Checks a session token without recording activity, for background checks (such as an open
+     * live-update connection) that must not keep an idle session alive.
+     */
+    SessionResult check(String token);
+
     /** Whether the CSRF token matches the session's, compared in constant time. */
     boolean csrfTokenMatches(String sessionToken, String csrfToken);
 

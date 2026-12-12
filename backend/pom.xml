@@ -78,6 +78,10 @@
              Spring Boot release manages 11.0.29 or later. -->
         <tomcat.version>11.0.29</tomcat.version>
 
+        <!-- OpenAPI 3.1 document generated from the /api/v2 controllers (specification 05, section 7;
+             agreed in M1). Used by web only. -->
+        <springdoc.version>3.2.1</springdoc.version>
+
         <!-- Plugin versions, pinned for reproducible builds. -->
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
@@ -226,6 +230,11 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>web</artifactId>
                 <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
             <dependency>
                 <groupId>de.siegmar</groupId>

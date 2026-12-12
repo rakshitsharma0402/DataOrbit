@@ -39,6 +39,19 @@ management:
       probes:
         enabled: true
 
+# OpenAPI document of /api/v2 (specification 05, section 7), generated from the web controllers and
+# served at /api/v2/openapi.json. The committed copy is docs/api/openapi-v2.json; OpenApiDocumentTest
+# fails when they differ.
+springdoc:
+  api-docs:
+    path: /api/v2/openapi.json
+    version: openapi_3_1
+  paths-to-match: /api/v2/**
+  packages-to-scan: io.github.rakshitsharma0402.dataorbit.web.application
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+  default-produces-media-type: application/json
+
 server:
   # Required, and must be a literal loopback IP (handbook chapter 17). Startup fails otherwise.
   address: 127.0.0.1
