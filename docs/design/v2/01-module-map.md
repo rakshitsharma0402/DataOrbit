@@ -171,7 +171,7 @@ Domain modules that need settings define their own settings record (for example 
 | V1 module | v2 destination | What happens |
 |---|---|---|
 | `configuration` | `configuration` (kept) | Keeps central loading and the setting helpers. Domain-specific settings (`UploadProperties`, `CsvValidationProperties`, `ClassificationProperties`, `StorageProperties`) move to their owning modules. Classification policy revisions move to the Storage domain's persistence (document 02). |
-| `storage-api` | `storage-api` (kept, extended) | `StorageReference` and `StorageTier` are unchanged. The operation set grows for asset versions, artifacts and verified deletion; this revises the V1 "seven approved operations" boundary and is recorded by an ADR in M2 before the boundary test changes. |
+| `storage-api` | `storage-api` (kept, extended) | `StorageReference` and `StorageTier` are unchanged. The operation set grows for asset versions, artifacts and verified deletion; this revises the V1 "seven approved operations" boundary and is recorded by [ADR-0018](../../adr/0018-storage-contract-v2.md) (ten operations). |
 | `storage-local` | `storage-local` (kept) | Same safe-path, no-traversal, no-symlink-escape and checksum-verified copy rules. New object keys gain a workspace prefix; V1 objects keep their keys (document 07). |
 | `classification` | `classification` (kept) | Unchanged pure tier policy. Now used by `ingestion` (V1: `workflow`). |
 | `validation` | `formats` (merged) | The strict streaming CSV validator becomes the core of the CSV format provider; the conformance fixtures and the bounded-memory test move with it unchanged. Dialects are added in M2. |

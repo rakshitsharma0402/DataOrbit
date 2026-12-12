@@ -108,6 +108,21 @@ final class StagedFiles implements StorageService {
     }
 
     @Override
+    public io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteResult write(io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteRequest request, java.io.InputStream source) {
+        throw new UnsupportedOperationException("not used by these tests");
+    }
+
+    @Override
+    public io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult remove(io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedRemovalRequest request) {
+        throw new UnsupportedOperationException("not used by these tests");
+    }
+
+    @Override
+    public io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence inspectObject(io.github.rakshitsharma0402.dataorbit.storage.api.ObjectInspectionRequest request) {
+        throw new UnsupportedOperationException("not used by these tests");
+    }
+
+    @Override
     public StorageInspection inspect(StorageInspectionRequest request) {
         throw new UnsupportedOperationException();
     }

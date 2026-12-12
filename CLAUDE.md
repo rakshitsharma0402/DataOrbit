@@ -46,7 +46,7 @@ Each module's allowed DataOrbit dependencies are an allow-list in its `pom.xml` 
 ## Architecture invariants (do not violate)
 
 - Maven modules with an **acyclic** dependency graph: the nine V1 modules and the V2 modules of `docs/design/v2/01-module-map.md` (ADR-0017). Each module's allow-list is in its `pom.xml`. In V2 modules only `api` packages cross module boundaries and SQL names only the module's own prefixed tables (`ArchitectureTest`). `dataorbit-app` only assembles; no business logic there, and no new class that is not `@Configuration`. Classification receives its policy by injection; it never reads configuration.
-- Business contracts use `StorageReference(provider, objectKey)`, never an absolute `Path`. Only `storage-local` turns a key into a filesystem path. No traversal, no escaping symlinks. The user's filename is never part of an object key.
+- Business contracts use `StorageReference(provider, objectKey)`, never an absolute `Path`. The storage port has exactly the ten operations of ADR-0018 (`StorageApiBoundaryTest`); v2 objects live under `workspaces/<workspaceId>/`, V1 keys stay readable. Only `storage-local` turns a key into a filesystem path. No traversal, no escaping symlinks. The user's filename is never part of an object key.
 - Never hold a database transaction across file I/O: short claim transaction, then external work, then short final commit. Dataset update, job completion, event and cleanup task commit **atomically**.
 - Order for retention: stream to temp, verify size and SHA-256, finalize, commit to PostgreSQL, **then** clean up staging. Never delete the source on uncertain evidence.
 - Every claim is conditional and fenced (dataset, state, attempt, run owner) and must verify that exactly one row changed.
