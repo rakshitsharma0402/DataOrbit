@@ -1,0 +1,52 @@
+package io.github.rakshitsharma0402.dataorbit.app;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogSettings;
+import io.github.rakshitsharma0402.dataorbit.catalog.application.CatalogService;
+import io.github.rakshitsharma0402.dataorbit.catalog.infrastructure.JdbcCatalogRepository;
+import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskCommands;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessControl;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.DeletionGuard;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
+
+/**
+ * Wires the {@code catalog} module. Its service implements the asset, version and query contracts
+ * and the {@code VERSION_PURGE} task handler. {@code dataorbit.catalog.deletion-retention} (default
+ * 7 days) is how long a deleted version keeps its bytes.
+ */
+@Configuration(proxyBeanMethods = false)
+class CatalogConfiguration {
+
+    static final String RETENTION = "dataorbit.catalog.deletion-retention";
+
+    @Bean
+    CatalogSettings catalogSettings(@Value("${" + RETENTION + ":7d}") Duration retention) {
+        try {
+            return new CatalogSettings(retention);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidStartupSettingException(RETENTION, "must be between 1 hour and 365 days");
+        }
+    }
+
+    @Bean
+    CatalogService catalogService(JdbcClient jdbc, DomainEventPublisher events, AccessControl access,
+            TaskCommands tasks, StorageService storage, ObjectProvider<DeletionGuard> guards, CatalogSettings settings,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        List<DeletionGuard> all = guards.orderedStream().toList();
+        return new CatalogService(new JdbcCatalogRepository(jdbc), events, access, tasks, storage, all, settings,
+                new TransactionTemplate(transactionManager), clock);
+    }
+}

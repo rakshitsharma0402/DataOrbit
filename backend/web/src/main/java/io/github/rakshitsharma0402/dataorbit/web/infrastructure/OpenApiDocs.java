@@ -12,6 +12,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.web.method.HandlerMethod;
 
+import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogErrors;
 import io.github.rakshitsharma0402.dataorbit.identity.api.IdentityErrors;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ErrorCode;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.KernelErrors;
@@ -41,7 +42,8 @@ import io.swagger.v3.oas.models.servers.Server;
 public final class OpenApiDocs {
 
     /** The error codes that {@link ApiContract#errors()} may name. */
-    static final Map<String, ErrorCode> CODES = codes(KernelErrors.class, IdentityErrors.class, IdempotencyFilter.class);
+    static final Map<String, ErrorCode> CODES = codes(KernelErrors.class, IdentityErrors.class,
+            CatalogErrors.class, IdempotencyFilter.class);
 
     private static final String PROBLEM = "Problem";
     private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM;

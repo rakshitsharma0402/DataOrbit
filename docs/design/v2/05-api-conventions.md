@@ -55,7 +55,7 @@ Error statuses keep V1's meanings (chapter 15) and add those that accounts and w
 | `404` | Not found, **including resources in a workspace the caller is not a member of** (existence is not revealed) |
 | `409` | State or ownership conflict, or a stale `If-Match` |
 | `410` | Retired API version |
-| `412` | `If-Match` missing where required |
+| `428` | `If-Match` missing where required (Precondition Required, RFC 6585) |
 | `413` | Upload or declared size over the limit |
 | `415` | Unsupported content type |
 | `422` | Well-formed but semantically invalid (for example a pipeline definition that fails validation) |
@@ -155,7 +155,7 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `RESOURCE_NOT_FOUND` | 404 | M1 (a path under `/api/v2` that no endpoint serves) |
 | `USERNAME_TAKEN`, `WORKSPACE_SLUG_TAKEN`, `MEMBERSHIP_EXISTS`, `LAST_ADMINISTRATOR` | 409 | M1 |
 | `IDEMPOTENCY_KEY_REUSED`, `STALE_RESOURCE` | 409 | M1 |
-| `PRECONDITION_REQUIRED` | 412 | M1 |
+| `PRECONDITION_REQUIRED` | 428 | M1 |
 | `API_VERSION_RETIRED` | 410 | M6 |
 | `ASSET_NOT_FOUND`, `ASSET_VERSION_NOT_FOUND` | 404 | M2 |
 | `ASSET_NAME_TAKEN` | 409 | M2 |

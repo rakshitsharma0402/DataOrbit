@@ -87,5 +87,10 @@ dataorbit:
     enabled: true
     interval: 30s
 
+  # V2 catalog: a deleted asset version keeps its bytes this long, then the VERSION_PURGE task removes
+  # them after verifying size and SHA-256 (book 5.12). Between 1 hour and 365 days.
+  catalog:
+    deletion-retention: 7d
+
   # storage.root has no default: set DATAORBIT_STORAGE_ROOT or use a local config/application.yml
   # (docs/setup.md).

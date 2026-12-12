@@ -66,10 +66,10 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(5);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(7);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true");
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true");
                 for (String table : List.of("datasets", "processing_jobs", "processing_events",
                         "classification_policies", "maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();
@@ -85,7 +85,7 @@ class LifecycleSchemaTest {
                     + " AND table_name <> 'flyway_schema_history'");
 
             // 12 in the V1 tables, 15 in the v2 identity and platform tables (V4, V5).
-            assertThat(columns).hasSize(27).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
+            assertThat(columns).hasSize(38).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
         }
 
         @Test
