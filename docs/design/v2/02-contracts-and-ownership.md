@@ -65,7 +65,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 | `AccessControl.require(context, permission, resource)` (implements the `kernel` port) | Query | Read-only |
 | `WorkspaceQueries.listForAccount`, `MembershipQueries.members(workspace)` | Query | Read-only |
 
-- **Events:** `identity.account.created`, `identity.account.disabled`, `identity.login.succeeded`, `identity.login.failed`, `identity.membership.added`, `identity.membership.role-changed`, `identity.membership.removed`, `identity.workspace.created`.
+- **Events:** `identity.account.created`, `identity.account.disabled`, `identity.account.password-changed`, `identity.login.succeeded`, `identity.login.failed`, `identity.session.ended` (logout, account disabled or password changed; ends the account's WebSocket subscriptions), `identity.membership.added`, `identity.membership.role-changed`, `identity.membership.removed`, `identity.workspace.created`.
 - **Tables:** `identity_accounts`, `identity_sessions`, `identity_login_attempts`, `identity_workspaces`, `identity_memberships` (M1).
 - Roles are `ADMINISTRATOR`, `MEMBER`, `VIEWER` per workspace plus a platform-administrator flag on the account (book 6.3, M1 scope). Permissions are explicit per resource and operation (document 05 lists them); a role is a named set of permissions and never replaces a permission check.
 
