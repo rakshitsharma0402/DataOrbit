@@ -14,3 +14,5 @@ The book stays the approved planning baseline. Where a specification here makes 
 | 06 | [Pipeline definition schema for YAML and JSON](06-pipeline-definition.md) | #89 |
 | 07 | [V1 to V2 migration strategy](07-v1-migration.md) | #90 |
 | 08 | [Performance budgets from measured V1 workloads](08-performance-budgets.md) | #91 |
+
+The decisions behind these specifications are recorded as [ADR-0007 to ADR-0017](../../adr/README.md) (#92).
