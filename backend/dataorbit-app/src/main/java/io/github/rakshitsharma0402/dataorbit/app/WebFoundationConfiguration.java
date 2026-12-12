@@ -1,15 +1,28 @@
 package io.github.rakshitsharma0402.dataorbit.app;
 
+import java.util.List;
+
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import io.github.rakshitsharma0402.dataorbit.configuration.DataOrbitProperties;
+import io.github.rakshitsharma0402.dataorbit.identity.api.AuthenticationService;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiSecurityFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CorrelationIdFilter;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.StrictJsonHttpMessageConverter;
 
-/** Wires the cross-cutting parts of the {@code web} module that every request passes through. */
+/**
+ * Wires the {@code web} module: its {@code /api/v2} controllers and exception handler, the filters
+ * every request passes through, and strict JSON reading for {@code /api/v2} bodies.
+ */
 @Configuration(proxyBeanMethods = false)
-class WebFoundationConfiguration {
+@ComponentScan(basePackages = "io.github.rakshitsharma0402.dataorbit.web")
+class WebFoundationConfiguration implements WebMvcConfigurer {
 
     /** First filter of every request, so that every later log line of the request carries the ID. */
     @Bean
@@ -17,5 +30,25 @@ class WebFoundationConfiguration {
         FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(new CorrelationIdFilter());
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         return registration;
+    }
+
+    /** Authentication, CSRF and origin checks for /api/v2, right after the correlation ID. */
+    @Bean
+    FilterRegistrationBean<ApiSecurityFilter> apiSecurityFilter(AuthenticationService authentication,
+            DataOrbitProperties properties) {
+        String origin = properties.frontendOrigin().toString();
+        if (origin.endsWith("/")) {
+            origin = origin.substring(0, origin.length() - 1);
+        }
+        FilterRegistrationBean<ApiSecurityFilter> registration =
+                new FilterRegistrationBean<>(new ApiSecurityFilter(authentication, origin));
+        registration.addUrlPatterns("/api/v2/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return registration;
+    }
+
+    @Override
+    public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
+        converters.addFirst(new StrictJsonHttpMessageConverter());
     }
 }

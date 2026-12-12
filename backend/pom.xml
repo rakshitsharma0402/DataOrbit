@@ -61,6 +61,8 @@
         <!-- Java 25 baseline (ADR-0006). -->
         <java.version>25</java.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
+        <!-- Keep parameter names, which Spring MVC uses to bind @PathVariable and @RequestParam. -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 

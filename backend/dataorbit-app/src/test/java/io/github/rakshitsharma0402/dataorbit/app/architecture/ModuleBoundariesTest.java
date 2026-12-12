@@ -70,7 +70,7 @@ class ModuleBoundariesTest {
     void sqlNamingOwnTablesPassesAndPlainTextIsIgnored() {
         List<ModuleBoundaries.CompiledClass> classes = List.of(
                 classCalling(PKG + "identity.infrastructure.A", null,
-                        "UPDATE identity_sessions SET revoked_at = ? WHERE session_id = ?"),
+                        "UPDATE identity_sessions SET revoked_at = :now WHERE attempted_at > :from ORDER BY x"),
                 classCalling(PKG + "identity.infrastructure.B", null, "Copied from the source into the table"),
                 classCalling(PKG + "kernel.infrastructure.C", null, "INSERT INTO platform_outbox (event_id) VALUES (?)"));
 

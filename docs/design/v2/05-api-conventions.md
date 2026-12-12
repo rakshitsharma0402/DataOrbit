@@ -25,10 +25,12 @@ Every v2 domain is reached through one REST API, and every change worth showing 
 | `/api/v2/session` | `POST` log in, `DELETE` log out, `GET` current account, its workspaces and the CSRF token |
 | `/api/v2/accounts` | Platform administrators manage accounts |
 | `/api/v2/workspaces` | List the caller's workspaces; platform administrators create workspaces |
+| `/api/v2/session/password` | `POST` changes the signed-in account's password and ends its sessions |
 | `/api/v2/version` | Application version (as V1 `/api/v1/version`) |
 | `/api/v2/ws` | WebSocket endpoint (section 6) |
 | `/api/v2/openapi.json` | The OpenAPI document (section 7) |
 
+- Workspace members (M1): `GET`/`POST /api/v2/workspaces/{workspaceId}/members`, `POST .../members/{accountId}/role`, `DELETE .../members/{accountId}`; `POST /api/v2/accounts/{accountId}/disable`.
 - Examples: `/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}`, `/api/v2/workspaces/{workspaceId}/jobs/{jobId}/attempts`, `/api/v2/workspaces/{workspaceId}/pipelines/{pipelineId}/versions`.
 - Actions that are not plain CRUD are sub-resources with `POST`: `/jobs/{jobId}/cancel`, `/jobs/{jobId}/review`, `/pipelines/{pipelineId}/runs`, `/ingestion-requests/{requestId}/submit`.
 - Byte transfer keeps the V1 shapes: `PUT .../ingestion-requests/{requestId}/content` streams an upload body; `GET .../assets/{assetId}/versions/{n}/content` streams a download with a safe attachment filename.
@@ -144,10 +146,12 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `STORED_OBJECT_CHANGED` | 409 | New in M6, closes V1 limitation L13 |
 | `INTERNAL_ERROR` | 500 | V1 |
 | `SERVICE_UNAVAILABLE` | 503 | V1 |
-| `UNAUTHENTICATED`, `SESSION_EXPIRED` | 401 | M1 |
+| `UNAUTHENTICATED`, `SESSION_EXPIRED`, `INVALID_CREDENTIALS` | 401 | M1 |
 | `FORBIDDEN`, `CSRF_TOKEN_INVALID` | 403 | M1 |
 | `LOGIN_RATE_LIMITED` | 429 | M1 |
-| `WORKSPACE_NOT_FOUND`, `ACCOUNT_NOT_FOUND` | 404 | M1 |
+| `WORKSPACE_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `MEMBERSHIP_NOT_FOUND` | 404 | M1 |
+| `METHOD_NOT_ALLOWED` | 405 | M1 |
+| `USERNAME_TAKEN`, `WORKSPACE_SLUG_TAKEN`, `MEMBERSHIP_EXISTS`, `LAST_ADMINISTRATOR` | 409 | M1 |
 | `IDEMPOTENCY_KEY_REUSED`, `STALE_RESOURCE` | 409 | M1 |
 | `PRECONDITION_REQUIRED` | 412 | M1 |
 | `API_VERSION_RETIRED` | 410 | M6 |

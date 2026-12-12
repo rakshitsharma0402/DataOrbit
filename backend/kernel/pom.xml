@@ -15,6 +15,15 @@
     <description>Shared foundation: typed identifiers, workspace context, paging, access-control and deletion-guard ports, events and error-code base types.</description>
 
     <dependencies>
+        <!-- The transactional outbox: plain SQL with JdbcClient (ADR-0001) and the event envelope as JSON. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
