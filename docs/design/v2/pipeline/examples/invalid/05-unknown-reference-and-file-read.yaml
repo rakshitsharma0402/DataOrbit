@@ -1,0 +1,20 @@
+# Valid against the schema, rejected by semantic validation: node input "customers" is neither an
+# input alias nor a node, the write targets an undeclared output, and the SQL reads a file directly.
+schemaVersion: 1
+name: bad-references
+inputs:
+  orders:
+    asset: orders
+outputs:
+  result:
+    asset: result
+    format: csv
+nodes:
+  - id: joined
+    type: sql
+    inputs: [orders, customers]
+    query: SELECT * FROM read_csv('/etc/passwd')
+  - id: save
+    type: write
+    inputs: [joined]
+    output: other

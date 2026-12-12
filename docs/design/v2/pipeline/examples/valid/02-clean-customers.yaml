@@ -1,0 +1,48 @@
+# Native transformations only: no SQL.
+schemaVersion: 1
+name: clean-customers
+inputs:
+  raw_customers:
+    asset: customers-raw
+    version: 3
+outputs:
+  customers:
+    asset: customers
+    format: csv
+nodes:
+  - id: active_only
+    type: transform
+    inputs: [raw_customers]
+    operation:
+      filter:
+        - column: status
+          op: in
+          value: [active, trial]
+        - column: email
+          op: notNull
+  - id: renamed
+    type: transform
+    inputs: [active_only]
+    operation:
+      rename:
+        cust_id: customer_id
+        mail: email_address
+  - id: typed
+    type: transform
+    inputs: [renamed]
+    operation:
+      cast:
+        customer_id: integer
+        signup_date: date
+  - id: unique_customers
+    type: transform
+    inputs: [typed]
+    operation:
+      deduplicate:
+        keys: [customer_id]
+  - id: save
+    type: write
+    inputs: [unique_customers]
+    output: customers
+    retries:
+      maxAttempts: 3

@@ -1,0 +1,15 @@
+# Invalid: v2 runs no user-written code, so there is no python node type.
+schemaVersion: 1
+name: user-code
+inputs:
+  orders:
+    asset: orders
+outputs:
+  result:
+    asset: result
+    format: csv
+nodes:
+  - id: script
+    type: python
+    inputs: [orders]
+    code: "print('hello')"

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "merge-regional-orders",
+  "description": "Unions two regional order files, checks them without blocking, and writes JSON Lines.",
+  "inputs": {
+    "orders_eu": { "asset": "orders-eu", "version": "latest" },
+    "orders_us": { "asset": "orders-us" }
+  },
+  "outputs": {
+    "orders_all": { "asset": "orders-all", "format": "jsonl", "createIfMissing": true }
+  },
+  "schedules": [
+    { "at": "2027-01-01T06:00:00Z" }
+  ],
+  "nodes": [
+    {
+      "id": "combined",
+      "type": "transform",
+      "inputs": ["orders_eu", "orders_us"],
+      "operation": { "union": { "byName": true } }
+    },
+    {
+      "id": "sorted",
+      "type": "transform",
+      "inputs": ["combined"],
+      "operation": { "sort": [ { "column": "order_date", "direction": "desc" }, { "column": "order_id" } ] }
+    },
+    {
+      "id": "checks",
+      "type": "quality",
+      "inputs": ["sorted"],
+      "blocking": false,
+      "rules": [
+        { "rule": "unique", "columns": ["order_id"] },
+        { "rule": "allowedValues", "column": "currency", "values": ["EUR", "USD"] },
+        { "rule": "rowCount", "min": 1 }
+      ]
+    },
+    {
+      "id": "save",
+      "type": "write",
+      "inputs": ["sorted"],
+      "dependsOn": ["checks"],
+      "output": "orders_all",
+      "timeout": "PT30M"
+    }
+  ]
+}

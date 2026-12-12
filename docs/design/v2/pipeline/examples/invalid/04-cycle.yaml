@@ -1,0 +1,24 @@
+# Valid against the schema, rejected by semantic validation: a depends on b and b on a.
+schemaVersion: 1
+name: cycle
+inputs:
+  orders:
+    asset: orders
+outputs:
+  result:
+    asset: result
+    format: csv
+nodes:
+  - id: a
+    type: sql
+    inputs: [orders, b]
+    query: SELECT * FROM orders
+  - id: b
+    type: transform
+    inputs: [a]
+    operation:
+      select: [order_id]
+  - id: save
+    type: write
+    inputs: [b]
+    output: result
