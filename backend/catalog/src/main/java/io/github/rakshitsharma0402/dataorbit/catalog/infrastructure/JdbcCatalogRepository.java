@@ -363,8 +363,10 @@ public final class JdbcCatalogRepository implements CatalogRepository {
         Map<String, Object> pageParams = new LinkedHashMap<>(params);
         pageParams.put("limit", page.size());
         pageParams.put("offset", page.offset());
-        List<AssetView> items = jdbc.sql("SELECT " + ASSET_COLUMNS + " FROM catalog_assets a" + where
-                        + " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
+        // The page's rows are chosen first, so tags and version counts are computed for those rows
+        // only, not for every row an OFFSET skips.
+        List<AssetView> items = jdbc.sql("SELECT " + ASSET_COLUMNS + " FROM (SELECT a.* FROM catalog_assets a" + where
+                        + " ORDER BY " + order + " LIMIT :limit OFFSET :offset) a ORDER BY " + order)
                 .params(pageParams)
                 .query(JdbcCatalogRepository::asset)
                 .list();

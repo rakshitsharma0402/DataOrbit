@@ -130,7 +130,7 @@ All budgets are measured on the reference machine class of section 1.1 (4 vCPU, 
 
 | Area | Provisional budget | How it becomes final |
 |---|---|---|
-| Catalog metadata search (name, tags, owner, type) | p95 ≤ 100 ms for a page of 50 over 10,000 assets and 100,000 versions in one workspace | M2: a generated catalog of that size, measured with the same harness; the budget is set from the measurement and the 25 % rule then applies to later changes |
+| Catalog metadata search (name, tags, owner, type) | p95 ≤ 100 ms for a page of 50 over 10,000 assets and 100,000 versions in one workspace | Measured in M2 (#106): p95 19.8 ms over seven query shapes (`M2AcceptanceTest`, v2 test report); the budget stays at 100 ms and the 25 % rule applies to later changes against 19.8 ms |
 | Pipeline run overhead (planning, dispatch, step bookkeeping, output registration) | ≤ 500 ms per node beyond the engine's own time | M4: a 10-node native pipeline on 1 MB inputs |
 | DuckDB SQL on a 250 MB CSV input (scan, filter, group by into Parquet) | ≤ 10 s, with DuckDB `memory_limit` at 512 MiB and process RSS ≤ 1.25 GiB | M4: measured on the 250 MB file of this document; DuckDB itself is the main cost, so the final value comes from the measurement, not from V1 |
 | Live update delay (commit to WebSocket message) | p95 ≤ 1 s | M1: outbox relay measured with 16 connected clients |
