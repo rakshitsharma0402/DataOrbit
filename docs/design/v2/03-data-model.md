@@ -452,12 +452,13 @@ These are specified in less detail here because they belong to one domain each a
 | `delivery_exports` | delivery | M5 | `export_id`, `workspace_id`, `version_id` (FK), `destination` (FILE in v2), `state`, `job_id`, `size_bytes`, `sha256`, `created_by`, timestamps |
 | `observability_overview_counters` | observability | M5 | `workspace_id`, `counter`, `bucket_date`, `value`; PK (`workspace_id`, `counter`, `bucket_date`) |
 | `platform_outbox` | kernel | M1 | `event_id` (PK), `event_sequence` (identity), `event_type`, `workspace_id`, `occurred_at`, `payload` JSONB (<= 16 KiB), `published_at` |
+| `platform_idempotency_keys` | kernel | M1 | `account_id`, `idempotency_key` (PK together), `request_hash`, `response_status`, `response_body` JSONB (bounded), `created_at`, `expires_at` (24 hours, document 05) |
 
 ## 4. Tables by milestone
 
 | Milestone | Tables introduced |
 |---|---|
-| M1 | `identity_accounts`, `identity_workspaces` (with the default workspace), `identity_memberships`, `identity_sessions`, `identity_login_attempts`, `platform_outbox` |
+| M1 | `identity_accounts`, `identity_workspaces` (with the default workspace), `identity_memberships`, `identity_sessions`, `identity_login_attempts`, `platform_outbox`, `platform_idempotency_keys` |
 | M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes`, rename to `storage_classification_policies` |
 | M3 | `ingestion_requests`, `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_maintenance_tasks`, `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles`, `lineage_edges` |
 | M4 | `execution_schedules`, `pipelines_definitions`, `pipelines_definition_versions`, `pipelines_run_steps` |

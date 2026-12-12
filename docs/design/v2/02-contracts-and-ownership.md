@@ -217,7 +217,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 
 ## 3. The outbox (`kernel`)
 
-`platform_outbox` is the only table written by more than one module. Each domain inserts its events through the `kernel` `DomainEventPublisher`, which takes part in the caller's transaction. Only the outbox relay in `kernel` reads it. Rows hold the event envelope of document 05, never raw data content, paths or secrets. The relay marks rows published after every in-process listener has handled them; listeners must be idempotent on the event ID because a crash between handling and marking repeats delivery.
+`kernel` owns two `platform_` tables: `platform_outbox` and `platform_idempotency_keys` (the latter written only by the web layer through a `kernel` contract, document 05). `platform_outbox` is the only table written by more than one module. Each domain inserts its events through the `kernel` `DomainEventPublisher`, which takes part in the caller's transaction. Only the outbox relay in `kernel` reads it. Rows hold the event envelope of document 05, never raw data content, paths or secrets. The relay marks rows published after every in-process listener has handled them; listeners must be idempotent on the event ID because a crash between handling and marking repeats delivery.
 
 ## 4. Cross-domain reads
 
