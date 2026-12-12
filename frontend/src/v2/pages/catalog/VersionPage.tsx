@@ -116,7 +116,7 @@ export function VersionPage({ workspace, assetId, versionNumber }: { workspace: 
           <dt>{t('version.dialect')}</dt>
           <dd>{options.length === 0 ? t('asset.none') : options.map(([key, value]) => `${key}: ${value}`).join(', ')}</dd>
           <dt>{t('version.size')}</dt>
-          <dd>{formatBytes(version.sizeBytes)} ({version.sizeBytes.toLocaleString()} B)</dd>
+          <dd>{version.sizeBytes < 1000 ? formatBytes(version.sizeBytes) : `${formatBytes(version.sizeBytes)} (${version.sizeBytes.toLocaleString()} B)`}</dd>
           <dt>{t('version.sha256')}</dt>
           <dd><code className="do-hash">{version.sha256}</code></dd>
           <dt>{t('version.tier')}</dt>
