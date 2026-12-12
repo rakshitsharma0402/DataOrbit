@@ -136,6 +136,39 @@ Add the export to your shell profile next to the database password. `~` is not e
 
 Tests never use this folder. Tests that don't store files share the system temp directory, and tests that do use their own temporary root.
 
+## V2 sign-in and settings
+
+The v2 web application and `/api/v2` need an account. The first one, a platform administrator who also administers the default workspace, is created when the backend starts with these two settings and the database has no account yet:
+
+```bash
+umask 077
+printf '%s\n' 'a long password of your choice' > "$HOME/.dataorbit-admin-password"
+java -jar backend/dataorbit-app/target/dataorbit-app-2.0.0-SNAPSHOT.jar \
+  --dataorbit.setup.admin-username=admin \
+  --dataorbit.setup.admin-password-file="$HOME/.dataorbit-admin-password"
+```
+
+- The password is read from a file, never from the command line or an environment variable, so it does not show up in the process list or shell history. The file holds one line of 12 to 1024 characters; a final newline is ignored. Delete it once the account exists: later starts ignore both settings because an account exists.
+- Give both settings or neither; one alone fails startup. Startup errors name the setting, never the file's path or content.
+- Further accounts and workspaces are created in the web application under **Administration**, or through `/api/v2/accounts` and `/api/v2/workspaces`.
+
+Settings with defaults (each validated at startup; a bad value fails startup with the setting's name):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `dataorbit.identity.session-idle-timeout` | `30m` | A session ends after this long without a request; an open live-update connection does not count as activity |
+| `dataorbit.identity.session-absolute-timeout` | `12h` | A session ends this long after sign-in at the latest (not shorter than the idle timeout) |
+| `dataorbit.identity.login-window` | `15m` | The window in which failed sign-ins are counted |
+| `dataorbit.identity.login-max-failures-per-username` | `5` | Failed sign-ins per username in the window before `429 LOGIN_RATE_LIMITED` with `Retry-After` |
+| `dataorbit.identity.login-max-failures-per-client` | `20` | The same per client address |
+| `dataorbit.identity.password-hash-iterations` | `600000` | PBKDF2-HMAC-SHA256 iterations for new password hashes (at least 100,000) |
+| `dataorbit.outbox.poll-interval` | `250ms` | Longest wait before a committed event reaches listeners and live updates when the wake-up after its commit is missed |
+| `dataorbit.outbox.retention` | `7d` | How long delivered events stay in `platform_outbox` for diagnosis |
+
+Health and metrics: `GET /actuator/health` (and `/liveness`, `/readiness`) answers `UP` or `DOWN` without signing in; `/actuator/metrics` needs a platform administrator's session. The OpenAPI document of `/api/v2` is at `/api/v2/openapi.json`.
+
+The session cookie is `Secure` only when the request arrives over TLS, so on `http://127.0.0.1` it works without a certificate. Open the v2 application through the Vite server (`http://127.0.0.1:5173`), which forwards `/api/v2` to the backend; the backend's port `8080` serves the API, not the web pages.
+
 ## Local settings file (optional)
 
 Instead of exporting variables in your shell profile, you can keep your personal settings in a file. Spring Boot reads `config/application.yml` from the folder the backend is started in, so starting it from the repository root (as the README does) picks up `DataOrbit/config/application.yml`. The file is git-ignored and must never be committed:

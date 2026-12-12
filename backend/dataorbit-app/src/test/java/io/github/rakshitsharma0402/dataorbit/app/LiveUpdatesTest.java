@@ -148,7 +148,7 @@ class LiveUpdatesTest {
         return Long.parseLong(message.replaceAll("(?s).*\"sequence\":(\\d+).*", "$1"));
     }
 
-    private static Socket connect(V2Api api, Client client, String origin) throws Exception {
+    static Socket connect(V2Api api, Client client, String origin) throws Exception {
         Socket socket = new Socket();
         WebSocket.Builder builder = HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", origin)
                 .connectTimeout(WAIT);
@@ -164,7 +164,7 @@ class LiveUpdatesTest {
     }
 
     /** A test client that queues text messages and records the close code. */
-    private static final class Socket implements WebSocket.Listener {
+    static final class Socket implements WebSocket.Listener {
         final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
         final CompletableFuture<Integer> closed = new CompletableFuture<>();
         final StringBuilder partial = new StringBuilder();
