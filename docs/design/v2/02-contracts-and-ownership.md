@@ -88,7 +88,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 
 | Contract | Kind | Transaction |
 |---|---|---|
-| `DataFormatProvider` (`formatId`, `supports`, `detect`, `validate`, `openReader`) for CSV, JSON, JSONL, Parquet | SPI, pure | No database access; reads an `InputStream` given by the caller |
+| `DataFormatProvider` (`formatId`, `supports`, `detect`, `validate`, `openReader`) for CSV, JSON, JSONL, and Parquet (implemented in `processing` on DuckDB) | SPI, pure | No database access; reads an `InputStream` given by the caller |
 | `SchemaCommands.register(context, assetId, SchemaDescriptor)` | Command | Inside the caller's finalize transaction; returns an existing schema ID when the fingerprint matches |
 | `SchemaQueries.find(schemaId)`, `SchemaQueries.compare(fromSchemaId, toSchemaId)` | Query | Read-only |
 
@@ -159,7 +159,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 
 - Runtime ownership (ADR-0002 advisory lock) moves here: the application run ID fences every claim.
 - **Events:** `execution.job.created`, `execution.job.started`, `execution.job.progressed` (WebSocket only, not stored, document 05), `execution.job.retry-scheduled`, `execution.job.succeeded`, `execution.job.failed`, `execution.job.cancelled`, `execution.job.recovery-required`, `execution.job.review-retried`, `execution.task.blocked`.
-- **Tables:** `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_schedules`, `execution_maintenance_tasks` (M3 for jobs and tasks, M4 for schedules; V1 `processing_jobs`, `processing_events` and `maintenance_tasks` migrate here).
+- **Tables:** `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_schedules`, `execution_maintenance_tasks` (M2 for maintenance tasks, M3 for jobs, M4 for schedules; V1 `processing_jobs`, `processing_events` and `maintenance_tasks` migrate here).
 
 ### 2.9 Storage (`storage-api`, `storage-local`, `classification`)
 

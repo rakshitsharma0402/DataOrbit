@@ -290,7 +290,7 @@ CREATE INDEX ingestion_requests_by_workspace ON ingestion_requests (workspace_id
 
 Upload state, job state and disposition stay three separate columns in three meanings, as in V1 (document 04). V1's `STORED` disposition becomes `REGISTERED` plus a catalog version that holds the stored object.
 
-### 3.6 Execution (M3, schedules M4)
+### 3.6 Execution (maintenance tasks M2, jobs M3, schedules M4)
 
 ```sql
 CREATE TABLE execution_jobs (
@@ -380,7 +380,7 @@ CREATE TABLE execution_schedules (                      -- M4
 );
 CREATE INDEX execution_schedules_due ON execution_schedules (next_fire_at) WHERE state = 'ACTIVE';
 
-CREATE TABLE execution_maintenance_tasks (              -- V1 maintenance_tasks, generalized
+CREATE TABLE execution_maintenance_tasks (              -- V1 maintenance_tasks, generalized; M2 (VERSION_PURGE), M3 adds the ingestion types
     task_id           UUID        PRIMARY KEY,
     workspace_id      UUID        NOT NULL REFERENCES identity_workspaces,
     task_type         TEXT        NOT NULL,             -- STAGING_CLEANUP | QUARANTINE_EXPIRY | VERSION_PURGE
@@ -459,8 +459,8 @@ These are specified in less detail here because they belong to one domain each a
 | Milestone | Tables introduced |
 |---|---|
 | M1 | `identity_accounts`, `identity_workspaces` (with the default workspace), `identity_memberships`, `identity_sessions`, `identity_login_attempts`, `platform_outbox`, `platform_idempotency_keys` |
-| M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes` (versions reference the V1 `classification_policies` table) |
-| M3 | `ingestion_requests`, `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_maintenance_tasks`, `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles`, `lineage_edges` |
+| M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes`, `execution_maintenance_tasks` (for `VERSION_PURGE`) (versions reference the V1 `classification_policies` table) |
+| M3 | `ingestion_requests`, `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles`, `lineage_edges` |
 | M4 | `execution_schedules`, `pipelines_definitions`, `pipelines_definition_versions`, `pipelines_run_steps` |
 | M5 | `governance_audit_log`, `delivery_exports`, `observability_overview_counters` |
 | M6 | `ingestion_v1_events` (migrated V1 upload events, append-only); V1 data migrated; `classification_policies` renamed to `storage_classification_policies`; the other V1 tables renamed to read-only `v1_archive_*` tables, kept through v2 (document 07) |
