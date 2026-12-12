@@ -42,7 +42,7 @@ class WebFoundationConfiguration implements WebMvcConfigurer {
         }
         FilterRegistrationBean<ApiSecurityFilter> registration =
                 new FilterRegistrationBean<>(new ApiSecurityFilter(authentication, origin));
-        registration.addUrlPatterns("/api/v2/*");
+        registration.addUrlPatterns("/api/v2/*", "/actuator", "/actuator/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }

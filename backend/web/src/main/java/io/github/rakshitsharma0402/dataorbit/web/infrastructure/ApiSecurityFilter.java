@@ -23,7 +23,9 @@ import io.github.rakshitsharma0402.dataorbit.identity.api.SessionLookup;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.KernelErrors;
 
 /**
- * Authentication, CSRF and origin checks for {@code /api/v2/**} (specification 05, section 3).
+ * Authentication, CSRF and origin checks for {@code /api/v2/**} (specification 05, section 3), and
+ * access to the management endpoints: health is public, everything else under {@code /actuator}
+ * needs a platform administrator.
  *
  * <ul>
  *   <li>Unsafe methods ({@code POST}, {@code PUT}, {@code PATCH}, {@code DELETE}) from a browser
@@ -51,7 +53,8 @@ public final class ApiSecurityFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !path(request).startsWith("/api/v2/");
+        String path = path(request);
+        return !path.startsWith("/api/v2/") && !path.equals("/actuator") && !path.startsWith("/actuator/");
     }
 
     @Override
@@ -94,6 +97,10 @@ public final class ApiSecurityFilter extends OncePerRequestFilter {
             return;
         }
         AuthenticatedSession session = ((SessionResult.Valid) result).session();
+        if (path.startsWith("/actuator") && !session.account().platformAdmin()) {
+            Problems.write(request, response, KernelErrors.FORBIDDEN, "This needs a platform administrator.");
+            return;
+        }
         if (unsafe && !csrfMatches(session, request.getHeader(CSRF_HEADER))) {
             Problems.write(request, response, IdentityErrors.CSRF_TOKEN_INVALID,
                     "The " + CSRF_HEADER + " header is missing or does not match the session.");
@@ -106,7 +113,8 @@ public final class ApiSecurityFilter extends OncePerRequestFilter {
     private static boolean isPublic(String method, String path) {
         return switch (path) {
             case "/api/v2/session" -> "POST".equals(method) || "DELETE".equals(method);
-            case "/api/v2/version", "/api/v2/openapi.json" -> "GET".equals(method);
+            case "/api/v2/version", "/api/v2/openapi.json", "/actuator/health", "/actuator/health/liveness",
+                    "/actuator/health/readiness" -> "GET".equals(method);
             default -> false;
         };
     }

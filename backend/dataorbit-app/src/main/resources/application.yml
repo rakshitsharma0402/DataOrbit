@@ -26,6 +26,19 @@ logging:
   pattern:
     correlation: "[%X{correlationId:-}] "
 
+# Health and metrics (book 7.11). /actuator/health (with /liveness and /readiness) is public and shows
+# only UP or DOWN; /actuator/metrics needs a signed-in platform administrator. Nothing else is exposed.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
 server:
   # Required, and must be a literal loopback IP (handbook chapter 17). Startup fails otherwise.
   address: 127.0.0.1
