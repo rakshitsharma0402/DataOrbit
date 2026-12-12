@@ -4,11 +4,12 @@ This file is read at the start of every Claude Code session in this repository. 
 
 ## What this project is
 
-DataOrbit V1: a local, single-user CSV ingestion, validation and tiered-storage system (Spring Boot modular monolith, PostgreSQL, local filesystem, React). It is a learning-oriented project built **milestone by milestone** in small, tested slices. Briefly explain new concepts as they appear (what a Maven module is, why a transaction boundary sits where it does) without turning replies into lectures.
+DataOrbit V1 (released as `v1.0.0`): a local, single-user CSV ingestion, validation and tiered-storage system (Spring Boot modular monolith, PostgreSQL, local filesystem, React). DataOrbit V2, the core data platform, is in planning; its baseline is `docs/book/v2/DataOrbit-v2-Engineering-Book.md` and its work is tracked in the GitHub milestones prefixed "V2" (M0 to M6). It is a learning-oriented project built **milestone by milestone** in small, tested slices. Briefly explain new concepts as they appear (what a Maven module is, why a transaction boundary sits where it does) without turning replies into lectures.
 
 ## Source of truth, in order
 
-1. `docs/book/`: the approved Architecture & Engineering Handbook. Approved invariants are not up for casual change.
+1. `docs/book/v2/DataOrbit-v2-Engineering-Book.md`: the approved planning baseline for all V2 work (scope, architecture, roadmap, standards; section 10.15 covers authorship and attribution). Read only the sections a task needs. Where it changes a V1 rule, the change happens in the milestone it names, recorded by an ADR; until then the V1 rules below still apply to the running code.
+   `docs/book/`: the approved V1 Architecture & Engineering Handbook, the reference for the existing V1 code. Approved invariants are not up for casual change.
    - Read the Markdown chapters in `docs/book/chapters/`, not the PDF. `docs/book/README.md` has a "which chapter for which work" table: before starting work on a component, read its chapter there.
    - Open `docs/book/DataOrbit-V1-Handbook.pdf` only to look at a diagram (each figure in the Markdown gives its PDF page) or to settle a doubt. The PDF is authoritative if the two disagree.
    - Do not load the whole handbook at once, and do not `@`-import it into this file.

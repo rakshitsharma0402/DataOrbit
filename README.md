@@ -2,7 +2,7 @@
 
 An intelligent CSV data-management and tiered-storage system. DataOrbit V1 accepts analytical CSV files in a browser, validates them strictly, classifies valid datasets into simulated **HOT / WARM / COLD** storage tiers by exact byte size, quarantines invalid files for seven days, and keeps an auditable history of everything that happened.
 
-> **Status:** V1 is complete and released as [`v1.0.0`](https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0). All seven milestones are closed, with their acceptance evidence recorded in [`docs/testing/v1-test-report.md`](docs/testing/v1-test-report.md).
+> **Status:** V1 is complete and released as [`v1.0.0`](https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0). All seven milestones are closed, with their acceptance evidence recorded in [`docs/testing/v1-test-report.md`](docs/testing/v1-test-report.md). V2, the core data platform, is in planning: see the [v2 engineering book](docs/book/v2/DataOrbit-v2-Engineering-Book.md).
 
 ## What V1 delivers
 
@@ -64,6 +64,22 @@ DataOrbit/
 | 7 | Integration Testing & V1 Hardening | Done | version 0.9.0 (release candidate, not tagged), `v1.0.0` |
 
 Details and acceptance evidence: [`docs/planning/milestones.md`](docs/planning/milestones.md).
+
+### V2 (planned)
+
+V2 turns DataOrbit into a core data platform: workspaces with login, an asset catalog, CSV/JSON/JSONL/Parquet, ingestion with data quality, code-defined pipelines with SQL on DuckDB, lineage and delivery, packaged with Docker Compose. Only `v2.0.0` will be tagged. V3 is the final planned major version.
+
+| # | Milestone | Status |
+|---|---|---|
+| M0 | Product and Technical Foundations | Planned |
+| M1 | Platform Kernel and Workspaces | Planned |
+| M2 | Asset Catalog, Storage and Formats | Planned |
+| M3 | Unified Ingestion and Data Quality | Planned |
+| M4 | Pipelines and Batch Execution | Planned |
+| M5 | Lineage, Delivery and Audit | Planned |
+| M6 | Hardening, Migration and v2.0.0 | Planned |
+
+Scope, architecture and milestone details: [`docs/book/v2/`](docs/book/v2/). Work is tracked in the GitHub milestones prefixed "V2".
 
 ## Getting started
 
