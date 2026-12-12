@@ -171,3 +171,15 @@ code { font-size: var(--do-font-sm); }
 }
 .do-activity { padding-left: var(--do-space-6); }
 .do-inline-form { max-width: 28rem; }
+
+.do-actions { display: flex; flex-wrap: wrap; gap: var(--do-space-2); margin: var(--do-space-3) 0; }
+a.do-button { display: inline-flex; align-items: center; text-decoration: none; }
+.do-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--do-space-3); margin: var(--do-space-4) 0; }
+.do-filters > .do-field { margin: 0; min-width: 16rem; }
+.do-filters__group { display: flex; flex-wrap: wrap; gap: var(--do-space-3); border: 1px solid var(--do-border); border-radius: var(--do-radius); padding: var(--do-space-2) var(--do-space-3); margin: 0; }
+.do-filters__group legend { font-weight: 600; padding: 0 var(--do-space-1); }
+.do-filters__group .do-field { margin: 0; }
+.do-details { display: grid; grid-template-columns: max-content 1fr; gap: var(--do-space-2) var(--do-space-4); margin: 0; }
+.do-details dt { font-weight: 600; }
+.do-details dd { margin: 0; overflow-wrap: anywhere; }
+.do-hash { overflow-wrap: anywhere; }

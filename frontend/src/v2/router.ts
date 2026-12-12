@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /**
  * A minimal router on the History API: the route is the URL path, so a reload, a bookmark or a
  * return from the login page lands on the same page. No routing library is needed for the few
- * shell pages of M1.
+ * pages of the shell and the catalog.
  */
 const listeners = new Set<() => void>();
 
@@ -63,6 +63,9 @@ export type Route =
   | { page: 'login' }
   | { page: 'home'; workspaceId: string | null }
   | { page: 'members'; workspaceId: string }
+  | { page: 'assets'; workspaceId: string }
+  | { page: 'asset'; workspaceId: string; assetId: string }
+  | { page: 'version'; workspaceId: string; assetId: string; versionNumber: number }
   | { page: 'admin' }
   | { page: 'notFound' };
 
@@ -77,6 +80,16 @@ export function routeOf(location: string): Route {
   }
   if (path === '/admin') {
     return { page: 'admin' };
+  }
+  const catalog = /^\/workspaces\/([0-9a-f-]{36})\/assets(?:\/([0-9a-f-]{36})(?:\/versions\/([1-9][0-9]{0,8}))?)?$/.exec(path);
+  if (catalog?.[1] !== undefined) {
+    const [, workspaceId, assetId, versionNumber] = catalog;
+    if (assetId === undefined) {
+      return { page: 'assets', workspaceId };
+    }
+    return versionNumber === undefined
+      ? { page: 'asset', workspaceId, assetId }
+      : { page: 'version', workspaceId, assetId, versionNumber: Number(versionNumber) };
   }
   const workspace = /^\/workspaces\/([0-9a-f-]{36})(\/members)?$/.exec(path);
   if (workspace?.[1] !== undefined) {
