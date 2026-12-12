@@ -27,6 +27,10 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>storage-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.duckdb</groupId>
+            <artifactId>duckdb_jdbc</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
@@ -44,8 +48,35 @@
     <build>
         <plugins>
             <!--
+              Two test runs, as in validation and formats: default-test without the bounded-memory
+              tests, and bounded-memory with only those, in a JVM capped at 64 MiB of heap.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>bounded-memory</excludedGroups>
+                            <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bounded-memory</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>bounded-memory</groups>
+                            <argLine>-Xmx64m --enable-native-access=ALL-UNNAMED</argLine>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
-              Allowed DataOrbit modules: kernel, storage-api, formats.
+              Allowed DataOrbit modules: kernel, storage-api, formats, validation (through formats, until M6).
               Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
               includes the modules that the allowed ones depend on.
             -->
@@ -61,7 +92,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>processing may depend only on these DataOrbit modules: kernel, storage-api, formats. See docs/design/v2/01-module-map.md.</message>
+                                    <message>processing may depend only on these DataOrbit modules: kernel, storage-api, formats, validation. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -69,6 +100,7 @@
                                         <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:storage-api</include>
                                         <include>${project.groupId}:formats</include>
+                                        <include>${project.groupId}:validation</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

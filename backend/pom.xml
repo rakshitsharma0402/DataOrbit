@@ -69,9 +69,15 @@
         <!-- Framework version. Spring Boot 4.2 supports Java 17 to 27. -->
         <spring-boot.version>4.2.0</spring-boot.version>
 
-        <!-- CSV parser selected by the conformance experiment (ADR-0004). Used by validation only.
+        <!-- CSV parser selected by the conformance experiment (ADR-0004). Used by validation and by the
+             formats CSV record reader.
              Re-run the validation conformance suite on every upgrade. -->
         <fastcsv.version>4.4.1</fastcsv.version>
+
+        <!-- Embedded DuckDB (ADR-0009), in processing only: the Parquet format provider (M2) and pipeline
+             SQL (M4). The JDBC jar bundles the native libraries for macOS (Apple silicon and Intel),
+             Linux amd64 and arm64, and Windows. -->
+        <duckdb.version>2.0.1.0</duckdb.version>
 
         <!-- Embedded Tomcat, newer than the 11.0.27 that Spring Boot 4.2.0 manages: 11.0.29 fixes the
              advisories of 2026-11-13 (docs/testing/security-review.md). Remove this override once a
@@ -240,6 +246,11 @@
                 <groupId>de.siegmar</groupId>
                 <artifactId>fastcsv</artifactId>
                 <version>${fastcsv.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.duckdb</groupId>
+                <artifactId>duckdb_jdbc</artifactId>
+                <version>${duckdb.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

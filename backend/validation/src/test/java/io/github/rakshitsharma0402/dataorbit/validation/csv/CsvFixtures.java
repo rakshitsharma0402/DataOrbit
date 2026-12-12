@@ -160,7 +160,7 @@ final class CsvFixtures {
         return new CsvValidationPolicy(field, record, columns, issues);
     }
 
-    private static List<String> records(String text) {
+    static List<String> records(String text) {
         if (text.equals("-")) {
             return null;
         }

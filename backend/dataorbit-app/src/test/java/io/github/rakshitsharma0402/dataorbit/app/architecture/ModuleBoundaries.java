@@ -207,10 +207,13 @@ final class ModuleBoundaries {
 
     static Set<String> tablesIn(String sql) {
         Set<String> tables = new TreeSet<>();
-        Matcher matcher = TABLE_REFERENCE.matcher(withoutComments(sql));
+        String text = withoutComments(sql);
+        Matcher matcher = TABLE_REFERENCE.matcher(text);
         while (matcher.find()) {
             String name = matcher.group(1).toLowerCase(Locale.ROOT);
-            if (!NOT_TABLES.contains(name)) {
+            // "FROM read_parquet(...)" calls a table function (DuckDB in processing); it names no table.
+            boolean functionCall = text.substring(matcher.end()).stripLeading().startsWith("(");
+            if (!NOT_TABLES.contains(name) && !functionCall) {
                 tables.add(name);
             }
         }
