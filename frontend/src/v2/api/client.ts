@@ -57,6 +57,19 @@ export class ApiClient {
     return this.request<T>('DELETE', path);
   }
 
+  /** A JSON merge patch guarded by the resource's ETag ({@code If-Match}). */
+  patch<T>(path: string, body: unknown, etag: string): Promise<T> {
+    return this.request<T>('PATCH', path, body, { 'If-Match': etag, 'Content-Type': 'application/merge-patch+json' });
+  }
+
+  /**
+   * Streams bytes as {@code application/octet-stream}. A byte upload is not replayed by key: after
+   * a lost response the caller checks the list instead of resending (specification 05).
+   */
+  upload<T>(path: string, content: Blob, headers: Record<string, string> = {}): Promise<T> {
+    return this.request<T>('POST', path, content, { 'Content-Type': 'application/octet-stream', ...headers });
+  }
+
   /**
    * Sends a request. {@code quiet401} is for checking whether a session exists at start-up,
    * where a 401 is an answer, not an expiry.
@@ -69,7 +82,7 @@ export class ApiClient {
     quiet401 = false,
   ): Promise<T> {
     const all: Record<string, string> = { Accept: 'application/json', ...headers };
-    if (body !== undefined) {
+    if (body !== undefined && all['Content-Type'] === undefined) {
       all['Content-Type'] = 'application/json';
     }
     if (UNSAFE.has(method) && this.csrfToken !== null) {
@@ -81,7 +94,7 @@ export class ApiClient {
         method,
         headers: all,
         credentials: 'same-origin',
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: body instanceof Blob ? body : JSON.stringify(body) }),
       });
     } catch {
       throw new ApiError(0, null);

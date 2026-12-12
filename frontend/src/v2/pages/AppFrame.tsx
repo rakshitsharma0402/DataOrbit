@@ -9,7 +9,7 @@ import { navigate } from '../router.ts';
 import { useSession, useSignedIn } from '../session/context.ts';
 import type { ThemeChoice } from '../theme/theme.ts';
 
-type Section = 'home' | 'members' | 'admin';
+type Section = 'home' | 'catalog' | 'members' | 'admin';
 
 /**
  * The application frame (specification 09): skip link, navigation, workspace switcher with only
@@ -33,6 +33,7 @@ export function AppFrame({
   const base = `/workspaces/${workspace.workspaceId}`;
   const links: { section: Section; href: string; label: string }[] = [
     { section: 'home', href: base, label: t('nav.home') },
+    { section: 'catalog', href: `${base}/assets`, label: t('nav.catalog') },
     { section: 'members', href: `${base}/members`, label: t('nav.members') },
   ];
   if (session.account.platformAdmin) {

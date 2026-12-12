@@ -40,12 +40,12 @@ type Route = (init: RequestInit) => Response | Promise<Response>;
 
 /** A fetch that answers by "METHOD path" (query ignored) and records every request. */
 export function fakeFetch(routes: Record<string, Route>) {
-  const calls: { method: string; path: string; init: RequestInit }[] = [];
+  const calls: { method: string; path: string; url: string; init: RequestInit }[] = [];
   const fn = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     const path = url.split('?')[0] ?? url;
-    calls.push({ method, path, init });
+    calls.push({ method, path, url, init });
     const route = routes[`${method} ${path}`];
     if (route === undefined) {
       return problem(404, 'RESOURCE_NOT_FOUND');

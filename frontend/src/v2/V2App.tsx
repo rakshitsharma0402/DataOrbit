@@ -10,6 +10,9 @@ import { AdminPage } from './pages/AdminPage.tsx';
 import { AppFrame } from './pages/AppFrame.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { AssetPage } from './pages/catalog/AssetPage.tsx';
+import { CatalogPage } from './pages/catalog/CatalogPage.tsx';
+import { VersionPage } from './pages/catalog/VersionPage.tsx';
 import { MembersPage } from './pages/MembersPage.tsx';
 import { loginPath, navigate, routeOf, useLocation } from './router.ts';
 import { useSession } from './session/context.ts';
@@ -54,7 +57,7 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
   }
 
   const session = state.session;
-  const workspace = currentWorkspace(session, route.page === 'home' || route.page === 'members' ? route.workspaceId : null);
+  const workspace = currentWorkspace(session, 'workspaceId' in route ? route.workspaceId : null);
   if (workspace === null) {
     return (
       <main id="main" className="do-frame__main">
@@ -65,7 +68,12 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
   }
   window.localStorage.setItem(`${LAST_WORKSPACE}.${session.account.accountId}`, workspace.workspaceId);
 
-  const section = route.page === 'members' ? 'members' : route.page === 'admin' ? 'admin' : 'home';
+  const section =
+    route.page === 'members' || route.page === 'admin'
+      ? route.page
+      : route.page === 'assets' || route.page === 'asset' || route.page === 'version'
+        ? 'catalog'
+        : 'home';
   return (
     <LiveProvider
       key={workspace.workspaceId}
@@ -82,6 +90,12 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
       <AppFrame workspace={workspace} section={section} theme={choice} onTheme={choose}>
         {route.page === 'home' && <HomePage workspace={workspace} />}
         {route.page === 'members' && <MembersPage workspace={workspace} />}
+        {route.page === 'assets' && <CatalogPage workspace={workspace} />}
+        {route.page === 'asset' && <AssetPage key={route.assetId} workspace={workspace} assetId={route.assetId} />}
+        {route.page === 'version' && (
+          <VersionPage key={`${route.assetId}/${String(route.versionNumber)}`} workspace={workspace}
+            assetId={route.assetId} versionNumber={route.versionNumber} />
+        )}
         {route.page === 'admin' && (session.account.platformAdmin ? <AdminPage /> : <NotFound />)}
         {route.page === 'notFound' && <NotFound />}
       </AppFrame>

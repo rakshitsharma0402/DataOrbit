@@ -63,4 +63,24 @@ describe('ApiClient', () => {
     expect(error).toMatchObject({ status: 0, code: 'NETWORK' });
     expect(messageFor(error)).toContain('could not be reached');
   });
+
+  it('sends a merge patch with If-Match and streams uploads as bytes without an Idempotency-Key', async () => {
+    const { fetch, calls } = fakeFetch({
+      'PATCH /api/v2/workspaces/w/assets/a': () => json(200, {}),
+      'POST /api/v2/workspaces/w/assets/a/versions': () => json(201, {}),
+    });
+    const api = new ApiClient(fetch);
+    api.setCsrfToken('csrf-1');
+    const file = new Blob(['id\n1\n']);
+
+    await api.patch('/api/v2/workspaces/w/assets/a', { tags: [] }, '"etag-1"');
+    await api.upload('/api/v2/workspaces/w/assets/a/versions?format=csv', file);
+
+    const [patch, upload] = calls.map((call) => ({ headers: call.init.headers as Record<string, string>, body: call.init.body }));
+    expect(patch?.headers).toMatchObject({ 'If-Match': '"etag-1"', 'Content-Type': 'application/merge-patch+json', 'X-CSRF-Token': 'csrf-1' });
+    expect(patch?.body).toBe('{"tags":[]}');
+    expect(upload?.headers).toMatchObject({ 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': 'csrf-1' });
+    expect(upload?.headers['Idempotency-Key']).toBeUndefined();
+    expect(upload?.body).toBe(file);
+  });
 });

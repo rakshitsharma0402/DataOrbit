@@ -14,6 +14,16 @@ describe('router', () => {
     expect(routeOf('/nope')).toEqual({ page: 'notFound' });
   });
 
+  it('maps catalog paths to the asset list, asset and version pages', () => {
+    const asset = '55555555-5555-4555-8555-555555555555';
+    expect(routeOf(`/workspaces/${WS}/assets?q=orders`)).toEqual({ page: 'assets', workspaceId: WS });
+    expect(routeOf(`/workspaces/${WS}/assets/${asset}`)).toEqual({ page: 'asset', workspaceId: WS, assetId: asset });
+    expect(routeOf(`/workspaces/${WS}/assets/${asset}/versions/12`))
+      .toEqual({ page: 'version', workspaceId: WS, assetId: asset, versionNumber: 12 });
+    expect(routeOf(`/workspaces/${WS}/assets/${asset}/versions/0`)).toEqual({ page: 'notFound' });
+    expect(routeOf(`/workspaces/${WS}/assets/not-an-id`)).toEqual({ page: 'notFound' });
+  });
+
   it('keeps the route through the login page and only returns to local paths', () => {
     const login = loginPath(`/workspaces/${WS}/members`, 'expired');
     expect(login).toBe(`/login?next=%2Fworkspaces%2F${WS}%2Fmembers&reason=expired`);
