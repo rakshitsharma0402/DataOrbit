@@ -19,6 +19,13 @@ spring:
     clean-disabled: true
     validate-migration-naming: true
 
+# Every log line of a request carries its correlation ID (book 7.11), which the API also returns in
+# the X-Correlation-Id header. For JSON log lines, set LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs (or
+# logstash); the correlation ID is then a field of every line.
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
+
 server:
   # Required, and must be a literal loopback IP (handbook chapter 17). Startup fails otherwise.
   address: 127.0.0.1

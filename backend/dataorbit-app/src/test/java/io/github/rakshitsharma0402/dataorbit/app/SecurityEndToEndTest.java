@@ -205,7 +205,9 @@ class SecurityEndToEndTest {
 
     @Test
     void sec07_logsNeverContainCsvContentOrTheDatabasePassword(CapturedOutput output) throws Exception {
+        Path root;
         try (UploadApi api = UploadApi.start()) {
+            root = api.root;
             UUID valid = api.staged("sales.csv", VALID);
             api.execute(valid.toString());
             api.getBytes("/api/v1/datasets/" + valid + "/download");
@@ -221,11 +223,38 @@ class SecurityEndToEndTest {
             assertThat(api.put(failing, VALID).statusCode()).isEqualTo(500);
         }
 
-        assertThat(output.getAll()).contains("Upload of dataset").doesNotContain(CELL_MARKER);
+        assertThat(output.getAll()).contains("Upload of dataset").doesNotContain(CELL_MARKER)
+                .as("no full local path").doesNotContain(root.toString());
         String password = System.getenv("DATAORBIT_DB_PASSWORD");
         if (password != null && password.length() >= 4) {
             assertThat(output.getAll()).doesNotContain(password);
         }
+    }
+
+    /** Every log line written while a request is handled carries that request's correlation ID (#96). */
+    @Test
+    void logLinesOfARequestCarryItsCorrelationId(CapturedOutput output) throws Exception {
+        String correlationId = UUID.randomUUID().toString();
+        try (UploadApi api = UploadApi.start(
+                "logging.level.io.github.rakshitsharma0402.dataorbit.web.infrastructure.CorrelationIdFilter=DEBUG")) {
+            UUID id = api.initialize("sales.csv", VALID.length);
+            // An internal failure during the upload, which the error handler logs with its stack trace.
+            Path staging = api.root.resolve("staging");
+            deleteTree(staging);
+            Files.writeString(staging, "not a directory");
+            HttpResponse<String> response = http.send(HttpRequest.newBuilder(
+                            URI.create(base(api) + "/api/v1/uploads/" + id + "/content"))
+                    .header("Content-Type", "text/csv")
+                    .header("X-Correlation-Id", correlationId)
+                    .PUT(HttpRequest.BodyPublishers.ofByteArray(VALID)).build(), HttpResponse.BodyHandlers.ofString());
+
+            assertThat(response.statusCode()).isEqualTo(500);
+            assertThat(response.headers().firstValue("X-Correlation-Id")).contains(correlationId);
+        }
+        List<String> requestLines = output.getAll().lines()
+                .filter(line -> line.contains("Upload of dataset") || line.contains("PUT /api/v1/uploads/"))
+                .toList();
+        assertThat(requestLines).hasSize(2).allSatisfy(line -> assertThat(line).contains("[" + correlationId + "]"));
     }
 
     // --- helpers -------------------------------------------------------------------------------
