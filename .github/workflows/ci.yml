@@ -48,11 +48,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
-          cache-dependency-path: backend/**/pom.xml
 
-      - name: Build and test (all nine modules)
-        run: mvn -B -ntp -f backend/pom.xml verify
+      # Maven repository cache. setup-java's built-in cache has no fallback key, so any pom.xml edit
+      # started from an empty repository and re-downloaded every dependency, which Maven Central
+      # sometimes answers with HTTP 429. restore-keys restores the newest earlier cache instead, so
+      # only new or changed dependencies are downloaded.
+      - name: Cache Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
+
+      # The resolver retries with backoff when Maven Central answers 429 (too many requests) or 503,
+      # instead of failing the build on the first refusal.
+      - name: Build and test (all modules)
+        run: >-
+          mvn -B -ntp -f backend/pom.xml verify
+          -Daether.connector.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.serviceUnavailable=429,503
 
   frontend:
     name: frontend

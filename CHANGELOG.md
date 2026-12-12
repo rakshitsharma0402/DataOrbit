@@ -18,6 +18,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - V2 Milestone 1 acceptance evidence (#100): `M1AcceptanceTest` (sign in, work in a workspace, receive a live update, no access to another workspace), the M1 section of `docs/testing/v2-test-report.md`, and the first-administrator setup and v2 settings in `docs/setup.md`.
 - V2 implementation backlog for M1 to M6 (issues #96 to #129), summarized in `docs/planning/v2-backlog.md`, and the v2 design system principles and page inventory (#93).
 
+### Changed
+
+- CI: the backend job caches the Maven repository with a fallback key, so a `pom.xml` change restores the previous cache and downloads only new dependencies, and Maven retries with backoff when Maven Central answers HTTP 429 or 503.
+
 ## [1.0.0] - 2026-12-05
 
 Stable DataOrbit V1 and the first published release (ADR-0005, amended): versions 0.1.0 and 0.9.0 were built but never tagged. No code changes since 0.9.0.
