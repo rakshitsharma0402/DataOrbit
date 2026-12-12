@@ -27,6 +27,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>execution</artifactId>
         </dependency>
+        <!-- Version upload checks the content with its format provider and registers its schema. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>formats</artifactId>
+        </dependency>
 
         <!-- Plain SQL with JdbcClient (ADR-0001) and short transactions. -->
         <dependency>
@@ -60,7 +65,7 @@
         <plugins>
             <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
-              Allowed DataOrbit modules: kernel, storage-api, execution.
+              Allowed DataOrbit modules: kernel, storage-api, execution, formats, validation (through formats, until M6).
               Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
               includes the modules that the allowed ones depend on.
             -->
@@ -76,7 +81,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>catalog may depend only on these DataOrbit modules: kernel, storage-api, execution. See docs/design/v2/01-module-map.md.</message>
+                                    <message>catalog may depend only on these DataOrbit modules: kernel, storage-api, execution, formats, validation. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -84,6 +89,8 @@
                                         <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:storage-api</include>
                                         <include>${project.groupId}:execution</include>
+                                        <include>${project.groupId}:formats</include>
+                                        <include>${project.groupId}:validation</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

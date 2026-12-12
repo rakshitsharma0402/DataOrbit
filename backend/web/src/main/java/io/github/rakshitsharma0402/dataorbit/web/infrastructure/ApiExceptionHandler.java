@@ -56,6 +56,26 @@ public class ApiExceptionHandler {
         return Problems.response(request, e.errorCode(), e.getMessage(), null, e.fieldErrors());
     }
 
+    /** Content that failed its format check: the problem document also lists the bounded issues. */
+    @ExceptionHandler(io.github.rakshitsharma0402.dataorbit.catalog.api.VersionContentInvalidException.class)
+    ResponseEntity<Map<String, Object>> contentInvalid(
+            io.github.rakshitsharma0402.dataorbit.catalog.api.VersionContentInvalidException e,
+            HttpServletRequest request) {
+        ResponseEntity<Map<String, Object>> problem =
+                Problems.response(request, e.errorCode(), e.getMessage(), null, List.of());
+        Map<String, Object> body = new java.util.LinkedHashMap<>(problem.getBody());
+        body.put("issues", e.issues().stream().map(issue -> {
+            Map<String, Object> item = new java.util.LinkedHashMap<>();
+            item.put("code", issue.code());
+            item.put("severity", issue.severity().name());
+            item.put("message", issue.message());
+            item.put("line", issue.lineNumber());
+            return item;
+        }).toList());
+        body.put("issuesTruncated", e.issuesTruncated());
+        return ResponseEntity.status(problem.getStatusCode()).contentType(Problems.PROBLEM_JSON).body(body);
+    }
+
     @ExceptionHandler(DataOrbitException.class)
     ResponseEntity<Map<String, Object>> domain(DataOrbitException e, HttpServletRequest request) {
         return Problems.response(request, e.errorCode(), e.getMessage(), e.resource().orElse(null), List.of());

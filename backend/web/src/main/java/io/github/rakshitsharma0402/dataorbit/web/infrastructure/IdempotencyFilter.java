@@ -66,7 +66,13 @@ public final class IdempotencyFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !"POST".equals(request.getMethod()) || request.getHeader(HEADER) == null
-                || !request.getRequestURI().startsWith("/api/v2/");
+                || !request.getRequestURI().startsWith("/api/v2/") || streamsBytes(request);
+    }
+
+    /** Byte uploads (version content) are streamed, never buffered, so they do not take part. */
+    static boolean streamsBytes(HttpServletRequest request) {
+        String type = request.getContentType();
+        return type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("application/octet-stream");
     }
 
     @Override

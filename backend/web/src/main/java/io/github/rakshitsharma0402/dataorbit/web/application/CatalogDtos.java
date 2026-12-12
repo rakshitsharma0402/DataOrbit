@@ -12,6 +12,10 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.AssetView;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.DeletionResult;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionState;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
+import io.github.rakshitsharma0402.dataorbit.formats.api.FieldType;
+import io.github.rakshitsharma0402.dataorbit.formats.api.RegisteredSchema;
+import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaChange;
+import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaField;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageTier;
 
 /**
@@ -130,6 +134,40 @@ public final class CatalogDtos {
     public record Deletion(int deletedVersions, Instant purgeAfter) {
         static Deletion of(DeletionResult result) {
             return new Deletion(result.deletedVersions(), result.purgeAfter());
+        }
+    }
+
+    /** One field of a schema. */
+    public record SchemaFieldBody(String name, FieldType type, boolean nullable) {
+        static SchemaFieldBody of(SchemaField field) {
+            return new SchemaFieldBody(field.name(), field.type(), field.nullable());
+        }
+    }
+
+    /** A field whose type changed between two versions. */
+    public record RetypedField(String name, FieldType from, FieldType to) {}
+
+    /** A field whose nullability changed between two versions. */
+    public record NullabilityChange(String name, boolean from, boolean to) {}
+
+    /** What changed from the previous version's schema. */
+    public record SchemaChangeBody(int fromVersionNumber, List<SchemaFieldBody> added, List<SchemaFieldBody> removed,
+            List<RetypedField> retyped, List<NullabilityChange> nullability) {
+        static SchemaChangeBody of(int fromVersionNumber, SchemaChange.Summary summary) {
+            return new SchemaChangeBody(fromVersionNumber,
+                    summary.added().stream().map(SchemaFieldBody::of).toList(),
+                    summary.removed().stream().map(SchemaFieldBody::of).toList(),
+                    summary.retyped().stream().map(r -> new RetypedField(r.name(), r.from(), r.to())).toList(),
+                    summary.nullability().stream().map(n -> new NullabilityChange(n.name(), n.from(), n.to())).toList());
+        }
+    }
+
+    /** A version's schema and, when it differs from the previous version's, what changed. */
+    public record VersionSchema(String schemaId, String formatId, String fingerprint, List<SchemaFieldBody> fields,
+            SchemaChangeBody change) {
+        static VersionSchema of(RegisteredSchema schema, SchemaChangeBody change) {
+            return new VersionSchema(schema.schemaId().toString(), schema.formatId(), schema.fingerprint(),
+                    schema.schema().fields().stream().map(SchemaFieldBody::of).toList(), change);
         }
     }
 }

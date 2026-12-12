@@ -37,10 +37,16 @@
             <groupId>de.siegmar</groupId>
             <artifactId>fastcsv</artifactId>
         </dependency>
-        <!-- Streaming JSON and JSON Lines parsing; versioned by the Spring Boot BOM. -->
+        <!-- Streaming JSON and JSON Lines parsing, and schema definitions stored as JSON; versioned by the
+             Spring Boot BOM. -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- Schema registration: plain SQL with JdbcClient (ADR-0001) inside the caller's transaction. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
         </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->

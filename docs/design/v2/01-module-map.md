@@ -25,7 +25,7 @@ Twenty Maven modules: six are kept from V1, fourteen are new, and three V1 modul
 | `kernel` | Shared foundation | No domain. Shared value types only | Typed identifiers (`WorkspaceId`, `AccountId`, `AssetId`, `AssetVersionId`, `JobId`, `RunId`, `PipelineId`, ...), `WorkspaceContext`, `Page`/`PageRequest`, `ApplicationRunId`, domain event envelope and `DomainEventPublisher`, outbox contract, `AccessControl` port, `DeletionGuard` port, stable error-code base types, `Clock` access |
 | `configuration` | Shared foundation | No domain. Central settings loading | Startup-setting validation helpers (`RequiredSetting`, `NumericSetting`, `LoopbackBindAddress`), `InvalidStartupSettingException`, the platform settings record. Domain settings records live in their domain modules (section 4) |
 | `identity` | Domain | Identity and tenancy (4.2) | Accounts, sessions, workspaces, membership, roles; `AccessControl` implementation; authentication service used by `web` |
-| `catalog` | Domain | Catalog and asset management (4.3) | Asset and asset-version commands and queries, tags, owners, metadata search, version deletion with retention window |
+| `catalog` | Domain | Catalog and asset management (4.3) | Asset and asset-version commands and queries, tags, owners, metadata search, version deletion with retention window; until M3, also the direct version upload that checks content through `formats` |
 | `formats` | Domain | Formats and schemas (4.5) | `DataFormatProvider` contract and the CSV (V1 validator with dialects), JSON and JSONL providers; schema detection, registration, versioning and change detection. The Parquet provider implements this contract in `processing`, because it reads through DuckDB |
 | `quality` | Domain | Data quality (4.6) | Rule definitions, rule evaluation, quality reports, basic profiling |
 | `ingestion` | Domain | Ingestion (4.4) | Upload initialization and content, ingestion requests, staging coordination, the built-in file-upload connector, the ingestion job handler |
@@ -99,7 +99,7 @@ flowchart TB
     processing --> formats & storageapi
     quality --> formats
     formats --> storageapi
-    catalog --> storageapi & execution
+    catalog --> storageapi & execution & formats
     extensions --> storageapi
     classification --> storageapi
     storagelocal --> storageapi
@@ -110,7 +110,7 @@ flowchart TB
 
 *Figure 1. Allowed DataOrbit dependencies between v2 modules (`dataorbit-app` omitted).*
 
-Build order (each module only depends on modules above it): `kernel`, `configuration`, `storage-api`, `storage-local`, `classification`, `identity`, `execution`, `catalog`, `formats`, `quality`, `extensions`, `lineage`, `governance`, `observability`, `processing`, `ingestion`, `pipelines`, `delivery`, `web`, `dataorbit-app`.
+Build order (each module only depends on modules above it): `kernel`, `configuration`, `storage-api`, `storage-local`, `classification`, `identity`, `execution`, `formats`, `catalog`, `quality`, `extensions`, `lineage`, `governance`, `observability`, `processing`, `ingestion`, `pipelines`, `delivery`, `web`, `dataorbit-app`.
 
 ### Why some arrows are missing
 
@@ -132,7 +132,7 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 | `storage-local` | `storage-api` | none |
 | `classification` | `storage-api` | none |
 | `identity` | `kernel`, `configuration` | none |
-| `catalog` | `kernel`, `storage-api`, `execution` | none |
+| `catalog` | `kernel`, `storage-api`, `execution`, `formats` | `validation` |
 | `formats` | `kernel`, `storage-api`, `validation` (V1, until M6; see section 5) | none |
 | `quality` | `kernel`, `formats` | `storage-api` |
 | `execution` | `kernel` | none |
@@ -143,9 +143,11 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 | `processing` | `kernel`, `formats`, `storage-api` | none |
 | `ingestion` | `kernel`, `storage-api`, `classification`, `catalog`, `formats`, `quality`, `execution`, `extensions`, `lineage` | none |
 | `pipelines` | `kernel`, `storage-api`, `catalog`, `quality`, `execution`, `lineage`, `processing` | `formats` |
-| `delivery` | `kernel`, `storage-api`, `catalog`, `execution` | none |
+| `delivery` | `kernel`, `storage-api`, `catalog`, `execution` | `formats`, `validation` |
 | `web` | `kernel`, `identity`, `catalog`, `formats`, `quality`, `ingestion`, `extensions`, `pipelines`, `execution`, `lineage`, `governance`, `delivery`, `observability` | `configuration`, `storage-api`, `classification`, `processing` |
 | `dataorbit-app` | all modules | n/a |
+
+`catalog` depends on `formats` so that a version uploaded directly to an asset (M2, #104) is checked and its schema registered in the same request. `formats` does not depend on `catalog`: it knows asset and version IDs only as values, and its tables reference the catalog's version rows by foreign key, which the catalog's migration adds after both tables exist. M3 ingestion builds on the same `formats` commands.
 
 Until M3 replaces the V1 `ingestion` module, `web` has `ingestion` on its allow-list but does not depend on it: the V1 module would bring the V1 `status` module with it.
 
