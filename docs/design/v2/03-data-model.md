@@ -153,7 +153,7 @@ CREATE TABLE catalog_asset_versions (
     size_bytes             BIGINT      NOT NULL,
     sha256                 TEXT        NOT NULL,
     storage_tier           TEXT        NOT NULL,        -- HOT | WARM | COLD, from the classification policy
-    policy_id              UUID        NOT NULL REFERENCES storage_classification_policies,
+    policy_id              UUID        NOT NULL REFERENCES storage_classification_policies,  -- `classification_policies` until M6
     source_job_id          UUID        REFERENCES execution_jobs,  -- the operation that created it
     state                  TEXT        NOT NULL,        -- AVAILABLE | DELETED | PURGED
     deleted_at             TIMESTAMPTZ,
@@ -245,9 +245,9 @@ CREATE UNIQUE INDEX formats_schema_changes_one_per_version ON formats_schema_cha
 
 Schemas are immutable and shared by every version with the same fingerprint. The "schema version" of an asset is the ordered list of distinct `schema_id`s among its versions; a change between consecutive versions is recorded once in `formats_schema_changes`. `formats_schemas` is created before `catalog_asset_versions` in the same M2 migration sequence so the foreign key can exist.
 
-### 3.4 Storage (M2, renamed from V1)
+### 3.4 Storage (V1 table, renamed in M6)
 
-`storage_classification_policies` is V1 `classification_policies` renamed by migration, with all columns, constraints and immutability triggers unchanged: `policy_id`, `revision` (unique, positive), `hot_max_bytes`, `warm_max_bytes`, `created_at`.
+`storage_classification_policies` is V1 `classification_policies`. v2 uses it under its V1 name from M2 (the V1 code still runs on it until M6) and the M6 migration renames it, which keeps the foreign keys pointing at it. It keeps all columns, constraints and immutability triggers unchanged: `policy_id`, `revision` (unique, positive), `hot_max_bytes`, `warm_max_bytes`, `created_at`.
 
 ### 3.5 Ingestion (M3)
 
@@ -459,11 +459,11 @@ These are specified in less detail here because they belong to one domain each a
 | Milestone | Tables introduced |
 |---|---|
 | M1 | `identity_accounts`, `identity_workspaces` (with the default workspace), `identity_memberships`, `identity_sessions`, `identity_login_attempts`, `platform_outbox`, `platform_idempotency_keys` |
-| M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes`, rename to `storage_classification_policies` |
+| M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes` (versions reference the V1 `classification_policies` table) |
 | M3 | `ingestion_requests`, `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_maintenance_tasks`, `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles`, `lineage_edges` |
 | M4 | `execution_schedules`, `pipelines_definitions`, `pipelines_definition_versions`, `pipelines_run_steps` |
 | M5 | `governance_audit_log`, `delivery_exports`, `observability_overview_counters` |
-| M6 | `ingestion_v1_events` (migrated V1 upload events, append-only); V1 table data migrated; V1 tables dropped only after the verified migration (document 07) |
+| M6 | `ingestion_v1_events` (migrated V1 upload events, append-only); V1 data migrated; `classification_policies` renamed to `storage_classification_policies`; the other V1 tables renamed to read-only `v1_archive_*` tables, kept through v2 (document 07) |
 
 `catalog_asset_versions.source_job_id` references `execution_jobs`, which arrives in M3. The M2 migration creates the column without the foreign key; the M3 migration adds the constraint once the table exists.
 

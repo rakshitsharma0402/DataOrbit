@@ -12,3 +12,4 @@ The book stays the approved planning baseline. Where a specification here makes 
 | 04 | [Unified job state model and V1 job states](04-job-state-model.md) | #87 |
 | 05 | [API, error, event and WebSocket conventions](05-api-conventions.md) | #88 |
 | 06 | [Pipeline definition schema for YAML and JSON](06-pipeline-definition.md) | #89 |
+| 07 | [V1 to V2 migration strategy](07-v1-migration.md) | #90 |
