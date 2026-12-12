@@ -1,0 +1,113 @@
+import { useEffect, useMemo } from 'react';
+
+import { ApiClient, ApiError } from './api/client.ts';
+import type { Session } from './api/types.ts';
+import { Button } from './components/Button.tsx';
+import { ErrorMessage, Skeleton, ToastProvider } from './components/feedback.tsx';
+import { t } from './i18n/messages.ts';
+import { LiveProvider } from './live/LiveProvider.tsx';
+import { AdminPage } from './pages/AdminPage.tsx';
+import { AppFrame } from './pages/AppFrame.tsx';
+import { HomePage } from './pages/HomePage.tsx';
+import { LoginPage } from './pages/LoginPage.tsx';
+import { MembersPage } from './pages/MembersPage.tsx';
+import { loginPath, navigate, routeOf, useLocation } from './router.ts';
+import { useSession } from './session/context.ts';
+import { SessionProvider } from './session/session.tsx';
+import { useTheme } from './theme/theme.ts';
+
+const LAST_WORKSPACE = 'dataorbit.workspace';
+
+/** The v2 web application: the session, the theme and the page of the current address. */
+export function V2App({ api, createSocket }: { api?: ApiClient; createSocket?: (url: string) => WebSocket }) {
+  const client = useMemo(() => api ?? new ApiClient(), [api]);
+  return (
+    <SessionProvider api={client}>
+      <ToastProvider>
+        <Pages {...(createSocket === undefined ? {} : { createSocket })} />
+      </ToastProvider>
+    </SessionProvider>
+  );
+}
+
+function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) {
+  const { state, refresh, expire } = useSession();
+  const { choice, choose } = useTheme();
+  const location = useLocation();
+  const route = routeOf(location);
+  const search = location.includes('?') ? location.slice(location.indexOf('?')) : '';
+
+  useEffect(() => {
+    if (state.status === 'signedOut' && route.page !== 'login') {
+      navigate(loginPath(location), true);
+    }
+    if (state.status === 'signedIn' && route.page === 'login') {
+      navigate('/', true);
+    }
+  }, [state.status, route.page, location]);
+
+  if (route.page === 'login') {
+    return state.status === 'signedIn' ? null : <LoginPage search={search} />;
+  }
+  if (state.status !== 'signedIn') {
+    return <Skeleton />;
+  }
+
+  const session = state.session;
+  const workspace = currentWorkspace(session, route.page === 'home' || route.page === 'members' ? route.workspaceId : null);
+  if (workspace === null) {
+    return (
+      <main id="main" className="do-frame__main">
+        <ErrorMessage error={new ApiError(404, { type: '', title: '', status: 404, code: 'WORKSPACE_NOT_FOUND' })} />
+        <Button onClick={() => { navigate('/'); }}>{t('page.backHome')}</Button>
+      </main>
+    );
+  }
+  window.localStorage.setItem(`${LAST_WORKSPACE}.${session.account.accountId}`, workspace.workspaceId);
+
+  const section = route.page === 'members' ? 'members' : route.page === 'admin' ? 'admin' : 'home';
+  return (
+    <LiveProvider
+      key={workspace.workspaceId}
+      workspaceId={workspace.workspaceId}
+      {...(createSocket === undefined ? {} : { createSocket })}
+      onEnded={(code) => {
+        if (code === 4401) {
+          expire(); // the session ended: sign in again and come back here
+        } else {
+          void refresh().then(() => { navigate('/', true); }); // access to this workspace was removed
+        }
+      }}
+    >
+      <AppFrame workspace={workspace} section={section} theme={choice} onTheme={choose}>
+        {route.page === 'home' && <HomePage workspace={workspace} />}
+        {route.page === 'members' && <MembersPage workspace={workspace} />}
+        {route.page === 'admin' && (session.account.platformAdmin ? <AdminPage /> : <NotFound />)}
+        {route.page === 'notFound' && <NotFound />}
+      </AppFrame>
+    </LiveProvider>
+  );
+}
+
+/** The workspace in the address, else the last one used, else the default, else the first. */
+function currentWorkspace(session: Session, fromRoute: string | null) {
+  if (fromRoute !== null) {
+    return session.workspaces.find((w) => w.workspaceId === fromRoute) ?? null;
+  }
+  const last = window.localStorage.getItem(`${LAST_WORKSPACE}.${session.account.accountId}`);
+  return (
+    session.workspaces.find((w) => w.workspaceId === last) ??
+    session.workspaces.find((w) => w.isDefault) ??
+    session.workspaces[0] ??
+    null
+  );
+}
+
+function NotFound() {
+  return (
+    <>
+      <h1>{t('page.notFound')}</h1>
+      <p>{t('page.notFoundText')}</p>
+    </>
+  );
+}
