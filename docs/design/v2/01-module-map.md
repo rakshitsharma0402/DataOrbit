@@ -26,12 +26,12 @@ Twenty Maven modules: six are kept from V1, fourteen are new, and three V1 modul
 | `configuration` | Shared foundation | No domain. Central settings loading | Startup-setting validation helpers (`RequiredSetting`, `NumericSetting`, `LoopbackBindAddress`), `InvalidStartupSettingException`, the platform settings record. Domain settings records live in their domain modules (section 4) |
 | `identity` | Domain | Identity and tenancy (4.2) | Accounts, sessions, workspaces, membership, roles; `AccessControl` implementation; authentication service used by `web` |
 | `catalog` | Domain | Catalog and asset management (4.3) | Asset and asset-version commands and queries, tags, owners, metadata search, version deletion with retention window |
-| `formats` | Domain | Formats and schemas (4.5) | `DataFormatProvider` contract and the CSV (V1 validator with dialects), JSON, JSONL and Parquet providers; schema detection, registration, versioning and change detection |
+| `formats` | Domain | Formats and schemas (4.5) | `DataFormatProvider` contract and the CSV (V1 validator with dialects), JSON and JSONL providers; schema detection, registration, versioning and change detection. The Parquet provider implements this contract in `processing`, because it reads through DuckDB |
 | `quality` | Domain | Data quality (4.6) | Rule definitions, rule evaluation, quality reports, basic profiling |
 | `ingestion` | Domain | Ingestion (4.4) | Upload initialization and content, ingestion requests, staging coordination, the built-in file-upload connector, the ingestion job handler |
 | `extensions` | Domain | Connectors and extensions (4.13) | `SourceConnector` and `DestinationConnector` contracts, connector registry and capability discovery for built-in connectors |
 | `pipelines` | Domain | Pipelines (4.7) | Pipeline definitions and versions, YAML and JSON parsing against one schema, validation, execution planning, the pipeline job handler |
-| `processing` | Adapter for `pipelines` | No domain (transformation engine) | Native transformations and SQL on embedded DuckDB behind a `TransformationEngine` contract |
+| `processing` | Adapter for `pipelines` | No domain (transformation engine) | Native transformations and SQL on embedded DuckDB behind a `TransformationEngine` contract; the Parquet `DataFormatProvider` (introduced in M2) |
 | `execution` | Domain | Execution and jobs (4.8) | Job creation, scheduling, dispatch to the embedded executor, state transitions, retries, timeouts, cancellation, recovery, maintenance tasks; `JobHandler` and `TaskHandler` ports implemented by higher modules |
 | `storage-api` | Domain contracts | Storage (4.9) | `StorageReference`, `StorageTier`, storage provider operations, integrity evidence |
 | `storage-local` | Adapter for `storage-api` | Storage (4.9), local filesystem provider | None beyond `storage-api` (implements it) |
