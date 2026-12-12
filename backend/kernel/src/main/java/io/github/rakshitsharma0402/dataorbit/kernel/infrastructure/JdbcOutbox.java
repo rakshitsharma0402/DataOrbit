@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEvent;
@@ -25,10 +26,20 @@ public final class JdbcOutbox implements DomainEventPublisher {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Runnable afterCommit;
 
     public JdbcOutbox(JdbcClient jdbc, JsonMapper json) {
+        this(jdbc, json, () -> { });
+    }
+
+    /**
+     * @param afterCommit runs after a transaction that published events commits, to wake the relay
+     *                    so live updates are not delayed until its next scheduled run
+     */
+    public JdbcOutbox(JdbcClient jdbc, JsonMapper json, Runnable afterCommit) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.json = Objects.requireNonNull(json, "json");
+        this.afterCommit = Objects.requireNonNull(afterCommit, "afterCommit");
     }
 
     @Override
@@ -51,6 +62,12 @@ public final class JdbcOutbox implements DomainEventPublisher {
                 .param("occurredAt", Timestamp.from(event.occurredAt()))
                 .param("payload", json.writeValueAsString(envelope(event)))
                 .update();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                JdbcOutbox.this.afterCommit.run();
+            }
+        });
     }
 
     /** The stored envelope: everything except {@code sequence}, which the table assigns. */

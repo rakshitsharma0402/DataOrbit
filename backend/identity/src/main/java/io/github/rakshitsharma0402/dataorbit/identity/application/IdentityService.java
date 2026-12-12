@@ -158,6 +158,15 @@ public final class IdentityService implements AuthenticationService, AccountComm
 
     @Override
     public SessionResult authenticate(String token) {
+        return lookup(token, true);
+    }
+
+    @Override
+    public SessionResult check(String token) {
+        return lookup(token, false);
+    }
+
+    private SessionResult lookup(String token, boolean recordActivity) {
         if (!SessionTokens.wellFormed(token)) {
             return new SessionResult.Invalid(SessionLookup.UNKNOWN);
         }
@@ -175,7 +184,7 @@ public final class IdentityService implements AuthenticationService, AccountComm
         if (!valid) {
             return new SessionResult.Invalid(SessionLookup.EXPIRED);
         }
-        if (!now.isBefore(session.lastSeenAt().plus(TOUCH_INTERVAL))) {
+        if (recordActivity && !now.isBefore(session.lastSeenAt().plus(TOUCH_INTERVAL))) {
             transactions.executeWithoutResult(status -> repository.touchSession(sessionId, now));
         }
         return new SessionResult.Valid(

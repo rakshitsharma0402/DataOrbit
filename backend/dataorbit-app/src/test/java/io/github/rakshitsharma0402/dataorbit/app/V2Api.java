@@ -102,6 +102,12 @@ final class V2Api implements AutoCloseable {
     /** Sends a request; with {@code csrf}, adds the client's CSRF token. */
     HttpResponse<String> send(String method, String path, String json, Client client, boolean csrf)
             throws IOException, InterruptedException {
+        return send(method, path, json, client, csrf, Map.of());
+    }
+
+    /** Sends a request with extra headers. */
+    HttpResponse<String> send(String method, String path, String json, Client client, boolean csrf,
+            Map<String, String> headers) throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + path))
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
         if (json != null) {
@@ -113,7 +119,13 @@ final class V2Api implements AutoCloseable {
                 builder.header("X-CSRF-Token", client.csrf());
             }
         }
+        headers.forEach(builder::header);
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** The WebSocket URI of the live-update channel. */
+    URI liveUpdates() {
+        return URI.create(base.replace("http://", "ws://") + "/api/v2/ws");
     }
 
     /** Creates an account as the administrator and returns its ID. */

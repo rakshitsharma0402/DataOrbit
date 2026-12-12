@@ -19,6 +19,7 @@ import io.github.rakshitsharma0402.dataorbit.identity.api.AccountView;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.Account;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.CreateAccountRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 
 /** {@code /api/v2/accounts}: account management for platform administrators. */
@@ -35,6 +36,7 @@ public class AccountController {
     }
 
     /** All accounts. Platform administrators only. Errors: 400, 401, 403 FORBIDDEN. */
+    @ApiContract(permission = "platform.admin", errors = {"INVALID_REQUEST", "FORBIDDEN"})
     @GetMapping
     public PageBody<Account> list(@RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size, HttpServletRequest request) {
@@ -42,6 +44,7 @@ public class AccountController {
     }
 
     /** Creates an account. Platform administrators only. Errors: 400, 401, 403, 409 USERNAME_TAKEN. */
+    @ApiContract(permission = "platform.admin", success = 201, errors = {"INVALID_REQUEST", "FORBIDDEN", "USERNAME_TAKEN"})
     @PostMapping
     public ResponseEntity<Account> create(@RequestBody CreateAccountRequest create, HttpServletRequest request) {
         AccountView created = commands.create(CurrentSession.account(request),
@@ -52,6 +55,7 @@ public class AccountController {
     }
 
     /** Disables an account and ends its sessions. Errors: 401, 403, 404 ACCOUNT_NOT_FOUND. */
+    @ApiContract(permission = "platform.admin", errors = {"INVALID_REQUEST", "FORBIDDEN", "ACCOUNT_NOT_FOUND"})
     @PostMapping("/{accountId}/disable")
     public Account disable(@PathVariable String accountId, HttpServletRequest request) {
         return Account.of(commands.disable(CurrentSession.account(request), Ids.accountInPath(accountId),

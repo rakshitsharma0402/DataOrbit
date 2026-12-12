@@ -89,6 +89,7 @@ Error statuses keep V1's meanings (chapter 15) and add those that accounts and w
 ### 2.5 Idempotency and concurrency
 
 - `POST` requests that create something or start a job accept an **`Idempotency-Key`** header (a client-generated UUID). The server stores the key with the account, the request hash and the response for 24 hours (`platform_idempotency_keys`, owned by `kernel`). A repeat with the same key and body returns the stored response; the same key with a different body returns `409 IDEMPOTENCY_KEY_REUSED`. The web application sends a key on every such request, which turns "the response was lost" into a safe resend (book 8.7, V1 chapter 15 "What if Execute returns no response?").
+- The stored response is the status, the `Location` and `Content-Type` headers and the body text, so a replay is byte for byte the first response and carries `Idempotent-Replayed: true`. Server errors (`5xx`) are not stored, so a failed request can be retried with the same key. A key that is not a UUID gets `400 INVALID_REQUEST`. Keys are per account; sign-in (`POST /api/v2/session`) does not take part.
 - Duplicate work is also blocked by the domain itself (one active job per subject), so idempotency keys are a convenience, not the only defence.
 - `PATCH` requires `If-Match` with the resource's `ETag` (a hash of its row version); a stale value gets `409 STALE_RESOURCE`.
 
@@ -151,6 +152,7 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `LOGIN_RATE_LIMITED` | 429 | M1 |
 | `WORKSPACE_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `MEMBERSHIP_NOT_FOUND` | 404 | M1 |
 | `METHOD_NOT_ALLOWED` | 405 | M1 |
+| `RESOURCE_NOT_FOUND` | 404 | M1 (a path under `/api/v2` that no endpoint serves) |
 | `USERNAME_TAKEN`, `WORKSPACE_SLUG_TAKEN`, `MEMBERSHIP_EXISTS`, `LAST_ADMINISTRATOR` | 409 | M1 |
 | `IDEMPOTENCY_KEY_REUSED`, `STALE_RESOURCE` | 409 | M1 |
 | `PRECONDITION_REQUIRED` | 412 | M1 |
@@ -205,7 +207,9 @@ No external message broker in v2 (book 3.7). The relay runs in the application, 
 
 - **Endpoint:** `GET /api/v2/ws` upgraded to WebSocket, plain JSON text messages (no STOMP or other sub-protocol).
 - **Authentication:** the same session cookie as REST, plus the origin check, at the handshake. An unauthenticated handshake is refused with `401` before upgrade.
-- **Subscription:** the client sends `{"type": "subscribe", "workspaceId": "...", "topics": ["jobs", "ingestion", "assets", "pipelines"]}`. The server checks `workspace.read` (and the topic's read permission) and answers `{"type": "subscribed", ...}` or `{"type": "error", "code": "FORBIDDEN"}`. Membership changes and logout end affected subscriptions (close code `4403` or `4401`).
+- **Subscription:** the client sends `{"type": "subscribe", "workspaceId": "...", "topics": ["jobs", "ingestion", "assets", "pipelines", "members"]}`. The server checks `workspace.read` (and the topic's read permission) and answers `{"type": "subscribed", ...}` or `{"type": "error", "code": "FORBIDDEN"}`. Membership changes and logout end affected subscriptions (close code `4403` or `4401`).
+- **Topics** carry the events of one domain each: `jobs` (`execution.*`), `ingestion` (`ingestion.*`), `assets` (`catalog.*`), `pipelines` (`pipelines.*`) and `members` (`identity.*` events of the workspace, such as `identity.membership.added`). A repeated `subscribe` for a workspace replaces its topics; `{"type": "unsubscribe", "workspaceId": "..."}` ends it. Unknown topics or malformed messages get `{"type": "error", "code": "INVALID_REQUEST"}` without closing the connection. Client messages are at most 8 KiB, and one connection holds at most 20 workspace subscriptions.
+- **Access at send time.** `workspace.read` is checked again before each event is sent, so an event of a workspace the account can no longer read never reaches it (the connection closes with `4403`). Session checks on a connection (each ping, and on `identity.session.ended`) do not count as activity, so an open tab does not keep an idle session alive.
 - **Server messages:** `{"type": "event", "event": <envelope>}` for durable events of subscribed topics, and `{"type": "progress", "jobId": "...", "step": "STORING", "percent": 42}` for progress. The server sends a `ping` every 25 seconds; the client answers `pong`.
 - **Notifications only.** REST is the source of truth (book 3.12). A message may be missed; after any reconnect the client re-fetches the state it shows through REST, then applies newer events by `sequence`, ignoring any event whose `sequence` is not newer than what it already has. There is no server-side replay.
 - **Percentages are real.** `percent` is sent only when the handler can measure it (bytes processed of a known size); otherwise only `step` is sent. The UI never invents a percentage (V1 rule).
@@ -215,7 +219,8 @@ No external message broker in v2 (book 3.7). The relay runs in the application, 
 
 - The OpenAPI 3.1 document is **generated from the code** (controller annotations and DTO records) and served at `/api/v2/openapi.json`. The generator library is proposed and agreed in M1 before it is added, as the working agreement requires for any new dependency.
 - The generated document is committed at `docs/api/openapi-v2.json`. A backend test generates the document and compares it with the committed file; any difference fails `mvn verify`, and so CI. An API change is therefore always visible in the pull request that makes it.
-- Every endpoint documents its success and error responses with their `code` values, its permission, and its paging and filter parameters.
+- Every endpoint documents its success and error responses with their `code` values, its permission, and its paging and filter parameters. In the code, each endpoint carries `@ApiContract` (permission, success status, its own error codes); the generator adds the codes every endpoint of its kind can answer (no session, origin, CSRF, idempotency). In the document, the permission is `x-permission` (`platform.admin` for platform administrator endpoints), each error status lists its codes in `x-error-codes`, and errors share the `Problem` schema. Operation IDs are `<resource><Method>`, for example `workspaceAddMember`.
+- Regenerate the committed file after an intended change with `mvn -f backend/pom.xml -pl dataorbit-app -am verify -Dtest=OpenApiDocumentTest -Dsurefire.failIfNoSpecifiedTests=false -Dopenapi.write=true`.
 - The frontend's API types are generated from the committed document, so the frontend cannot drift from the backend unnoticed.
 
 ## 8. Verification
