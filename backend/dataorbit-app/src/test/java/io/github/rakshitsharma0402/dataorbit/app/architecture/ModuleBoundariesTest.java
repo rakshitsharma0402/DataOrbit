@@ -80,6 +80,12 @@ class ModuleBoundariesTest {
     }
 
     @Test
+    void aTableFunctionCallIsNotATable() {
+        assertThat(ModuleBoundaries.tablesIn("SELECT count(*) FROM read_parquet ('x') AS t JOIN catalog_assets a ON true"))
+                .containsExactly("catalog_assets");
+    }
+
+    @Test
     void theWebModuleMayNotHoldSql() {
         ModuleBoundaries.CompiledClass offending = classCalling(
                 PKG + "web.application.Shortcut", null, "SELECT * FROM identity_accounts");

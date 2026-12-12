@@ -74,6 +74,14 @@ class CatalogApiTest {
     }
 
     @Test
+    void theFourFormatProvidersAreRegistered() {
+        io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats formats =
+                api.app.getBean(io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats.class);
+        assertThat(formats.all()).extracting(p -> p.formatId()).containsExactly("csv", "json", "jsonl", "parquet");
+        assertThat(formats.forFileName("export.NDJSON")).map(p -> p.formatId()).contains("jsonl");
+    }
+
+    @Test
     void registersFindsAndUpdatesAnAssetWithItsTags() throws Exception {
         HttpResponse<String> created = createAsset("Orders 2026", "Daily orders", List.of("sales", "daily"));
         assertThat(created.statusCode()).isEqualTo(201);

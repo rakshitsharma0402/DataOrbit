@@ -14,7 +14,7 @@ This document turns the domain design of the v2 engineering book into the physic
 3. **Dependency inversion instead of back-references.** When a lower module needs something from a higher one (execution running an ingestion step, the catalog asking whether a version is still in use), the lower module defines a small interface and the higher module implements it. The application assembly wires the implementations together. This keeps the graph acyclic without shared tables or events where a direct answer is needed.
 4. **Only `api` packages cross module boundaries.** Each domain module has the package layout of book section 3.4: `api` (contracts and service interfaces, the only package other modules may import), `application`, `domain` and `infrastructure`. A build-time architecture test (section 6) fails if another module imports anything outside `api`.
 5. **The assembly holds no business logic.** `dataorbit-app` contains the Spring Boot entry point, configuration of beans, and nothing that decides anything about data, jobs or access.
-6. **Infrastructure stays at the edge.** Filesystem access lives only in `storage-local`; DuckDB only in `processing`; HTTP and WebSocket only in `web`. Each domain module holds its own JDBC persistence adapter in its `infrastructure` package (V1 kept all JDBC adapters in `dataorbit-app`; v2 moves them to their owners, see document 02).
+6. **Infrastructure stays at the edge.** Filesystem access lives only in `storage-local`, except for DuckDB's scratch files, which `processing` keeps in its own work directory (spooled inputs and spill files, deleted after each use, never object keys); DuckDB only in `processing`; HTTP and WebSocket only in `web`. Each domain module holds its own JDBC persistence adapter in its `infrastructure` package (V1 kept all JDBC adapters in `dataorbit-app`; v2 moves them to their owners, see document 02).
 
 ## 2. The v2 modules
 
@@ -133,7 +133,7 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 | `classification` | `storage-api` | none |
 | `identity` | `kernel`, `configuration` | none |
 | `catalog` | `kernel`, `storage-api`, `execution` | none |
-| `formats` | `kernel`, `storage-api` | none |
+| `formats` | `kernel`, `storage-api`, `validation` (V1, until M6; see section 5) | none |
 | `quality` | `kernel`, `formats` | `storage-api` |
 | `execution` | `kernel` | none |
 | `extensions` | `kernel`, `storage-api` | none |
@@ -174,7 +174,7 @@ Domain modules that need settings define their own settings record (for example 
 | `storage-api` | `storage-api` (kept, extended) | `StorageReference` and `StorageTier` are unchanged. The operation set grows for asset versions, artifacts and verified deletion; this revises the V1 "seven approved operations" boundary and is recorded by [ADR-0018](../../adr/0018-storage-contract-v2.md) (ten operations). |
 | `storage-local` | `storage-local` (kept) | Same safe-path, no-traversal, no-symlink-escape and checksum-verified copy rules. New object keys gain a workspace prefix; V1 objects keep their keys (document 07). |
 | `classification` | `classification` (kept) | Unchanged pure tier policy. Now used by `ingestion` (V1: `workflow`). |
-| `validation` | `formats` (merged) | The strict streaming CSV validator becomes the core of the CSV format provider; the conformance fixtures and the bounded-memory test move with it unchanged. Dialects are added in M2. |
+| `validation` | `formats` (merged) | The strict streaming CSV validator becomes the core of the CSV format provider; the conformance fixtures and the bounded-memory test move with it unchanged. Dialects are added in M2. Until the V1 `workflow` that also uses it is retired in M6, the validator stays in `validation`, which `formats` depends on: the CSV provider calls its stream entry point with the declared dialect, and V1 keeps the strict comma dialect. In M6 the code, fixtures and tests move into `formats` and `validation` is removed. |
 | `status` | split: `kernel`, `catalog`, `ingestion`, `execution` | `Page`, `PageRequest`, `ApplicationRunId` go to `kernel`. Dataset records and dispositions go to `catalog` (asset versions) and `ingestion` (upload state). Jobs, job events and maintenance tasks go to `execution`. |
 | `ingestion` | `ingestion` (kept, rewritten) | Three-phase upload and attempt-attributed staging stay; the upload becomes the built-in file connector of the connector contract and ends by registering an asset version. |
 | `workflow` | `execution` and `ingestion` (replaced) | Job claiming, state transitions, retry, startup reconciliation and the maintenance service go to `execution`. The validate, classify and store steps become the ingestion job handler in `ingestion`. |
