@@ -43,6 +43,13 @@ class RuntimeOwnershipConfiguration {
         return ownership.runId();
     }
 
+    /** The same run ID in the kernel's type, for the v2 modules, which do not depend on {@code status}. */
+    @Bean
+    io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId kernelApplicationRunId(
+            ApplicationRunId applicationRunId) {
+        return new io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId(applicationRunId.value());
+    }
+
     @Bean(destroyMethod = "close")
     OwnershipWatch ownershipWatch(RuntimeOwnership ownership, ConfigurableApplicationContext context) {
         // Closed from a separate thread: closing destroys this watch, whose scheduler runs the check.
