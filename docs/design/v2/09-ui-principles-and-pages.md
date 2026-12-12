@@ -45,4 +45,6 @@ M0 has no screens. It drafts the principles of the v2 design system and the inve
 
 ## 3. What M1 builds first
 
+Built in #99 (`frontend/src/v2/`). Two items moved: the account search behind "Add member" (M1 adds members by account ID, which platform administrators see in Administration) and sorting on server-paged tables wait for the list endpoints of later milestones.
+
 The tokens and themes; the components every later page needs (button, link, text and select inputs, checkbox, radio, table with paging and sorting, tabs, dialog and confirmation, toast, status badge, empty and error states, skeleton loading); the login page; the application frame; workspace settings. Each component has unit tests that include keyboard and accessibility checks.
