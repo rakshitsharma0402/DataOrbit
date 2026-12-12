@@ -1,6 +1,6 @@
 # ADR-0005: Versioning and release mapping
 
-- Status: Accepted; amended 2026-12-05 (see Amendment: only `v1.0.0` is tagged)
+- Status: Accepted; amended 2026-12-05 (see Amendment: only `v1.0.0` is tagged); extended for v2 by [ADR-0010](0010-release-tags-for-v2.md)
 - Date: 2026-11-23
 - Handbook references: "Seven milestones to a working system"; GitHub Engineering Standard sections 8 and 10.
 

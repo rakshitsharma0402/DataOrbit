@@ -3,7 +3,7 @@
 - Status: Accepted for implementation (V2 M0)
 - Issue: #84
 - Book references: sections 3.1 to 3.5, 4.1 to 4.14, 9.3
-- Related: [02 Domain contracts and database ownership](02-contracts-and-ownership.md)
+- Related: [02 Domain contracts and database ownership](02-contracts-and-ownership.md), [ADR-0017](../../adr/0017-v2-module-layout-and-table-ownership.md)
 
 This document turns the domain design of the v2 engineering book into the physical Maven modules of the v2 backend. It fixes which module owns each domain, what each module exposes, and which other DataOrbit modules it may depend on. M1 creates the modules and the build enforces the dependency rules from the first commit, as V1 did for its nine modules.
 
