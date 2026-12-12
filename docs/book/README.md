@@ -3,7 +3,7 @@
 The handbook is the approved design baseline for DataOrbit V1. The DataOrbit v2 planning baseline is in [`v2/`](v2/). It comes in two forms:
 
 - **[`DataOrbit-V1-Handbook.pdf`](DataOrbit-V1-Handbook.pdf)** is the authoritative, human-readable edition. It contains every diagram and the concept artwork.
-- **[`chapters/`](chapters/)** has the same text converted to Markdown, one file per chapter. These files are for searching, linking from issues and PRs, reviewing in diffs, and for Claude Code to read just the chapter it needs.
+- **[`chapters/`](chapters/)** has the same text converted to Markdown, one file per chapter. These files are for searching, linking from issues and PRs, reviewing in diffs, and reading just the chapter a task needs.
 
 | | |
 |---|---|
