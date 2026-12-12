@@ -47,6 +47,63 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>workflow</artifactId>
         </dependency>
+        <!-- V2 modules (docs/design/v2/01-module-map.md): the assembly depends on all of them. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>kernel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>identity</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>execution</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>catalog</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>formats</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>quality</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>extensions</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lineage</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>governance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>observability</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>processing</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>pipelines</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>delivery</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>web</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -99,7 +156,7 @@
             </plugin>
             <!--
               Dependency direction (handbook chapter 05).
-              Allowed DataOrbit modules: storage-api, status, configuration, classification, validation, storage-local, ingestion, workflow.
+              Allowed DataOrbit modules: all (it is the assembly): the nine V1 modules and the V2 modules of docs/design/v2/01-module-map.md.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
             -->
             <plugin>
@@ -114,7 +171,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>dataorbit-app may depend only on these DataOrbit modules: storage-api, status, configuration, classification, validation, storage-local, ingestion, workflow. See docs/book/chapters/05-the-modular-monolith-and-its-boundaries.md.</message>
+                                    <message>dataorbit-app may depend only on the declared DataOrbit modules. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -127,6 +184,20 @@
                                         <include>${project.groupId}:storage-local</include>
                                         <include>${project.groupId}:ingestion</include>
                                         <include>${project.groupId}:workflow</include>
+                                        <include>${project.groupId}:kernel</include>
+                                        <include>${project.groupId}:identity</include>
+                                        <include>${project.groupId}:execution</include>
+                                        <include>${project.groupId}:catalog</include>
+                                        <include>${project.groupId}:formats</include>
+                                        <include>${project.groupId}:quality</include>
+                                        <include>${project.groupId}:extensions</include>
+                                        <include>${project.groupId}:lineage</include>
+                                        <include>${project.groupId}:governance</include>
+                                        <include>${project.groupId}:observability</include>
+                                        <include>${project.groupId}:processing</include>
+                                        <include>${project.groupId}:pipelines</include>
+                                        <include>${project.groupId}:delivery</include>
+                                        <include>${project.groupId}:web</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

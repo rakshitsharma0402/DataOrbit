@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.rakshitsharma0402</groupId>
+        <artifactId>dataorbit-parent</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>quality</artifactId>
+    <name>DataOrbit Quality</name>
+    <description>Data quality: rule definitions and evaluation, quality reports and basic profiling.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>kernel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>formats</artifactId>
+        </dependency>
+
+        <!-- Test libraries, versioned by the Spring Boot BOM. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+              Dependency direction (docs/design/v2/01-module-map.md, section 4).
+              Allowed DataOrbit modules: kernel, storage-api, formats.
+              Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
+              includes the modules that the allowed ones depend on.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce-module-direction</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <message>quality may depend only on these DataOrbit modules: kernel, storage-api, formats. See docs/design/v2/01-module-map.md.</message>
+                                    <excludes>
+                                        <exclude>${project.groupId}:*</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>${project.groupId}:kernel</include>
+                                        <include>${project.groupId}:storage-api</include>
+                                        <include>${project.groupId}:formats</include>
+                                    </includes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -122,30 +122,32 @@ Build order (each module only depends on modules above it): `kernel`, `configura
 
 ## 4. Allow-lists for the Maven Enforcer rule
 
-Each block is the `<includes>` list of the module's `enforce-module-direction` rule, ready to copy. Every module also excludes `${project.groupId}:*` first, as in V1. External libraries are not part of this rule; they follow the dependency rules of the book and the ADRs.
+Each row gives the `<includes>` list of the module's `enforce-module-direction` rule. Every module also excludes `${project.groupId}:*` first, as in V1. The rule checks transitive dependencies too, so the `<includes>` list holds both columns: the modules a module may use directly, and the modules those depend on (the third column). A module should still only import, through their `api` packages, the modules of the second column. External libraries are not part of this rule; they follow the dependency rules of the book and the ADRs.
 
-| Module | Allowed DataOrbit dependencies |
-|---|---|
-| `kernel` | none |
-| `configuration` | none |
-| `storage-api` | none |
-| `storage-local` | `storage-api` |
-| `classification` | `storage-api` |
-| `identity` | `kernel`, `configuration` |
-| `catalog` | `kernel`, `storage-api`, `execution` |
-| `formats` | `kernel`, `storage-api` |
-| `quality` | `kernel`, `formats` |
-| `execution` | `kernel` |
-| `extensions` | `kernel`, `storage-api` |
-| `lineage` | `kernel` |
-| `governance` | `kernel` |
-| `observability` | `kernel` |
-| `processing` | `kernel`, `formats`, `storage-api` |
-| `ingestion` | `kernel`, `storage-api`, `classification`, `catalog`, `formats`, `quality`, `execution`, `extensions`, `lineage` |
-| `pipelines` | `kernel`, `storage-api`, `catalog`, `quality`, `execution`, `lineage`, `processing` |
-| `delivery` | `kernel`, `storage-api`, `catalog`, `execution` |
-| `web` | `kernel`, `identity`, `catalog`, `formats`, `quality`, `ingestion`, `extensions`, `pipelines`, `execution`, `lineage`, `governance`, `delivery`, `observability` |
-| `dataorbit-app` | all modules |
+| Module | Allowed DataOrbit dependencies | Also included (dependencies of allowed modules) |
+|---|---|---|
+| `kernel` | none | none |
+| `configuration` | none | none |
+| `storage-api` | none | none |
+| `storage-local` | `storage-api` | none |
+| `classification` | `storage-api` | none |
+| `identity` | `kernel`, `configuration` | none |
+| `catalog` | `kernel`, `storage-api`, `execution` | none |
+| `formats` | `kernel`, `storage-api` | none |
+| `quality` | `kernel`, `formats` | `storage-api` |
+| `execution` | `kernel` | none |
+| `extensions` | `kernel`, `storage-api` | none |
+| `lineage` | `kernel` | none |
+| `governance` | `kernel` | none |
+| `observability` | `kernel` | none |
+| `processing` | `kernel`, `formats`, `storage-api` | none |
+| `ingestion` | `kernel`, `storage-api`, `classification`, `catalog`, `formats`, `quality`, `execution`, `extensions`, `lineage` | none |
+| `pipelines` | `kernel`, `storage-api`, `catalog`, `quality`, `execution`, `lineage`, `processing` | `formats` |
+| `delivery` | `kernel`, `storage-api`, `catalog`, `execution` | none |
+| `web` | `kernel`, `identity`, `catalog`, `formats`, `quality`, `ingestion`, `extensions`, `pipelines`, `execution`, `lineage`, `governance`, `delivery`, `observability` | `configuration`, `storage-api`, `classification`, `processing` |
+| `dataorbit-app` | all modules | n/a |
+
+Until M3 replaces the V1 `ingestion` module, `web` has `ingestion` on its allow-list but does not depend on it: the V1 module would bring the V1 `status` module with it.
 
 Example for `quality`:
 
@@ -156,6 +158,7 @@ Example for `quality`:
     </excludes>
     <includes>
         <include>${project.groupId}:kernel</include>
+        <include>${project.groupId}:storage-api</include>
         <include>${project.groupId}:formats</include>
     </includes>
 </bannedDependencies>

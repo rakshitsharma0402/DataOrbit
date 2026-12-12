@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  DataOrbit backend: Maven parent (aggregator) for the nine approved modules.
-  Module responsibilities and dependency direction: docs/book/chapters/05-the-modular-monolith-and-its-boundaries.md
+  DataOrbit backend: Maven parent (aggregator) for the nine V1 modules and the V2 modules built beside them.
+  Module responsibilities and dependency direction: docs/book/chapters/05-the-modular-monolith-and-its-boundaries.md (V1)
+  and docs/design/v2/01-module-map.md (V2).
   Each module's pom.xml declares an allow-list of the DataOrbit modules it may depend on, enforced at build time.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -15,7 +16,7 @@
     <packaging>pom</packaging>
 
     <name>DataOrbit</name>
-    <description>Local CSV ingestion, validation and tiered-storage system (V1).</description>
+    <description>Data platform: ingestion, catalog, quality, pipelines and delivery in workspaces (V2, in development).</description>
     <url>https://github.com/rakshitsharma0402/DataOrbit</url>
 
     <licenses>
@@ -34,12 +35,28 @@
         <module>storage-local</module>
         <module>ingestion</module>
         <module>workflow</module>
+        <!-- V2 modules (docs/design/v2/01-module-map.md). They are built beside the V1 modules until each
+             V1 module is replaced in the milestone that specification 01, section 5 names. -->
+        <module>kernel</module>
+        <module>identity</module>
+        <module>execution</module>
+        <module>catalog</module>
+        <module>formats</module>
+        <module>quality</module>
+        <module>extensions</module>
+        <module>lineage</module>
+        <module>governance</module>
+        <module>observability</module>
+        <module>processing</module>
+        <module>pipelines</module>
+        <module>delivery</module>
+        <module>web</module>
         <module>dataorbit-app</module>
     </modules>
 
     <properties>
         <!-- Single project version, shared by every module (ADR-0005). -->
-        <revision>1.0.0</revision>
+        <revision>2.0.0-SNAPSHOT</revision>
 
         <!-- Java 25 baseline (ADR-0006). -->
         <java.version>25</java.version>
@@ -136,6 +153,76 @@
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>workflow</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>kernel</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>identity</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>execution</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>catalog</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>formats</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>quality</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>extensions</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>lineage</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>governance</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>observability</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>processing</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>pipelines</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>delivery</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>web</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>
