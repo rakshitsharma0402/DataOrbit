@@ -8,3 +8,4 @@ The book stays the approved planning baseline. Where a specification here makes 
 |---|---|---|
 | 01 | [Module map and domain boundaries](01-module-map.md) | #84 |
 | 02 | [Domain contracts and database ownership](02-contracts-and-ownership.md) | #85 |
+| 03 | [Data model](03-data-model.md) | #86 |
