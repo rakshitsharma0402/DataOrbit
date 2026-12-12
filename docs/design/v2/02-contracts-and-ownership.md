@@ -170,7 +170,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 | `ClassificationPolicyRevisions.current / find(revision)` | Query | Read-only; revisions are immutable rows |
 
 - **Events:** none; storage outcomes are reported by the domain that called storage.
-- **Tables:** `storage_classification_policies` (the V1 `classification_policies` table, renamed by migration in M2; rows unchanged and still immutable).
+- **Tables:** `storage_classification_policies`: the V1 `classification_policies` table, read under its V1 name from M2 and renamed by the M6 migration (document 07); rows unchanged and still immutable.
 
 ### 2.10 Lineage (`lineage`)
 
