@@ -23,6 +23,25 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>storage-api</artifactId>
         </dependency>
+        <!--
+          The strict V1 CSV validator, the core of the CSV provider. Its code moves into this module
+          when the V1 workflow that also uses it is retired (M6); until then formats uses it through
+          StrictCsvFileValidator.validateStream with a declared dialect.
+        -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>validation</artifactId>
+        </dependency>
+        <!-- The CSV parser of the record reader (ADR-0004), the same as the validator's. -->
+        <dependency>
+            <groupId>de.siegmar</groupId>
+            <artifactId>fastcsv</artifactId>
+        </dependency>
+        <!-- Streaming JSON and JSON Lines parsing; versioned by the Spring Boot BOM. -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
@@ -40,8 +59,35 @@
     <build>
         <plugins>
             <!--
+              Two test runs, as in validation: default-test without the bounded-memory tests, and
+              bounded-memory with only those, in a JVM capped at 64 MiB of heap, so a 250 MB input that
+              completes or stops correctly cannot have been held in memory.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>bounded-memory</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bounded-memory</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>bounded-memory</groups>
+                            <argLine>-Xmx64m</argLine>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
-              Allowed DataOrbit modules: kernel, storage-api.
+              Allowed DataOrbit modules: kernel, storage-api, validation (V1, until M6).
               Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
               includes the modules that the allowed ones depend on.
             -->
@@ -57,13 +103,14 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>formats may depend only on these DataOrbit modules: kernel, storage-api. See docs/design/v2/01-module-map.md.</message>
+                                    <message>formats may depend only on these DataOrbit modules: kernel, storage-api, validation. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
                                     <includes>
                                         <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:storage-api</include>
+                                        <include>${project.groupId}:validation</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>
