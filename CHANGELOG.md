@@ -4,6 +4,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+
+- DataOrbit v2 Engineering Book (revision 2) in `docs/book/v2/`: v2 core-platform scope, architecture, milestones M0 to M6 and the planned v3 roadmap.
+
 ## [1.0.0] - 2026-12-05
 
 Stable DataOrbit V1 and the first published release (ADR-0005, amended): versions 0.1.0 and 0.9.0 were built but never tagged. No code changes since 0.9.0.
