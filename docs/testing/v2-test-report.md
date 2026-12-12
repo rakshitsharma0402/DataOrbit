@@ -24,7 +24,7 @@ Both run in CI (`backend` and `frontend` jobs) on every pull request.
 
 | Suite | Tests | Result |
 |---|---|---|
-| Backend, all modules (`mvn verify`, `validation` counted with its bounded-memory run) | 837 (V1: 761) | Pass, 2 skipped as in V1 |
+| Backend, all modules (`mvn verify`, `validation` counted with its bounded-memory run) | 837 (V1: 761) | Pass; 2 skipped because this run was as `root` (the two unreadable-file tests of V1, which run in CI) |
 | Frontend (`vitest`) | 142 (V1: 53) | Pass |
 
 ### Acceptance items
