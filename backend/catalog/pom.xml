@@ -28,6 +28,21 @@
             <artifactId>execution</artifactId>
         </dependency>
 
+        <!-- Plain SQL with JdbcClient (ADR-0001) and short transactions. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <!-- Format options are stored as JSON. -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

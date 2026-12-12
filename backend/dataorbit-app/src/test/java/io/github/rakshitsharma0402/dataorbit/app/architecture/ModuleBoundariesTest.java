@@ -94,6 +94,8 @@ class ModuleBoundariesTest {
                         CREATE TABLE identity_accounts (account_id UUID PRIMARY KEY);
                         -- CREATE TABLE catalog_assets is only a comment
                         CREATE INDEX identity_accounts_x ON identity_accounts (account_id);
+                        CREATE TRIGGER identity_accounts_guard BEFORE UPDATE OR DELETE ON identity_accounts
+                            FOR EACH ROW EXECUTE FUNCTION reject_history_change();
                         """),
                 new ModuleBoundaries.Migration("db/migration/catalog/V9__bad.sql", """
                         CREATE TABLE catalog_assets (workspace_id UUID REFERENCES identity_workspaces);

@@ -72,6 +72,7 @@ final class ModuleBoundaries {
             "(?<![:\\w])(?:FROM|JOIN|INTO|(?<!DO\\s)UPDATE|TABLE|TRUNCATE)\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+|ONLY\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
             Pattern.CASE_INSENSITIVE);
     private static final Set<String> NOT_TABLES = Set.of("if", "only", "select", "lateral", "unnest");
+    private static final Set<String> TRIGGER_EVENT_WORDS = Set.of("on", "or", "of");
 
     private ModuleBoundaries() {
     }
@@ -192,6 +193,10 @@ final class ModuleBoundaries {
             Matcher matcher = definition.matcher(withoutComments(migration.sql()));
             while (matcher.find()) {
                 String table = matcher.group(1).toLowerCase(Locale.ROOT);
+                // "BEFORE UPDATE ON t" and "UPDATE OR DELETE ON t" in a trigger definition name no table here.
+                if (TRIGGER_EVENT_WORDS.contains(table)) {
+                    continue;
+                }
                 if (!ownedBy(module, table)) {
                     violations.add(migration.resource() + " (" + module + ") changes table " + table);
                 }
