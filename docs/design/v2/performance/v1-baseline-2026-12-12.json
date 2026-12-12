@@ -1,0 +1,214 @@
+{
+ "recorded": "2026-12-12",
+ "application": "DataOrbit 1.0.0 (main a37d165), java -Xmx128m -jar dataorbit-app-1.0.0.jar",
+ "machine": {
+  "kind": "cloud Linux container",
+  "cpu": "4 vCPU, Intel Xeon @ 2.30GHz",
+  "memory": "15 GiB",
+  "disk": "virtio block device, ext4",
+  "os": "Ubuntu 24.04, Linux 6.18",
+  "java": "OpenJDK 25.0.5",
+  "postgresql": "16.15 on the same host",
+  "client": "Python 3 http.client on the same host, loopback"
+ },
+ "startup_s": 3.438,
+ "sizes": {
+  "valid-1000000.csv": [
+   {
+    "upload_s": 0.035,
+    "execute_s": 0.092,
+    "download_s": 0.013,
+    "disposition": "STORED",
+    "tier": "HOT"
+   },
+   {
+    "upload_s": 0.014,
+    "execute_s": 0.041,
+    "download_s": 0.007,
+    "disposition": "STORED",
+    "tier": "HOT"
+   },
+   {
+    "upload_s": 0.016,
+    "execute_s": 0.034,
+    "download_s": 0.008,
+    "disposition": "STORED",
+    "tier": "HOT"
+   }
+  ],
+  "valid-10000000.csv": [
+   {
+    "upload_s": 0.043,
+    "execute_s": 0.136,
+    "download_s": 0.016,
+    "disposition": "STORED",
+    "tier": "HOT"
+   },
+   {
+    "upload_s": 0.04,
+    "execute_s": 0.146,
+    "download_s": 0.014,
+    "disposition": "STORED",
+    "tier": "HOT"
+   },
+   {
+    "upload_s": 0.041,
+    "execute_s": 0.094,
+    "download_s": 0.016,
+    "disposition": "STORED",
+    "tier": "HOT"
+   }
+  ],
+  "valid-100000000.csv": [
+   {
+    "upload_s": 0.296,
+    "execute_s": 0.884,
+    "download_s": 0.084,
+    "disposition": "STORED",
+    "tier": "WARM"
+   },
+   {
+    "upload_s": 0.208,
+    "execute_s": 0.854,
+    "download_s": 0.087,
+    "disposition": "STORED",
+    "tier": "WARM"
+   },
+   {
+    "upload_s": 0.213,
+    "execute_s": 0.817,
+    "download_s": 0.099,
+    "disposition": "STORED",
+    "tier": "WARM"
+   }
+  ],
+  "valid-250000000.csv": [
+   {
+    "upload_s": 0.486,
+    "execute_s": 2.054,
+    "download_s": 0.21,
+    "disposition": "STORED",
+    "tier": "COLD"
+   },
+   {
+    "upload_s": 0.465,
+    "execute_s": 2.19,
+    "download_s": 0.224,
+    "disposition": "STORED",
+    "tier": "COLD"
+   },
+   {
+    "upload_s": 0.551,
+    "execute_s": 2.141,
+    "download_s": 0.2,
+    "disposition": "STORED",
+    "tier": "COLD"
+   }
+  ],
+  "invalid-10000000.csv": [
+   {
+    "upload_s": 0.028,
+    "execute_s": 0.086,
+    "download_s": null,
+    "disposition": "QUARANTINED",
+    "tier": null
+   },
+   {
+    "upload_s": 0.033,
+    "execute_s": 0.043,
+    "download_s": null,
+    "disposition": "QUARANTINED",
+    "tier": null
+   },
+   {
+    "upload_s": 0.031,
+    "execute_s": 0.057,
+    "download_s": null,
+    "disposition": "QUARANTINED",
+    "tier": null
+   }
+  ]
+ },
+ "small": {
+  "count": 500,
+  "total_s": 10.09,
+  "per_ingest_ms_p50": 16.37,
+  "p95": 24.78,
+  "ingests_per_s": 49.5,
+  "last": "9be4873e-6ec0-4735-9fdc-f66df369c7b0"
+ },
+ "latency": {
+  "version": {
+   "n": 500,
+   "p50_ms": 0.69,
+   "p95_ms": 0.95,
+   "p99_ms": 1.02,
+   "max_ms": 5.16
+  },
+  "list_page_50": {
+   "n": 500,
+   "p50_ms": 1.93,
+   "p95_ms": 2.42,
+   "p99_ms": 4.32,
+   "max_ms": 12.79
+  },
+  "dataset": {
+   "n": 500,
+   "p50_ms": 1.02,
+   "p95_ms": 1.37,
+   "p99_ms": 3.61,
+   "max_ms": 4.72
+  },
+  "status": {
+   "n": 500,
+   "p50_ms": 1.1,
+   "p95_ms": 1.44,
+   "p99_ms": 1.53,
+   "max_ms": 4.4
+  },
+  "jobs": {
+   "n": 500,
+   "p50_ms": 1.35,
+   "p95_ms": 2.13,
+   "p99_ms": 2.96,
+   "max_ms": 10.22
+  },
+  "events": {
+   "n": 500,
+   "p50_ms": 1.42,
+   "p95_ms": 1.84,
+   "p99_ms": 2.13,
+   "max_ms": 3.54
+  },
+  "page_meta": {
+   "page": 0,
+   "size": 50,
+   "totalItems": 519,
+   "totalPages": 11
+  }
+ },
+ "concurrent": {
+  "parallel": 4,
+  "wall_s": 0.27,
+  "max_upload_s": 0.06,
+  "max_execute_s": 0.2,
+  "aggregate_MBps": 147.1,
+  "status_16_clients": {
+   "p50_ms_median": 11.84,
+   "p95_ms_max": 26.63
+  }
+ },
+ "rss_peak_kib": 264928,
+ "large_file_test": [
+  "DataOrbit large-file run (LargeFileEndToEndTest)",
+  "file: 250,000,000 bytes, generated valid CSV, SHA-256 505298291842ba9b130d891e602ae345911df05e36cf73a21d500b10f0215c8b",
+  "heap cap (-Xmx): 128.0 MiB, shared by the application and the test client",
+  "peak heap used (sum of heap pool peaks, an upper bound): 74.9 MiB",
+  "GC since JVM start: 87 collections, 244 ms",
+  "upload (PUT, stream and stage): 1.3 s",
+  "Execute (validate, classify COLD, verified copy): 2.0 s",
+  "download (stream and hash): 0.7 s",
+  "total: 4.1 s",
+  "java: 25.0.5.1+2-1-24.04.1-Ubuntu, Linux amd64"
+ ]
+}
