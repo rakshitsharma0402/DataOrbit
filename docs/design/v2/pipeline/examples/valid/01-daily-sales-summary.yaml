@@ -1,0 +1,49 @@
+# Daily revenue per region from the latest orders version, run every night.
+schemaVersion: 1
+name: daily-sales-summary
+description: Revenue and order count per region and day.
+parameters:
+  min_amount:
+    type: number
+    default: 0
+inputs:
+  orders:
+    asset: orders
+outputs:
+  sales_summary:
+    asset: sales-summary
+    format: parquet
+defaults:
+  retries:
+    maxAttempts: 2
+    backoff: PT1M
+  timeout: PT15M
+schedules:
+  - cron: "0 2 * * *"
+    timeZone: Europe/London
+nodes:
+  - id: summarize
+    type: sql
+    inputs: [orders]
+    query: |
+      SELECT region,
+             CAST(order_date AS DATE) AS day,
+             count(*) AS order_count,
+             sum(amount) AS revenue
+      FROM orders
+      WHERE amount >= $min_amount
+      GROUP BY region, day
+  - id: check_summary
+    type: quality
+    inputs: [summarize]
+    rules:
+      - rule: notNull
+        columns: [region, day]
+      - rule: range
+        column: revenue
+        min: 0
+  - id: save
+    type: write
+    inputs: [summarize]
+    dependsOn: [check_summary]
+    output: sales_summary

@@ -1,0 +1,143 @@
+# V2 pipeline definition schema for YAML and JSON
+
+- Status: Accepted for implementation (V2 M0)
+- Issue: #89
+- Book references: sections 3.6, 4.7, 5.7, 5.8, 5.11; Appendix A entries 68, 69 and 72
+- Schema: [`pipeline/pipeline-definition.schema.json`](pipeline/pipeline-definition.schema.json) (JSON Schema 2020-12)
+- Examples: [`pipeline/examples/`](pipeline/examples/)
+
+A pipeline in v2 is written as code: YAML by default, JSON accepted. Both forms are validated by **one JSON Schema**, so there is exactly one pipeline model, which the read-only graph view in v2 and the visual editor in v3 both use (book 3.6). M4 builds parsing, validation, planning and execution on this document.
+
+## 1. From text to a validated definition
+
+1. **Size limit.** A definition is at most 256 KiB of text and 200 nodes.
+2. **Parse.**
+   - JSON is parsed as RFC 8259 JSON. Duplicate keys are rejected.
+   - YAML is parsed with the **YAML 1.2 core schema** (so `yes`, `no`, `on` and `off` are strings, not booleans; YAML 1.1 parsers get this wrong). Duplicate keys, anchors and aliases, merge keys and custom tags are rejected: they are not needed to write a pipeline, and aliases are the usual way to make a small YAML file expand into a huge value.
+   - Both produce the same JSON value. YAML 1.2 is a superset of JSON, so a JSON definition is also valid YAML and gives the same value either way.
+3. **Schema validation** against `pipeline-definition.schema.json`. Unknown properties are errors everywhere (`additionalProperties: false`), so a typo never silently disables a setting.
+4. **Semantic validation** (section 4): the rules a JSON Schema cannot express.
+5. **Store.** The original text (for display, with its format) and a canonical JSON form (keys sorted, defaults applied) are stored in `pipelines_definition_versions` with the schema version and the SHA-256 of the canonical form. Execution always uses the canonical form, never re-parses the text.
+
+Errors from steps 2 to 4 are returned together as `422 PIPELINE_DEFINITION_INVALID`; each `fieldErrors` item carries the JSON Pointer of the problem (for example `/nodes/2/inputs`), a stable code and a message, so the editor can point at the line.
+
+## 2. Structure
+
+```yaml
+schemaVersion: 1              # required; v2 knows only 1
+name: daily-sales-summary     # required; lower-case, digits and hyphens
+description: ...
+parameters:                   # typed run parameters, bound as values (never pasted into SQL)
+  min_amount: { type: number, default: 0 }
+inputs:                       # required; catalog assets read, by alias
+  orders: { asset: orders, version: latest }   # or a pinned version number
+outputs:                      # required; catalog assets written, by alias
+  sales_summary: { asset: sales-summary, format: parquet, createIfMissing: true }
+defaults:                     # node retries and timeout unless a node sets its own
+  retries: { maxAttempts: 2, backoff: PT1M }
+  timeout: PT15M
+schedules:                    # optional; created for the active version
+  - cron: "0 2 * * *"
+    timeZone: Europe/London
+nodes:                        # required; 1 to 200 nodes
+  - id: summarize
+    type: sql
+    inputs: [orders]
+    query: SELECT region, sum(amount) AS revenue FROM orders WHERE amount >= $min_amount GROUP BY region
+  - id: save
+    type: write
+    inputs: [summarize]
+    output: sales_summary
+```
+
+### 2.1 Node types
+
+| Type | Purpose | Inputs | Specific fields |
+|---|---|---|---|
+| `sql` | One `SELECT` (or `WITH ... SELECT`) statement on embedded DuckDB | 1 or more; each is a table named by its alias or node ID | `query` |
+| `transform` | A native transformation | 1 (2 or more for `union`) | `operation`: one of `select`, `rename`, `filter`, `cast`, `deduplicate`, `sort`, `union` |
+| `quality` | Evaluate quality rules and record a quality report | exactly 1 | `rules` (`notNull`, `unique`, `range`, `pattern`, `allowedValues`, `rowCount`), `blocking` (default `true`) |
+| `write` | Write its input as a new version of a declared output asset | exactly 1 | `output` (an output alias) |
+
+Every node has an `id` (unique, usable as a table name), a `type`, optional `description`, `dependsOn` (ordering without data flow, for example "write only after the check passed"), `retries` and `timeout`.
+
+There is **no node type that runs user-written code** (Python, shell, Java, JavaScript, user-defined SQL functions): v2 does not run user code (book 2.7, Appendix A entry 72). In v3, user code runs only through the plugin framework, which will add node types through a new schema version.
+
+The book also lists ingestion, export and external-engine nodes (section 5.7). In v2, ingestion and export are their own operations with their own jobs (documents 02 and 04), not pipeline nodes, and external engines arrive in v3. Adding those node types later is an additive change under the compatibility rule of section 5.
+
+### 2.2 Parameters, retries, timeouts and schedules
+
+- **Parameters** have a type (`string`, `integer`, `number`, `boolean`, `date`, `timestamp`), an optional default and `required`. SQL refers to them as `$name` placeholders, which DuckDB binds as prepared-statement values; text substitution into SQL never happens. A run supplies values through the API or the schedule; missing required values fail the run request with `400`.
+- **Retries** (`maxAttempts` 1 to 5, `backoff` as an ISO-8601 duration) apply to one node inside a run's attempt. The job-level attempts of document 04 are separate: a `PIPELINE_RUN` job has `max_attempts = 1` by default, so failures are retried where they happen, at the node.
+- **Timeouts** are ISO-8601 durations (`PT30M`). A node that exceeds its timeout is stopped at its next safe point (document 04, section 6).
+- **Schedules** are either `cron` (five fields, evaluated in `timeZone`, default UTC) or a single `at` instant, each with optional parameter values. Publishing a new active version replaces the pipeline's schedules in `execution_schedules` in the same transaction.
+
+## 3. Examples
+
+All examples are in [`pipeline/examples/`](pipeline/examples/).
+
+| File | Form | Shows | Expected |
+|---|---|---|---|
+| `valid/01-daily-sales-summary.yaml` | YAML | SQL with a parameter, blocking quality check, nightly cron schedule, defaults | valid |
+| `valid/01-daily-sales-summary.json` | JSON | The same pipeline as JSON, to show one schema validates both forms | valid |
+| `valid/02-clean-customers.yaml` | YAML | Native transformations only (filter, rename, cast, deduplicate), pinned input version, node retries | valid |
+| `valid/03-merge-regional-orders.json` | JSON | Union of two inputs, sort, non-blocking quality checks, one-time schedule, JSON Lines output | valid |
+| `invalid/01-python-node.yaml` | YAML | A `python` node with code | schema error: unknown node type |
+| `invalid/02-missing-fields.json` | JSON | Missing `inputs` and `outputs`, bad name, write node without `output` | schema errors |
+| `invalid/03-unknown-schema-version.yaml` | YAML | `schemaVersion: 2` | schema error |
+| `invalid/04-cycle.yaml` | YAML | Two nodes that depend on each other | semantic error: cycle |
+| `invalid/05-unknown-reference-and-file-read.yaml` | YAML | Unknown node input, undeclared output, SQL reading a file | semantic errors |
+
+### 3.1 Verification run
+
+The examples were checked on 2026-12-12 with two independent JSON Schema 2020-12 implementations, Python `jsonschema` 4.26.0 and `ajv` 8 (Node.js), plus a prototype of the semantic rules in section 4. Both validators agreed on every file:
+
+```text
+VALID    valid/01-daily-sales-summary.json
+VALID    valid/01-daily-sales-summary.yaml
+VALID    valid/02-clean-customers.yaml
+VALID    valid/03-merge-regional-orders.json
+INVALID  invalid/01-python-node.yaml  (schema)
+         /nodes/0/type: 'python' is not one of ['sql', 'transform', 'quality', 'write']
+INVALID  invalid/02-missing-fields.json  (schema)
+         /: 'inputs' is a required property
+         /: 'outputs' is a required property
+         /name: 'Bad Name' does not match '^[a-z][a-z0-9-]{0,62}$'
+INVALID  invalid/03-unknown-schema-version.yaml  (schema)
+         /schemaVersion: 1 was expected
+INVALID  invalid/04-cycle.yaml  (semantic)
+         /nodes: the dependency graph has a cycle among a, b, save
+INVALID  invalid/05-unknown-reference-and-file-read.yaml  (semantic)
+         /nodes/0/inputs: 'customers' is neither an input nor a node
+         /nodes/0/query: 'read_csv' is not allowed (no file, network or catalog access)
+         /nodes/1/output: 'other' is not a declared output
+         /outputs/result: must be written by exactly one write node (found 0)
+```
+
+`invalid/04` and `invalid/05` pass the schema on purpose: they show the rules only semantic validation can catch. M4 turns these files into the fixtures of the pipeline validator's tests, so the examples and the implementation cannot drift apart.
+
+## 4. Semantic rules (not expressible in the schema)
+
+| Code | Rule |
+|---|---|
+| `DUPLICATE_NODE_ID` | Node IDs are unique, and no node ID equals an input alias. |
+| `UNKNOWN_REFERENCE` | Every entry of a node's `inputs` is an input alias or a node ID; every `dependsOn` entry is a node ID. |
+| `GRAPH_CYCLE` | The graph formed by `inputs` and `dependsOn` between nodes is acyclic. The plan is a topological order of it. |
+| `UNKNOWN_OUTPUT` | A `write` node's `output` is a declared output alias. |
+| `OUTPUT_NOT_WRITTEN_ONCE` | Every declared output is written by exactly one `write` node, so one run creates at most one version per output asset. |
+| `INPUT_COUNT` | `transform` takes exactly one input, except `union`, which takes two or more. |
+| `SQL_NOT_SINGLE_SELECT` | `query` is exactly one `SELECT` or `WITH ... SELECT` statement, checked by DuckDB's own parser (statement type), not by text matching. |
+| `SQL_EXTERNAL_ACCESS` | The statement reads only its input tables: no table functions that read files or URLs (`read_csv`, `read_parquet`, `read_json`, `glob`, ...), no `COPY`, `ATTACH`, `INSTALL`, `LOAD`, `PRAGMA`, `SET`, `CALL` or DDL/DML. Checked on the parsed statement; at run time DuckDB also runs with external access disabled and its configuration locked, so a statement that slipped past validation still cannot reach the filesystem or network. |
+| `UNDECLARED_PARAMETER` | Every `$name` in a query is a declared parameter. |
+| `UNKNOWN_ASSET` (at run time) | Input assets exist in the workspace and have the requested version; output assets exist or have `createIfMissing: true`. Checked when a run is planned, because assets can change after a definition is published. |
+| `COLUMN_UNKNOWN` (at plan time) | Columns named by native operations and quality rules exist in the input schema known from the catalog. Checked when a run is planned, with warnings at publish time where the schema is already known. |
+
+## 5. Versions and compatibility
+
+- **Pipeline versions.** Every publish creates a new immutable pipeline version (`version_number` 1, 2, 3, ...) with its text, canonical form and validation result. A pipeline has one active version; runs and schedules use the active version unless a run names another. Invalid versions can be stored as drafts but never run.
+- **Schema version.** `schemaVersion` names the version of *this schema*. v2 defines only `1`.
+- **Compatibility rule.**
+  - Within schema version 1, changes are **additive only**: new optional properties, new node types, new operations, new rule kinds. Every definition valid under an earlier revision of schema version 1 stays valid and means the same thing. (Because unknown properties are errors, an older DataOrbit rejects a definition that uses a newer addition; it never misreads it.)
+  - Removing or renaming a property, changing a default, or changing the meaning of an existing property requires **schema version 2**. The platform then keeps validating and running stored version-1 definitions unchanged, and converts a definition only when a user publishes a new pipeline version.
+  - Any change to this schema is made in the same pull request as the validator change and its fixtures, and is recorded in this document.
+- The v3 contract freeze (book 9.10) decides which schema version becomes permanent, and the visual editor of v3 writes the same definitions.
