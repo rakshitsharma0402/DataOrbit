@@ -34,6 +34,7 @@ Every v2 domain is reached through one REST API, and every change worth showing 
 - Examples: `/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}`, `/api/v2/workspaces/{workspaceId}/jobs/{jobId}/attempts`, `/api/v2/workspaces/{workspaceId}/pipelines/{pipelineId}/versions`.
 - Actions that are not plain CRUD are sub-resources with `POST`: `/jobs/{jobId}/cancel`, `/jobs/{jobId}/review`, `/pipelines/{pipelineId}/runs`, `/ingestion-requests/{requestId}/submit`.
 - Byte transfer keeps the V1 shapes: `PUT .../ingestion-requests/{requestId}/content` streams an upload body; `GET .../assets/{assetId}/versions/{n}/content` streams a download with a safe attachment filename.
+- Until M3 ingestion, a version can also be uploaded directly: `POST .../assets/{assetId}/versions?format=csv|json|jsonl|parquet` with an `application/octet-stream` body, optional CSV options `delimiter` (`,` `;` `|` `tab`) and `comments` (`none`, `hash`), and an optional `X-Content-SHA256`. It returns `201` with the version and a `Location`; its schema and the change from the previous version are at `GET .../versions/{n}/schema`. A byte upload is not idempotent by key: a repeated request creates another version, so a client checks the version list after a lost response.
 
 ### 2.2 Methods and status codes
 
@@ -160,6 +161,10 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `ASSET_NOT_FOUND`, `ASSET_VERSION_NOT_FOUND` | 404 | M2 |
 | `ASSET_NAME_TAKEN` | 409 | M2 |
 | `VERSION_IN_USE` | 409 | M2 (deletion refused by a `DeletionGuard`) |
+| `FORMAT_NOT_SUPPORTED` | 400 | M2 (a format other than `csv`, `json`, `jsonl`, `parquet`) |
+| `CONTENT_TOO_LARGE` | 413 | M2 |
+| `CONTENT_INVALID` | 422 | M2 (the body also lists bounded `issues` with code, severity, message and line, and `issuesTruncated`) |
+| `CONTENT_CHECKSUM_MISMATCH` | 422 | M2 (the stored bytes do not match `X-Content-SHA256`) |
 | `JOB_NOT_FOUND` | 404 | M3 |
 | `JOB_ALREADY_FINISHED`, `JOB_NOT_REVIEWABLE` | 409 | M3 |
 | `PIPELINE_NOT_FOUND` | 404 | M4 |

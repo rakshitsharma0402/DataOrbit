@@ -123,6 +123,18 @@ final class V2Api implements AutoCloseable {
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** Posts raw bytes as {@code application/octet-stream} with the client's CSRF token. */
+    HttpResponse<String> upload(Client client, String path, byte[] body, Map<String, String> headers)
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + path))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+                .header("Content-Type", "application/octet-stream")
+                .header("Cookie", "DATAORBIT_SESSION=" + client.token())
+                .header("X-CSRF-Token", client.csrf());
+        headers.forEach(builder::header);
+        return http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     /** The WebSocket URI of the live-update channel. */
     URI liveUpdates() {
         return URI.create(base.replace("http://", "ws://") + "/api/v2/ws");

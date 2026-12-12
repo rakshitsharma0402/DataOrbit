@@ -17,6 +17,15 @@ public final class CatalogErrors {
     public static final ErrorCode VERSION_NOT_DOWNLOADABLE =
             new ErrorCode("VERSION_NOT_DOWNLOADABLE", ErrorCategory.CONFLICT, "Version not downloadable");
 
+    public static final ErrorCode CONTENT_INVALID =
+            new ErrorCode("CONTENT_INVALID", ErrorCategory.UNPROCESSABLE, "Content does not match its format");
+    public static final ErrorCode CONTENT_TOO_LARGE =
+            new ErrorCode("CONTENT_TOO_LARGE", ErrorCategory.TOO_LARGE, "Content too large");
+    public static final ErrorCode CONTENT_CHECKSUM_MISMATCH =
+            new ErrorCode("CONTENT_CHECKSUM_MISMATCH", ErrorCategory.UNPROCESSABLE, "Content checksum mismatch");
+    public static final ErrorCode FORMAT_NOT_SUPPORTED =
+            new ErrorCode("FORMAT_NOT_SUPPORTED", ErrorCategory.INVALID_REQUEST, "Format not supported");
+
     private CatalogErrors() {
     }
 }

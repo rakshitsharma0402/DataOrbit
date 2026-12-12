@@ -82,7 +82,11 @@ public final class OpenApiDocs {
                 operation.addParametersItem(new HeaderParameter().name(ApiSecurityFilter.CSRF_HEADER).required(true)
                         .description("The CSRF token of the session (GET /api/v2/session).").schema(new StringSchema()));
             }
-            if (contract.authenticated() && post) {
+            org.springframework.web.bind.annotation.PostMapping postMapping =
+                    handler.getMethodAnnotation(org.springframework.web.bind.annotation.PostMapping.class);
+            boolean byteUpload = postMapping != null && java.util.Arrays.asList(postMapping.consumes())
+                    .contains(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM_VALUE);
+            if (contract.authenticated() && post && !byteUpload) {
                 operation.addParametersItem(new HeaderParameter().name(IdempotencyFilter.HEADER).required(false)
                         .description("Repeats of the same request with the same key within 24 hours get the first response.")
                         .schema(new UUIDSchema()));
@@ -108,7 +112,7 @@ public final class OpenApiDocs {
             if (contract.authenticated() && unsafe) {
                 names.add("CSRF_TOKEN_INVALID");
             }
-            if (contract.authenticated() && post) {
+            if (contract.authenticated() && post && !byteUpload) {
                 names.add("INVALID_REQUEST"); // a malformed Idempotency-Key
                 names.add(IdempotencyFilter.IDEMPOTENCY_KEY_REUSED.code());
             }

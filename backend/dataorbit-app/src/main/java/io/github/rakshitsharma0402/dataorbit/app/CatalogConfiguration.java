@@ -13,6 +13,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogSettings;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.TierChoice;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.TierPolicy;
+import io.github.rakshitsharma0402.dataorbit.catalog.application.VersionUploadService;
+import io.github.rakshitsharma0402.dataorbit.classification.ClassificationPolicy;
+import io.github.rakshitsharma0402.dataorbit.configuration.PolicyRevision;
+import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats;
+import io.github.rakshitsharma0402.dataorbit.formats.application.SchemaService;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.JdbcSchemaRepository;
 import io.github.rakshitsharma0402.dataorbit.catalog.application.CatalogService;
 import io.github.rakshitsharma0402.dataorbit.catalog.infrastructure.JdbcCatalogRepository;
 import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
@@ -39,6 +47,28 @@ class CatalogConfiguration {
         } catch (IllegalArgumentException e) {
             throw new InvalidStartupSettingException(RETENTION, "must be between 1 hour and 365 days");
         }
+    }
+
+    /** The tier of a new version: the effective classification policy revision, by exact size. */
+    @Bean
+    TierPolicy tierPolicy(ClassificationPolicy policy, PolicyRevision revision) {
+        return size -> new TierChoice(policy.tierFor(size), revision.policyId(), revision.revision());
+    }
+
+    @Bean
+    SchemaService schemaService(JdbcClient jdbc, DomainEventPublisher events, AccessControl access,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        return new SchemaService(new JdbcSchemaRepository(jdbc), events, access,
+                new TransactionTemplate(transactionManager), clock);
+    }
+
+    /** Version uploads, capped at {@code dataorbit.upload.max-bytes} like V1 uploads. */
+    @Bean
+    VersionUploadService versionUploadService(AccessControl access, CatalogService catalog, DataFormats formats,
+            SchemaService schemas, StorageService storage, TierPolicy tiers,
+            PlatformTransactionManager transactionManager, @Value("${dataorbit.upload.max-bytes}") long maxBytes) {
+        return new VersionUploadService(access, catalog, catalog, formats, schemas, storage, tiers,
+                new TransactionTemplate(transactionManager), maxBytes);
     }
 
     @Bean

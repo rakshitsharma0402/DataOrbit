@@ -1341,6 +1341,151 @@
         },
         "tags" : [ "catalog-controller" ],
         "x-permission" : "asset.read"
+      },
+      "post" : {
+        "operationId" : "catalogUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "format",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "delimiter",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "comments",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Content-SHA256",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetVersion"
+                }
+              }
+            },
+            "description" : "Created; Location names the new resource"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST, FORMAT_NOT_SUPPORTED",
+            "x-error-codes" : [ "INVALID_REQUEST", "FORMAT_NOT_SUPPORTED" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND" ]
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CONTENT_TOO_LARGE",
+            "x-error-codes" : [ "CONTENT_TOO_LARGE" ]
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CONTENT_INVALID, CONTENT_CHECKSUM_MISMATCH",
+            "x-error-codes" : [ "CONTENT_INVALID", "CONTENT_CHECKSUM_MISMATCH" ]
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "SERVICE_UNAVAILABLE",
+            "x-error-codes" : [ "SERVICE_UNAVAILABLE" ]
+          }
+        },
+        "tags" : [ "catalog-controller" ],
+        "x-permission" : "asset.write"
       }
     },
     "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}" : {
@@ -1609,6 +1754,80 @@
             },
             "description" : "SERVICE_UNAVAILABLE",
             "x-error-codes" : [ "SERVICE_UNAVAILABLE" ]
+          }
+        },
+        "tags" : [ "catalog-controller" ],
+        "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/schema" : {
+      "get" : {
+        "operationId" : "catalogSchema",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "versionNumber",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionSchema"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND, ASSET_VERSION_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND", "ASSET_VERSION_NOT_FOUND" ]
           }
         },
         "tags" : [ "catalog-controller" ],
@@ -2320,6 +2539,20 @@
           }
         }
       },
+      "NullabilityChange" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "PageBodyAccount" : {
         "type" : "object",
         "properties" : {
@@ -2443,6 +2676,70 @@
         },
         "required" : [ "code", "status", "title", "type" ]
       },
+      "RetypedField" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "enum" : [ "BOOLEAN", "INTEGER", "NUMBER", "DATE", "TIMESTAMP", "STRING", "BINARY", "OBJECT", "ARRAY", "UNKNOWN" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string",
+            "enum" : [ "BOOLEAN", "INTEGER", "NUMBER", "DATE", "TIMESTAMP", "STRING", "BINARY", "OBJECT", "ARRAY", "UNKNOWN" ]
+          }
+        }
+      },
+      "SchemaChangeBody" : {
+        "type" : "object",
+        "properties" : {
+          "added" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SchemaFieldBody"
+            }
+          },
+          "fromVersionNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nullability" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NullabilityChange"
+            }
+          },
+          "removed" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SchemaFieldBody"
+            }
+          },
+          "retyped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RetypedField"
+            }
+          }
+        }
+      },
+      "SchemaFieldBody" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "nullable" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "BOOLEAN", "INTEGER", "NUMBER", "DATE", "TIMESTAMP", "STRING", "BINARY", "OBJECT", "ARRAY", "UNKNOWN" ]
+          }
+        }
+      },
       "Session" : {
         "type" : "object",
         "properties" : {
@@ -2496,6 +2793,29 @@
             "type" : "string"
           },
           "version" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VersionSchema" : {
+        "type" : "object",
+        "properties" : {
+          "change" : {
+            "$ref" : "#/components/schemas/SchemaChangeBody"
+          },
+          "fields" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SchemaFieldBody"
+            }
+          },
+          "fingerprint" : {
+            "type" : "string"
+          },
+          "formatId" : {
+            "type" : "string"
+          },
+          "schemaId" : {
             "type" : "string"
           }
         }

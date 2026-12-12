@@ -56,7 +56,14 @@ import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.Asset;
 import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.AssetVersion;
 import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.CreateAssetRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.Deletion;
+import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.SchemaChangeBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.UpdateAssetRequest;
+import io.github.rakshitsharma0402.dataorbit.web.application.CatalogDtos.VersionSchema;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionUpload;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionUploads;
+import io.github.rakshitsharma0402.dataorbit.formats.api.RegisteredSchema;
+import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaQueries;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 
@@ -72,14 +79,21 @@ public class CatalogController {
             Set.of("q", "tag", "type", "owner", "state", "createdFrom", "createdTo", "sort", "page", "size");
     private static final Set<String> VERSION_LIST_PARAMETERS = Set.of("state", "page", "size");
 
+    private static final Set<String> UPLOAD_PARAMETERS = Set.of("format", "delimiter", "comments");
+
     private final AssetCommands assets;
     private final AssetVersionCommands versions;
     private final CatalogQueries queries;
+    private final VersionUploads uploads;
+    private final SchemaQueries schemas;
 
-    public CatalogController(AssetCommands assets, AssetVersionCommands versions, CatalogQueries queries) {
+    public CatalogController(AssetCommands assets, AssetVersionCommands versions, CatalogQueries queries,
+            VersionUploads uploads, SchemaQueries schemas) {
         this.assets = assets;
         this.versions = versions;
         this.queries = queries;
+        this.uploads = uploads;
+        this.schemas = schemas;
     }
 
     /**
@@ -192,6 +206,70 @@ public class CatalogController {
         }
         return PageBody.of(queries.versions(context(request, workspaceId), assetInPath(assetId), states,
                 Paging.of(page, size)).map(AssetVersion::of));
+    }
+
+    /**
+     * Uploads a new version: the request body is the file's bytes ({@code application/octet-stream}),
+     * {@code format} is {@code csv}, {@code json}, {@code jsonl} or {@code parquet}, and for CSV
+     * {@code delimiter} ({@code ,} {@code ;} {@code |} {@code tab}) and {@code comments} ({@code none},
+     * {@code hash}) declare the dialect. An optional {@code X-Content-SHA256} is compared with the
+     * stored bytes. Content that does not match its format gets {@code 422 CONTENT_INVALID} with a
+     * bounded {@code issues} list. Permission asset.write.
+     */
+    @ApiContract(permission = "asset.write", success = 201, errors = {"INVALID_REQUEST", "FORBIDDEN",
+            "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND", "FORMAT_NOT_SUPPORTED", "CONTENT_TOO_LARGE", "CONTENT_INVALID",
+            "CONTENT_CHECKSUM_MISMATCH", "SERVICE_UNAVAILABLE"})
+    @PostMapping(path = "/assets/{assetId}/versions", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public ResponseEntity<AssetVersion> upload(@PathVariable String workspaceId, @PathVariable String assetId,
+            @RequestParam String format, @RequestParam(required = false) String delimiter,
+            @RequestParam(required = false) String comments,
+            @RequestHeader(name = "X-Content-SHA256", required = false) String sha256,
+            HttpServletRequest request) throws IOException {
+        rejectUnknownParameters(request, UPLOAD_PARAMETERS);
+        java.util.Map<String, String> options = new java.util.LinkedHashMap<>();
+        if (delimiter != null) {
+            options.put("delimiter", delimiter);
+        }
+        if (comments != null) {
+            options.put("comments", comments);
+        }
+        if (sha256 != null && !sha256.matches("[0-9a-fA-F]{64}")) {
+            throw InvalidRequestException.field("X-Content-SHA256", "INVALID",
+                    "X-Content-SHA256 must be 64 hexadecimal characters.");
+        }
+        AssetId id = assetInPath(assetId);
+        VersionView created = uploads.upload(context(request, workspaceId), id,
+                new VersionUpload(format, options, sha256 == null ? null : sha256.toLowerCase(java.util.Locale.ROOT)),
+                request.getInputStream());
+        return ResponseEntity.created(URI.create("/api/v2/workspaces/" + workspaceId + "/assets/" + assetId
+                        + "/versions/" + created.versionNumber()))
+                .body(AssetVersion.of(created));
+    }
+
+    /**
+     * A version's schema: its fields in order, and what changed from the previous version's schema
+     * ({@code change} is {@code null} for the first version or when the schema is the same).
+     * Permission asset.read.
+     */
+    @ApiContract(permission = "asset.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND",
+            "ASSET_VERSION_NOT_FOUND"})
+    @GetMapping("/assets/{assetId}/versions/{versionNumber}/schema")
+    public VersionSchema schema(@PathVariable String workspaceId, @PathVariable String assetId,
+            @PathVariable String versionNumber, HttpServletRequest request) {
+        AssetId id = assetInPath(assetId);
+        WorkspaceContext context = context(request, workspaceId);
+        VersionView version = queries.findVersion(context, id, versionInPath(id, versionNumber));
+        if (version.schemaId() == null) {
+            throw new CatalogException(CatalogErrors.ASSET_VERSION_NOT_FOUND, "The version has no recorded schema.",
+                    ResourceRef.of("ASSET_VERSION", version.versionId()));
+        }
+        RegisteredSchema schema = schemas.find(context, version.schemaId()).orElseThrow();
+        SchemaChangeBody change = schemas.changeTo(context, version.versionId().value())
+                .map(c -> SchemaChangeBody.of(queries.findVersion(context,
+                        new io.github.rakshitsharma0402.dataorbit.kernel.api.AssetVersionId(c.fromVersionId()))
+                        .map(VersionView::versionNumber).orElse(0), c.summary()))
+                .orElse(null);
+        return VersionSchema.of(schema, change);
     }
 
     /** One version, in any state. Permission asset.read. */
