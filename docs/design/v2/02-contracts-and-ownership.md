@@ -158,7 +158,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 | `TaskCommands.schedule(type, subjectId, target, expectedSha256, dueAt)` and `TaskHandler` (SPI) | Command, port | `schedule` runs inside the caller's transaction. Execution claims due tasks and calls the handler of the owning domain (ingestion: `STAGING_CLEANUP`, `QUARANTINE_EXPIRY`; catalog: `VERSION_PURGE`); the handler follows the 3-region pattern, as V1 maintenance did |
 
 - Runtime ownership (ADR-0002 advisory lock) moves here: the application run ID fences every claim.
-- **Events:** `execution.job.created`, `execution.job.started`, `execution.job.progressed` (WebSocket only, not stored, document 05), `execution.job.succeeded`, `execution.job.failed`, `execution.job.cancelled`, `execution.job.recovery-required`, `execution.task.blocked`.
+- **Events:** `execution.job.created`, `execution.job.started`, `execution.job.progressed` (WebSocket only, not stored, document 05), `execution.job.retry-scheduled`, `execution.job.succeeded`, `execution.job.failed`, `execution.job.cancelled`, `execution.job.recovery-required`, `execution.job.review-retried`, `execution.task.blocked`.
 - **Tables:** `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `execution_schedules`, `execution_maintenance_tasks` (M3 for jobs and tasks, M4 for schedules; V1 `processing_jobs`, `processing_events` and `maintenance_tasks` migrate here).
 
 ### 2.9 Storage (`storage-api`, `storage-local`, `classification`)
