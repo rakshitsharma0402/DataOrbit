@@ -1,5 +1,7 @@
 package io.github.rakshitsharma0402.dataorbit.app;
 
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnershipException;
+
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 

@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.OwnershipWatch;
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnership;
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnershipException;
 import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
 
 /**
@@ -40,7 +43,7 @@ class RuntimeOwnershipTest {
                 RuntimeOwnership ownership = app.getBean(RuntimeOwnership.class);
                 first = app.getBean(ApplicationRunId.class);
 
-                assertThat(first).isEqualTo(ownership.runId());
+                assertThat(first.value()).isEqualTo(ownership.runId().value());
                 assertThat(ownership.stillHeld()).isTrue();
                 assertThat(ownership.database()).isEqualTo("dataorbit_test");
                 try (Connection other = schema.connection()) {
