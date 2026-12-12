@@ -29,6 +29,9 @@ import java.util.Arrays;
  *       whitespace is held back until the line proves to be content, then replayed unchanged. At
  *       most {@code maxFieldUtf16CodeUnits + 1} characters are held: a longer run followed by
  *       content starts a field that is too large, reported as {@code FIELD_TOO_LARGE}.
+ *   <li><b>Leading comment lines</b> (only when the dialect allows them): before the first content
+ *       line, a line starting with {@code #} is dropped except for its line ending, like a blank
+ *       line, whatever its length. Once a content line has started, {@code #} is data.
  * </ul>
  *
  * <p>Quote parity differs from the tokenizer only after a quote inside an unquoted field, which the
@@ -41,6 +44,7 @@ final class StrictUtf8Reader extends Reader {
 
     private final InputStream in;
     private final int maxHeldWhitespace;
+    private final boolean leadingCommentLines;
     private final CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT);
@@ -58,6 +62,9 @@ final class StrictUtf8Reader extends Reader {
     private boolean lastWasCr;
     private boolean inQuotes;
     private boolean atLineStart = true;
+    /** No content line has started yet, so a {@code #} line is a comment (if allowed). */
+    private boolean beforeContent = true;
+    private boolean inComment;
 
     /** Leading whitespace of the current line, held until the line proves blank or content. */
     private char[] held = new char[64];
@@ -70,7 +77,12 @@ final class StrictUtf8Reader extends Reader {
     private char deferred;
 
     StrictUtf8Reader(InputStream in, long maxFieldUtf16CodeUnits) {
+        this(in, maxFieldUtf16CodeUnits, false);
+    }
+
+    StrictUtf8Reader(InputStream in, long maxFieldUtf16CodeUnits, boolean leadingCommentLines) {
         this.in = in;
+        this.leadingCommentLines = leadingCommentLines;
         if (maxFieldUtf16CodeUnits < 1 || maxFieldUtf16CodeUnits >= Integer.MAX_VALUE) {
             throw new IllegalArgumentException("maxFieldUtf16CodeUnits out of range");
         }
@@ -129,6 +141,14 @@ final class StrictUtf8Reader extends Reader {
      */
     private boolean process(char c) {
         boolean terminator = c == '\r' || c == '\n';
+        if (inComment) {
+            if (terminator) {
+                inComment = false;
+                return deliverOutsideQuotes(c);
+            }
+            advanceLine(c);
+            return false;
+        }
         if (inQuotes) {
             if (c == '"') {
                 inQuotes = false;
@@ -143,6 +163,11 @@ final class StrictUtf8Reader extends Reader {
             }
             atLineStart = false;
             recordStartLine = physicalLine;
+            if (c == '#' && beforeContent && leadingCommentLines) {
+                inComment = true;
+                advanceLine(c);
+                return false;
+            }
             if (c == ' ' || c == '\t') {
                 holding = true;
                 heldCount = 0;
@@ -151,6 +176,7 @@ final class StrictUtf8Reader extends Reader {
                 advanceLine(c);
                 return false;
             }
+            beforeContent = false;
         } else if (holding) {
             if (c == ' ' || c == '\t') {
                 hold(c);
@@ -163,6 +189,7 @@ final class StrictUtf8Reader extends Reader {
                 heldCount = 0;
                 return deliverOutsideQuotes(c);
             }
+            beforeContent = false;
             if (heldOverflow) {
                 rejected = new RejectedInput(ValidationIssueCode.FIELD_TOO_LARGE, recordStartLine);
                 return false;

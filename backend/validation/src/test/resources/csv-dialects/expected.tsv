@@ -1,0 +1,16 @@
+id	file	sha256	delimiter	comments	outcome	issues	records	description
+SEMI-A	SEMI-A.csv	df46e95cbe1c7650d96550fa1db3aa03dc420b0746040f373f90ac87d05977cb	;	none	VALID	-	1:id|name;2:1|Ada	Semicolon dialect
+SEMI-B	SEMI-B.csv	0ef663384c5d8e8502fcd802fa7957636c0fc7c66c5a1be9219c52f940d631a5	,	none	INVALID	INCONSISTENT_COLUMNS@2	-	Semicolon file declared as comma: a comma in data breaks the field count
+PIPE-A	PIPE-A.csv	27ddc5985704985e3c30814b810c91671faf4cfd8244919249cad0d116a1422f	|	none	VALID	-	1:id|name;2:1|Ada\u007CLovelace	Pipe dialect with a quoted delimiter in a field
+PIPE-B	PIPE-B.csv	bf61307808dde526fa4cfbcf9e2730e6325fa1d39fc1743ad1fc9a5373b4db54	,	none	INVALID	INCONSISTENT_COLUMNS@3	-	Pipe file declared as comma: a comma in data breaks the field count
+TAB-A	TAB-A.csv	6717d085bcbcb0e463cace387536cf0aab88430196e43f1d757919fb358da2da	tab	none	VALID	-	1:id|name;2:1|Ada	Tab dialect with CRLF
+TAB-B	TAB-B.csv	5ac4f789c190d0f03690e8f794fb85d59512b3e7fa97dcff74a676798856d569	,	none	VALID	-	1:id\tname;2:1\tAda	Tab file declared as comma reads as one column; detection suggests tab
+COMMA-B	COMMA-B.csv	9cb5c81cb7cea766fd58d70425fa08e0c04fcf8e515694cd2504bd0ca336b9f3	;	none	INVALID	MALFORMED_CSV@2	-	Comma file declared as semicolon: a quote inside the now unquoted field is malformed
+COMMENT-A	COMMENT-A.csv	837a9fbc26d217f9d97e52ad915684577333f8ca29ecea0e4beceab4ff83a0ff	,	hash	VALID	-	3:id|name;4:1|Ada	Leading comment lines are skipped and lines stay right
+COMMENT-B	COMMENT-B.csv	837a9fbc26d217f9d97e52ad915684577333f8ca29ecea0e4beceab4ff83a0ff	,	none	INVALID	INCONSISTENT_COLUMNS@3;INCONSISTENT_COLUMNS@4	-	Comment lines without the comment dialect are the header and data
+COMMENT-C	COMMENT-C.csv	c3a194bb3536b24b034d1d3edea0e298dc58c9019d084c56a8fa35f53569eb15	,	hash	VALID	-	1:id|name;2:# note|x;3:1|Ada	A # line after the header is data
+COMMENT-D	COMMENT-D.csv	8cfd86f647633400d6e4840b499b65a7547a31ba9eec8759938186483b63849a	;	hash	VALID	-	4:id|name;5:1|Ada	A comment may hold a quote; blank and empty comment lines between; CRLF
+COMMENT-E	COMMENT-E.csv	40613aa33752d559d7e8b61fcacd05f025a0e0d80555dcc6d033910e450e2aa8	,	hash	INVALID	EMPTY_FILE@?	-	A file of comment lines only is empty
+COMMENT-F	COMMENT-F.csv	6f9b4cca4e56558ade34e5689b389a4081e0e5ba9fa8127c5fc47bddc2b92b5f	,	hash	VALID	-	2:id|name;3:1|Ada	Byte order mark before a comment line
+COMMENT-G	COMMENT-G.csv	47e164c2b0a617da98ce130f55895ac6048d45b3f07c93ff1f184034f4136f34	,	hash	INVALID	INCONSISTENT_COLUMNS@2;INCONSISTENT_COLUMNS@3	-	An indented # line is content, not a comment
+COMMENT-H	COMMENT-H.csv	c22423f5d36d238ad5aff6a35aa3b18e7308fae62c88b143b8c0668f84813f26	,	hash	VALID	-	3:id|name;4:1|Ada	CR LF then LF after comment lines keep line numbers right

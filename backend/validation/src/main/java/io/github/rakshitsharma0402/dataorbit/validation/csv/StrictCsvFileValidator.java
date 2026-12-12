@@ -69,7 +69,16 @@ public final class StrictCsvFileValidator implements FileValidator {
     }
 
     StrictCsvFileValidator(StorageService storage, CsvValidationPolicy policy, RecordObserver observer) {
-        this.storage = Objects.requireNonNull(storage, "storage");
+        this(policy, observer, Objects.requireNonNull(storage, "storage"));
+    }
+
+    /** For {@link #validateStream}: no storage, the caller gives the stream. */
+    private StrictCsvFileValidator(CsvValidationPolicy policy, RecordObserver observer) {
+        this(policy, observer, null);
+    }
+
+    private StrictCsvFileValidator(CsvValidationPolicy policy, RecordObserver observer, StorageService storage) {
+        this.storage = storage;
         this.policy = Objects.requireNonNull(policy, "policy");
         if (policy.maxFieldUtf16CodeUnits() > MAX_SUPPORTED_FIELD_UTF16_CODE_UNITS) {
             throw new IllegalArgumentException(
@@ -86,13 +95,38 @@ public final class StrictCsvFileValidator implements FileValidator {
         }
     }
 
+    /**
+     * Validates one CSV stream against a dialect, closing the stream on every outcome. Used by the
+     * v2 CSV format provider; the V1 path above always uses {@link CsvDialect#V1}.
+     *
+     * @param policy the limits
+     * @param subjectId identifies what was validated in the result
+     * @param source the content; closed before this returns
+     * @param dialect the declared dialect
+     * @param recordObserver sees each non-blank record, or {@code null}
+     * @return the completed report
+     * @throws IOException if the stream cannot be read; never reported as invalid CSV
+     */
+    public static ValidationResult validateStream(CsvValidationPolicy policy, UUID subjectId, InputStream source,
+            CsvDialect dialect, RecordObserver recordObserver) throws IOException {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(dialect, "dialect");
+        StrictCsvFileValidator validator = new StrictCsvFileValidator(policy, recordObserver);
+        return validator.validate(Objects.requireNonNull(subjectId, "subjectId"), source, dialect);
+    }
+
     private ValidationResult validate(UUID datasetId, InputStream source) throws IOException {
+        return validate(datasetId, source, CsvDialect.V1);
+    }
+
+    private ValidationResult validate(UUID datasetId, InputStream source, CsvDialect dialect) throws IOException {
         IssueCollector issues = new IssueCollector(policy.maxReportedIssues());
         RecordRules rules = new RecordRules(issues, observer);
         StrictCsvHandler handler = new StrictCsvHandler(policy, rules::wantsFields);
-        try (StrictUtf8Reader reader = new StrictUtf8Reader(source, policy.maxFieldUtf16CodeUnits());
+        try (StrictUtf8Reader reader = new StrictUtf8Reader(source, policy.maxFieldUtf16CodeUnits(),
+                        dialect.leadingCommentLines());
                 CsvReader<StrictCsvHandler.Parsed> csv = CsvReader.builder()
-                        .fieldSeparator(',')
+                        .fieldSeparator(dialect.delimiter())
                         .quoteCharacter('"')
                         .commentStrategy(CommentStrategy.NONE)
                         .skipEmptyLines(false)
