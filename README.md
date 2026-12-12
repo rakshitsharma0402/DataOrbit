@@ -71,9 +71,9 @@ V2 turns DataOrbit into a core data platform: workspaces with login, an asset ca
 
 | # | Milestone | Status |
 |---|---|---|
-| M0 | Product and Technical Foundations | Planned |
-| M1 | Platform Kernel and Workspaces | Planned |
-| M2 | Asset Catalog, Storage and Formats | Planned |
+| M0 | Product and Technical Foundations | Done |
+| M1 | Platform Kernel and Workspaces | Done |
+| M2 | Asset Catalog, Storage and Formats | Done |
 | M3 | Unified Ingestion and Data Quality | Planned |
 | M4 | Pipelines and Batch Execution | Planned |
 | M5 | Lineage, Delivery and Audit | Planned |

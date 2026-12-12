@@ -60,3 +60,59 @@ Against a backend started with a first administrator and the Vite development se
 
 - Adding a member takes an account ID; an account search for workspace administrators comes with the list endpoints of later milestones (specification 09).
 - `/api/v2` and `/api/v1` are both served until M6, as specification 05 plans; the V1 screens are under `/v1` in the frontend.
+
+## M2 — Asset Catalog, Storage and Formats
+
+- Issues: #101 (storage contract), #102 (catalog: assets, versions, search, deletion with retention), #103 (format providers), #104 (schemas, change detection and version upload), #105 (catalog screens), #106 (this evidence).
+- Completion criterion (book 9.5): users can register, store, version, discover and delete supported data assets.
+
+### How to reproduce
+
+The commands of M1 cover M2. The search measurement runs inside the default backend build (`M2AcceptanceTest`) and writes its table to `backend/dataorbit-app/target/catalog-search-report.txt`.
+
+### Results
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend, all modules (`mvn verify`, `validation`, `formats` and `processing` counted with their bounded-memory runs) | 924 (M1: 837) | Pass; 2 skipped because this run was as `root` (the two unreadable-file tests of V1, which run in CI) |
+| Frontend (`vitest`) | 164 (M1: 142) | Pass |
+
+### Acceptance items
+
+| Item (issue #106 and book 9.5) | Evidence |
+|---|---|
+| Versions of CSV with a dialect, JSON, JSON Lines and Parquet assets are registered, found by search and one is deleted through purge | `M2AcceptanceTest.assetsInEveryFormatAreVersionedFoundAndDeletedThroughPurge`: a `|`-separated CSV with a `#` comment line (two versions, the second adding a column), a JSON Lines, a JSON array and a Parquet asset are uploaded through `/api/v2`; search by text, tag, type and name order finds them; the first CSV version is deleted, keeps its bytes during the retention window, and the purge task then removes them and marks it `PURGED` while version 2 stays downloadable |
+| Catalog search measurement | `M2AcceptanceTest.catalogSearchMeetsItsBudgetOver10000AssetsAnd100000Versions`, below |
+| Storage contract | `StorageApiBoundaryTest` (the ten operations of ADR-0018), `storage-local` tests for workspace keys, verified removal and object inspection; V1 keys stay readable |
+| Format checks | `CsvDialectConformanceTest` (dialect fixtures with SHA-256), `CsvFormatProviderTest`, `JsonFormatProviderTest`, `ParquetFormatProviderTest` (including the DuckDB sandbox refusing other files, network, extensions and configuration changes); bounded-memory runs at 250 MB in a 64 MiB heap for CSV, JSON, JSON Lines and Parquet |
+| Schemas and change detection | `VersionUploadApiTest` (a schema stored once per fingerprint, added, retyped and nullability changes recorded with a `formats.schema.changed` event; invalid, oversized or mismatching content leaves no version and no bytes), `SchemaCanonTest` |
+| Catalog rules | `CatalogApiTest`: unique live names, tag rules, optimistic updates (`428` without `If-Match`, `409 STALE_RESOURCE`), workspace isolation of search, `DeletionGuard` refusal, a changed object blocks the purge and is kept |
+| Catalog screens | `catalog.test.tsx`: search and filter parameters, sorting, viewer without write actions, deletion after a confirmation that returns focus on Escape and shows the purge date, stale edits, upload with a declared dialect and the problems of invalid content listed by line, schema and schema changes; axe-core on every page and dialog |
+| Documentation | Specifications 01 (catalog uses formats; formats uses validation until M6; DuckDB scratch exception) and 05 (upload endpoint, new error codes), ADR-0018, ADR-0009 amendment, `docs/setup.md` (catalog and processing settings), `docs/api/openapi-v2.json`, CHANGELOG |
+
+### Catalog search measurement
+
+Specification 08 asks for a page of 50 over 10,000 assets and 100,000 versions in one workspace, p95 ≤ 100 ms. The test generates that catalog in SQL (20 tags, two per asset, half the assets owned by one account, ten versions each), warms up, then sends 100 requests per query shape over HTTP from one client. Machine: 4 vCPU Intel Xeon at 2.30 GHz, PostgreSQL 16 on the same host.
+
+| Query | p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|
+| Default page (updated, newest first) | 5.6 | 7.3 | 9.5 | 9.8 |
+| Text matching one name | 19.4 | 22.3 | 24.6 | 24.8 |
+| Text matching 3,334 descriptions | 11.4 | 13.9 | 15.2 | 16.9 |
+| Tag | 8.8 | 11.6 | 14.2 | 15.4 |
+| Owner and type | 5.8 | 8.5 | 15.7 | 18.5 |
+| Sorted by name, page 41 | 5.4 | 7.6 | 9.0 | 9.5 |
+| Tag and text | 8.4 | 12.1 | 13.7 | 15.4 |
+| **All shapes** | **7.9** | **19.8** | **22.1** | **24.8** |
+
+The first measurement showed name-sorted deep pages at p95 75 ms: the tag list and version counts of every asset skipped by `OFFSET` were computed before the page was cut. The search now chooses the page's rows first and computes those columns for them only (`JdbcCatalogRepository.search`). The budget stays at p95 ≤ 100 ms; the test fails above it, and the 25 % rule of specification 08 applies to later changes against the 19.8 ms measured here.
+
+### Manual check
+
+Against a backend and the Vite development server, a headless Chromium created an asset, saw an invalid upload rejected with its line, uploaded two `;`-separated CSV versions with `#` comment lines, saw the schema change (column added, type widened, empty values now found) on the version page, deleted the version and saw its purge date, edited the tags and found the asset by search, in the light and dark themes. The only console errors were the expected `401` of the session check before signing in and the `422` of the invalid upload.
+
+### Known gaps carried forward
+
+- Versions are uploaded directly to an asset in M2; M3 ingestion adds staged uploads with byte progress, quality rules and review.
+- The upload dialog shows no byte progress, since `fetch` reports none; the M3 ingestion page uploads with progress.
+- `formats` uses the V1 `validation` module for CSV until the V1 workflow is retired in M6.
