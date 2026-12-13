@@ -98,6 +98,16 @@ public final class JdbcCatalogRepository implements CatalogRepository {
     }
 
     @Override
+    public Optional<AssetView> findLiveAssetByName(WorkspaceId workspaceId, String name) {
+        return jdbc.sql("SELECT " + ASSET_COLUMNS + " FROM catalog_assets a WHERE a.workspace_id = :workspace"
+                        + " AND a.state = 'ACTIVE' AND lower(a.name) = lower(:name)")
+                .param("workspace", workspaceId.value())
+                .param("name", name)
+                .query(JdbcCatalogRepository::asset)
+                .optional();
+    }
+
+    @Override
     public Optional<AssetView> lockAsset(WorkspaceId workspaceId, AssetId assetId) {
         Optional<UUID> locked = jdbc.sql("SELECT asset_id FROM catalog_assets WHERE workspace_id = :workspace"
                         + " AND asset_id = :id FOR UPDATE")

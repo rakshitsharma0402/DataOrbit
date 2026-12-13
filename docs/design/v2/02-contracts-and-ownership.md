@@ -117,8 +117,10 @@ Each entry lists the public commands and queries (names are contract names, not 
 | `IngestionJobHandler` (implements `JobHandler` for kind `INGESTION`) | Handler | 3-region per step: detect and validate, evaluate quality, classify, verified transfer, finalize (asset version, schema, quality report, lineage edge, job transition, cleanup task, outbox) in one transaction |
 | `IngestionQueries.find / list(context, page)` | Query | Read-only |
 
-- **Events:** `ingestion.request.initialized`, `ingestion.upload.staged`, `ingestion.upload.recovery-required`, `ingestion.request.completed`, `ingestion.request.quarantined`.
-- **Tables:** `ingestion_requests`, `ingestion_quarantine` (M3; V1 `datasets` rows migrate here and into the catalog, document 07).
+- **Events:** `ingestion.request.initialized`, `ingestion.upload.staged`, `ingestion.upload.recovery-required`, `ingestion.request.completed`, `ingestion.request.quarantined`, `ingestion.request.expired` (the quarantined bytes were removed after the retention window).
+- **Tables:** `ingestion_requests` (M3; the quarantine object and its expiry are columns of the request, so there is no separate quarantine table; V1 `datasets` rows migrate here and into the catalog, document 07).
+- **Maintenance:** `STAGING_CLEANUP` (scheduled in the finalize transaction, so it never runs before the commit) and `QUARANTINE_EXPIRY` (due at the expiry) task handlers; both remove bytes only after verifying the recorded size and SHA-256.
+- **Objects (ADR-0019):** staged uploads `workspaces/<ws>/ingestion/<requestId>/uploads/<attemptId>/content`; a valid file becomes the asset version whose ID is the job attempt's key; an invalid file becomes the attempt's `quarantine` artifact.
 
 ### 2.6 Extensions (`extensions`)
 

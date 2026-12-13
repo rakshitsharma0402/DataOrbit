@@ -18,6 +18,9 @@ public interface CatalogQueries {
     /** An asset, live or deleted. */
     AssetView findAsset(WorkspaceContext context, AssetId assetId);
 
+    /** The live asset with this name (compared case-insensitively, as names are unique), if any. */
+    Optional<AssetView> findLiveAssetByName(WorkspaceContext context, String name);
+
     /** A version by number, in any state. */
     VersionView findVersion(WorkspaceContext context, AssetId assetId, int versionNumber);
 
