@@ -79,6 +79,9 @@ function start(path: string, routes: Parameters<typeof fakeFetch>[0]) {
     'GET /api/v2/session': () => json(200, session()),
     [`GET ${API}/members`]: () => json(200, members),
     [`GET ${API}/asset-tags`]: () => json(200, { items: ['daily', 'sales'] }),
+    [`GET ${API}/assets/${ASSET}/quality-rules`]: () => json(200, { ruleSetId: null, revision: 0, rules: [], createdAt: null }),
+    [`GET ${API}/assets/${ASSET}/versions/1/quality-reports`]: () => json(200, { items: [] }),
+    [`GET ${API}/assets/${ASSET}/versions/2/quality-reports`]: () => json(200, { items: [] }),
     ...routes,
   });
   const view = render(<V2App api={new ApiClient(fake.fetch)} createSocket={FakeSocket.create} />);

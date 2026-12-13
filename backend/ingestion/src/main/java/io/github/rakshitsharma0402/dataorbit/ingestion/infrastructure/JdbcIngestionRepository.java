@@ -93,16 +93,19 @@ public final class JdbcIngestionRepository implements IngestionRepository {
     }
 
     @Override
-    public Page<IngestionRecord> list(WorkspaceId workspaceId, PageRequest page) {
-        List<IngestionRecord> items = jdbc.sql("SELECT " + COLUMNS + " FROM ingestion_requests"
-                        + " WHERE workspace_id = :workspace ORDER BY created_at DESC, request_id LIMIT :limit OFFSET :offset")
+    public Page<IngestionRecord> list(WorkspaceId workspaceId, UploadState uploadState, PageRequest page) {
+        String filter = " WHERE workspace_id = :workspace" + (uploadState == null ? "" : " AND upload_state = :state");
+        List<IngestionRecord> items = jdbc.sql("SELECT " + COLUMNS + " FROM ingestion_requests" + filter
+                        + " ORDER BY created_at DESC, request_id LIMIT :limit OFFSET :offset")
                 .param("workspace", workspaceId.value())
+                .param("state", uploadState == null ? null : uploadState.name())
                 .param("limit", page.size())
                 .param("offset", page.offset())
                 .query(JdbcIngestionRepository::record)
                 .list();
-        long total = jdbc.sql("SELECT count(*) FROM ingestion_requests WHERE workspace_id = :workspace")
+        long total = jdbc.sql("SELECT count(*) FROM ingestion_requests" + filter)
                 .param("workspace", workspaceId.value())
+                .param("state", uploadState == null ? null : uploadState.name())
                 .query(Long.class)
                 .single();
         return Page.of(items, page, total);

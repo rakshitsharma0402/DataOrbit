@@ -1,5 +1,6 @@
 package io.github.rakshitsharma0402.dataorbit.ingestion.application;
 
+import io.github.rakshitsharma0402.dataorbit.ingestion.api.UploadState;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccountId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AssetId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AssetVersionId;
@@ -34,7 +35,8 @@ public interface IngestionRepository {
     /** The row, locked for the rest of the transaction. */
     Optional<IngestionRecord> lock(WorkspaceId workspaceId, UUID requestId);
 
-    Page<IngestionRecord> list(WorkspaceId workspaceId, PageRequest page);
+    /** The workspace's requests, newest first, optionally in one upload state. */
+    Page<IngestionRecord> list(WorkspaceId workspaceId, UploadState uploadState, PageRequest page);
 
     /** {@code INITIALIZED} to {@code UPLOADING} with the attempt and its run owner. */
     boolean claimUpload(WorkspaceId workspaceId, UUID requestId, UUID attemptId, UUID ownerRunId, Instant now);

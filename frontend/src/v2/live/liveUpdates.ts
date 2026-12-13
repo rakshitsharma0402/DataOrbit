@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { EventEnvelope } from '../api/types.ts';
+import type { EventEnvelope, JobProgress } from '../api/types.ts';
 
 export type LiveStatus = 'connecting' | 'live' | 'paused';
 
@@ -10,6 +10,8 @@ interface Options {
   workspaceId: string;
   topics: readonly Topic[];
   onEvent: (event: EventEnvelope) => void;
+  /** Called for measured job progress, in memory only; losing one changes nothing. */
+  onProgress?: (progress: JobProgress) => void;
   /** Called after a reconnect: re-fetch through REST, events alone may have been missed. */
   onReconnect: () => void;
   /** Called when the server ends the connection for a lost session (4401) or access (4403). */
@@ -92,7 +94,7 @@ export class LiveConnection {
   }
 
   private receive(socket: WebSocket, data: string): void {
-    let message: { type?: string; event?: EventEnvelope };
+    let message: { type?: string; event?: EventEnvelope } & Partial<JobProgress>;
     try {
       message = JSON.parse(data) as typeof message;
     } catch {
@@ -106,6 +108,16 @@ export class LiveConnection {
           this.options.onReconnect();
         }
         this.connectedBefore = true;
+        break;
+      case 'progress':
+        if (typeof message.jobId === 'string' && typeof message.step === 'string' && typeof message.workspaceId === 'string') {
+          this.options.onProgress?.({
+            workspaceId: message.workspaceId,
+            jobId: message.jobId,
+            step: message.step,
+            ...(typeof message.percent === 'number' ? { percent: message.percent } : {}),
+          });
+        }
         break;
       case 'ping':
         socket.send(JSON.stringify({ type: 'pong' }));
@@ -143,6 +155,9 @@ export function useLiveUpdates(
         topics: topicKey.split(',') as Topic[],
         onEvent: (event) => {
           latest.current.onEvent(event);
+        },
+        onProgress: (progress) => {
+          latest.current.onProgress?.(progress);
         },
         onReconnect: () => {
           latest.current.onReconnect();

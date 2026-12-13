@@ -1,11 +1,15 @@
 package io.github.rakshitsharma0402.dataorbit.web.application;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobException;
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobQueries;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionCommands;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionErrors;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionException;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionQueries;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionView;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.NewIngestion;
+import io.github.rakshitsharma0402.dataorbit.ingestion.api.UploadState;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessDeniedException;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AssetId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.InvalidRequestException;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
@@ -42,24 +46,42 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v2/workspaces/{workspaceId}/ingestion-requests")
 public class IngestionController {
 
-    private static final Set<String> LIST_PARAMETERS = Set.of("page", "size");
+    private static final Set<String> LIST_PARAMETERS = Set.of("uploadState", "page", "size");
 
     private final IngestionCommands commands;
     private final IngestionQueries queries;
+    private final JobQueries jobs;
 
-    public IngestionController(IngestionCommands commands, IngestionQueries queries) {
+    public IngestionController(IngestionCommands commands, IngestionQueries queries, JobQueries jobs) {
         this.commands = commands;
         this.queries = queries;
+        this.jobs = jobs;
     }
 
-    /** The workspace's ingestion requests, newest first. Permission workspace.read. */
+    /**
+     * The workspace's ingestion requests, newest first, optionally in one upload state, each with the
+     * current state of its job. Permission workspace.read.
+     */
     @ApiContract(permission = "workspace.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND"})
     @GetMapping
     public PageBody<IngestionRequest> list(@PathVariable String workspaceId,
-            @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
-            HttpServletRequest request) {
+            @RequestParam(required = false) String uploadState, @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size, HttpServletRequest request) {
         Params.rejectUnknown(request, LIST_PARAMETERS);
-        return PageBody.of(queries.list(context(request, workspaceId), Paging.of(page, size)).map(IngestionRequest::of));
+        UploadState filter = uploadState == null ? null : Params.enumValue("uploadState", uploadState, UploadState.class);
+        WorkspaceContext context = context(request, workspaceId);
+        return PageBody.of(queries.list(context, filter, Paging.of(page, size)).map(view -> withJob(context, view)));
+    }
+
+    private IngestionRequest withJob(WorkspaceContext context, IngestionView view) {
+        if (view.jobId() == null) {
+            return IngestionRequest.of(view);
+        }
+        try {
+            return IngestionRequest.of(view, jobs.find(context, view.jobId()).state());
+        } catch (JobException | AccessDeniedException e) {
+            return IngestionRequest.of(view);
+        }
     }
 
     /**
@@ -96,7 +118,8 @@ public class IngestionController {
     @GetMapping("/{requestId}")
     public IngestionRequest find(@PathVariable String workspaceId, @PathVariable String requestId,
             HttpServletRequest request) {
-        return IngestionRequest.of(queries.find(context(request, workspaceId), requestInPath(requestId)));
+        WorkspaceContext context = context(request, workspaceId);
+        return withJob(context, queries.find(context, requestInPath(requestId)));
     }
 
     /**

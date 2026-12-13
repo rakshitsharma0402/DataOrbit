@@ -35,7 +35,18 @@ export class ApiClient {
   private csrfToken: string | null = null;
   private onUnauthenticated: UnauthenticatedHandler = () => undefined;
 
-  constructor(private readonly fetchFn: typeof fetch = (...args) => fetch(...args)) {}
+  private readonly fetchFn: typeof fetch;
+  private readonly createXhr: (() => XMLHttpRequest) | null;
+
+  /**
+   * @param fetchFn   the fetch to use (tests pass a fake)
+   * @param createXhr makes the XMLHttpRequest used for byte uploads with progress; by default the
+   *                  browser's, unless a fake fetch is given, when uploads go through that fetch
+   */
+  constructor(fetchFn?: typeof fetch, createXhr?: () => XMLHttpRequest) {
+    this.fetchFn = fetchFn ?? ((...args) => fetch(...args));
+    this.createXhr = createXhr ?? (fetchFn === undefined ? () => new XMLHttpRequest() : null);
+  }
 
   setCsrfToken(token: string | null): void {
     this.csrfToken = token;
@@ -51,6 +62,51 @@ export class ApiClient {
 
   post<T>(path: string, body?: unknown, idempotencyKey: string = crypto.randomUUID()): Promise<T> {
     return this.request<T>('POST', path, body, { 'Idempotency-Key': idempotencyKey });
+  }
+
+  put<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>('PUT', path, body);
+  }
+
+  /**
+   * Streams bytes with {@code PUT} as {@code application/octet-stream}, reporting the browser's own
+   * measured transfer progress (bytes sent of the file's size) when it can. Never replayed: after a
+   * lost response the caller checks the resource's status instead (specification 05).
+   */
+  putBytes<T>(path: string, content: Blob, headers: Record<string, string> = {},
+    onProgress?: (percent: number) => void): Promise<T> {
+    const all = { 'Content-Type': 'application/octet-stream', ...headers };
+    if (onProgress === undefined || this.createXhr === null) {
+      return this.request<T>('PUT', path, content, all);
+    }
+    const xhr = this.createXhr();
+    return new Promise<T>((resolve, reject) => {
+      xhr.open('PUT', path);
+      xhr.setRequestHeader('Accept', 'application/json');
+      Object.entries(all).forEach(([name, value]) => { xhr.setRequestHeader(name, value); });
+      if (this.csrfToken !== null) {
+        xhr.setRequestHeader('X-CSRF-Token', this.csrfToken);
+      }
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.min(100, Math.floor((event.loaded * 100) / event.total)));
+        }
+      };
+      xhr.onerror = () => { reject(new ApiError(0, null)); };
+      xhr.onload = () => {
+        const text = xhr.responseText;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve((text === '' ? undefined : JSON.parse(text)) as T);
+          return;
+        }
+        const error = new ApiError(xhr.status, problemOf(text));
+        if (xhr.status === 401) {
+          this.onUnauthenticated(error.code);
+        }
+        reject(error);
+      };
+      xhr.send(content);
+    });
   }
 
   delete<T = void>(path: string): Promise<T> {
@@ -121,6 +177,17 @@ async function readProblem(response: Response): Promise<Problem | null> {
     return typeof value === 'object' && value !== null && typeof (value as Problem).code === 'string'
       ? (value as Problem)
       : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The problem details in a response body, or null when it holds none. */
+function problemOf(text: string): Problem | null {
+  try {
+    const value = JSON.parse(text) as unknown;
+    return typeof value === 'object' && value !== null && typeof (value as Problem).code === 'string'
+      ? (value as Problem) : null;
   } catch {
     return null;
   }

@@ -8,7 +8,7 @@ import { Dialog } from '../../components/Dialog.tsx';
 import { SelectField, TextField } from '../../components/fields.tsx';
 import { t } from '../../i18n/messages.ts';
 import { useSession } from '../../session/context.ts';
-import { catalogApi, formatLabel } from './catalogFormat.ts';
+import { catalogApi, formatLabel, formatOf } from './catalogFormat.ts';
 
 /** One problem of {@code CONTENT_INVALID} (specification 05). */
 interface ContentIssue {
@@ -16,20 +16,6 @@ interface ContentIssue {
   severity: string;
   message: string;
   line: number | null;
-}
-
-const EXTENSIONS: Readonly<Record<string, FormatId>> = {
-  csv: 'csv',
-  tsv: 'csv',
-  json: 'json',
-  jsonl: 'jsonl',
-  ndjson: 'jsonl',
-  parquet: 'parquet',
-};
-
-function formatOf(fileName: string): FormatId {
-  const extension = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase() : '';
-  return EXTENSIONS[extension] ?? 'csv';
 }
 
 /**

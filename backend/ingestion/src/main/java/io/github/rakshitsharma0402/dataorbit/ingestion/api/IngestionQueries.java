@@ -11,6 +11,6 @@ public interface IngestionQueries {
     /** A request of the context's workspace. */
     IngestionView find(WorkspaceContext context, UUID requestId);
 
-    /** The workspace's requests, newest first. */
-    Page<IngestionView> list(WorkspaceContext context, PageRequest page);
+    /** The workspace's requests, newest first, optionally only those in one upload state. */
+    Page<IngestionView> list(WorkspaceContext context, UploadState uploadState, PageRequest page);
 }

@@ -88,6 +88,10 @@ class IngestionApiTest {
 
             String done = api.get(admin, base + "/" + request).body();
             assertThat(done).contains("\"disposition\":\"REGISTERED\"", "\"jobId\":\"" + job + "\"");
+            assertThat(done).contains("\"jobState\":\"SUCCEEDED\"");
+            assertThat(api.get(admin, base + "?uploadState=STAGED").body()).contains("\"requestId\":\"" + request + "\"");
+            assertThat(api.get(admin, base + "?uploadState=RECOVERY_REQUIRED").body()).doesNotContain(request);
+            assertThat(api.get(admin, base + "?uploadState=NOPE").statusCode()).isEqualTo(400);
             String version = V2Api.field(done, "resultVersionId");
             String asset = V2Api.field(done, "assetId");
             assertThat(api.get(admin, "/api/v2/workspaces/" + workspace + "/jobs/" + job).body())

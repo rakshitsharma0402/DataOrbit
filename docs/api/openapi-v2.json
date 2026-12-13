@@ -2184,6 +2184,13 @@
           }
         }, {
           "in" : "query",
+          "name" : "uploadState",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {
@@ -4265,6 +4272,10 @@
           },
           "jobId" : {
             "type" : "string"
+          },
+          "jobState" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "RETRY_PENDING", "RECOVERY_REQUIRED", "SUCCEEDED", "FAILED", "CANCELLED" ]
           },
           "newAsset" : {
             "type" : "boolean"

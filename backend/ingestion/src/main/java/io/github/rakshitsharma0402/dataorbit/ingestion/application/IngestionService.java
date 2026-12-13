@@ -275,9 +275,9 @@ public final class IngestionService implements IngestionCommands, IngestionQueri
     }
 
     @Override
-    public Page<IngestionView> list(WorkspaceContext context, PageRequest page) {
+    public Page<IngestionView> list(WorkspaceContext context, UploadState uploadState, PageRequest page) {
         access.require(context, Permission.WORKSPACE_READ);
-        return repository.list(context.workspaceId(), page).map(IngestionRecord::view);
+        return repository.list(context.workspaceId(), uploadState, page).map(IngestionRecord::view);
     }
 
     private IngestionRecord record(WorkspaceContext context, UUID requestId) {

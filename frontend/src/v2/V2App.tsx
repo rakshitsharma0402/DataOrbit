@@ -7,14 +7,18 @@ import { ErrorMessage, Skeleton, ToastProvider } from './components/feedback.tsx
 import { t } from './i18n/messages.ts';
 import { LiveProvider } from './live/LiveProvider.tsx';
 import { AdminPage } from './pages/AdminPage.tsx';
-import { AppFrame } from './pages/AppFrame.tsx';
+import { AppFrame, type Section } from './pages/AppFrame.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { AssetPage } from './pages/catalog/AssetPage.tsx';
 import { CatalogPage } from './pages/catalog/CatalogPage.tsx';
 import { VersionPage } from './pages/catalog/VersionPage.tsx';
+import { IngestionListPage } from './pages/ingestion/IngestionListPage.tsx';
+import { IngestionRequestPage } from './pages/ingestion/IngestionRequestPage.tsx';
+import { NewIngestionPage } from './pages/ingestion/NewIngestionPage.tsx';
+import { ReviewQueuePage } from './pages/ingestion/ReviewQueuePage.tsx';
 import { MembersPage } from './pages/MembersPage.tsx';
-import { loginPath, navigate, routeOf, useLocation } from './router.ts';
+import { loginPath, navigate, type Route, routeOf, useLocation } from './router.ts';
 import { useSession } from './session/context.ts';
 import { SessionProvider } from './session/session.tsx';
 import { useTheme } from './theme/theme.ts';
@@ -68,12 +72,7 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
   }
   window.localStorage.setItem(`${LAST_WORKSPACE}.${session.account.accountId}`, workspace.workspaceId);
 
-  const section =
-    route.page === 'members' || route.page === 'admin'
-      ? route.page
-      : route.page === 'assets' || route.page === 'asset' || route.page === 'version'
-        ? 'catalog'
-        : 'home';
+  const section = sectionOf(route.page);
   return (
     <LiveProvider
       key={workspace.workspaceId}
@@ -96,11 +95,37 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
           <VersionPage key={`${route.assetId}/${String(route.versionNumber)}`} workspace={workspace}
             assetId={route.assetId} versionNumber={route.versionNumber} />
         )}
+        {route.page === 'ingestions' && <IngestionListPage workspace={workspace} />}
+        {route.page === 'newIngestion' && <NewIngestionPage workspace={workspace} />}
+        {route.page === 'ingestion' && (
+          <IngestionRequestPage key={route.requestId} workspace={workspace} requestId={route.requestId} />
+        )}
+        {route.page === 'review' && <ReviewQueuePage workspace={workspace} />}
         {route.page === 'admin' && (session.account.platformAdmin ? <AdminPage /> : <NotFound />)}
         {route.page === 'notFound' && <NotFound />}
       </AppFrame>
     </LiveProvider>
   );
+}
+
+/** The navigation section a page belongs to. */
+function sectionOf(page: Route['page']): Section {
+  switch (page) {
+    case 'members':
+    case 'admin':
+    case 'review':
+      return page;
+    case 'assets':
+    case 'asset':
+    case 'version':
+      return 'catalog';
+    case 'ingestions':
+    case 'newIngestion':
+    case 'ingestion':
+      return 'ingestion';
+    default:
+      return 'home';
+  }
 }
 
 /** The workspace in the address, else the last one used, else the default, else the first. */

@@ -8,6 +8,7 @@ import io.github.rakshitsharma0402.dataorbit.formats.api.IssueSeverity;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.Disposition;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionView;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.UploadState;
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobState;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -37,13 +38,19 @@ public final class IngestionDtos {
     public record IngestionRequest(String requestId, String connectorId, String assetId, boolean newAsset,
             String targetAssetName, String originalFilename, Long declaredSizeBytes, String formatId,
             Map<String, String> formatOptions, UploadState uploadState, Long sizeBytes, String sha256,
-            Disposition disposition, String jobId, String resultVersionId, Instant quarantineExpiresAt,
-            List<ContentIssue> issues, boolean issuesTruncated, Instant createdAt, Instant updatedAt) {
+            Disposition disposition, String jobId, JobState jobState, String resultVersionId,
+            Instant quarantineExpiresAt, List<ContentIssue> issues, boolean issuesTruncated, Instant createdAt,
+            Instant updatedAt) {
         static IngestionRequest of(IngestionView view) {
+            return of(view, null);
+        }
+
+        /** The request with the current state of its job, if known. */
+        static IngestionRequest of(IngestionView view, JobState jobState) {
             return new IngestionRequest(view.requestId().toString(), view.connectorId(), view.assetId().toString(),
                     view.newAsset(), view.targetAssetName(), view.originalFilename(), view.declaredSizeBytes(),
                     view.formatId(), view.formatOptions(), view.uploadState(), view.sizeBytes(), view.sha256(),
-                    view.disposition(), view.jobId() == null ? null : view.jobId().toString(),
+                    view.disposition(), view.jobId() == null ? null : view.jobId().toString(), jobState,
                     view.resultVersionId() == null ? null : view.resultVersionId().toString(),
                     view.quarantineExpiresAt(), view.issues().stream().map(ContentIssue::of).toList(),
                     view.issuesTruncated(), view.createdAt(), view.updatedAt());

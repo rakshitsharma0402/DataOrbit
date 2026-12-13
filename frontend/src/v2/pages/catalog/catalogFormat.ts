@@ -1,4 +1,4 @@
-import type { StorageTier, VersionState } from '../../api/types.ts';
+import type { FormatId, StorageTier, VersionState } from '../../api/types.ts';
 import type { Tone } from '../../components/toast.ts';
 import { isMessageKey, t } from '../../i18n/messages.ts';
 
@@ -58,3 +58,18 @@ export const catalogApi = {
   tags: (workspaceId: string) => `/api/v2/workspaces/${workspaceId}/asset-tags`,
   members: (workspaceId: string) => `/api/v2/workspaces/${workspaceId}/members`,
 };
+
+const EXTENSIONS: Readonly<Record<string, FormatId>> = {
+  csv: 'csv',
+  tsv: 'csv',
+  json: 'json',
+  jsonl: 'jsonl',
+  ndjson: 'jsonl',
+  parquet: 'parquet',
+};
+
+/** The format suggested by a file name's extension (CSV when unknown). */
+export function formatOf(fileName: string): FormatId {
+  const extension = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase() : '';
+  return EXTENSIONS[extension] ?? 'csv';
+}

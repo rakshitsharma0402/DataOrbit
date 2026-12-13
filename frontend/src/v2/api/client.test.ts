@@ -83,4 +83,40 @@ describe('ApiClient', () => {
     expect(upload?.headers['Idempotency-Key']).toBeUndefined();
     expect(upload?.body).toBe(file);
   });
+  it('streams bytes with measured upload progress and maps a problem response', async () => {
+    const sent: { headers: Record<string, string>; body: unknown }[] = [];
+    let status = 200;
+    class FakeXhr {
+      upload: { onprogress: ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) | null } = { onprogress: null };
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      status = 0;
+      responseText = '';
+      private readonly headers: Record<string, string> = {};
+      open(): void { /* recorded by send */ }
+      setRequestHeader(name: string, value: string): void { this.headers[name] = value; }
+      send(body: unknown): void {
+        sent.push({ headers: this.headers, body });
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 });
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 4, total: 4 });
+        this.status = status;
+        this.responseText = status === 200 ? '{"ok":true}' : JSON.stringify({ code: 'UPLOAD_CONFLICT', status: 409, title: 'x', type: 'x' });
+        this.onload?.();
+      }
+    }
+    const api = new ApiClient(undefined, () => new FakeXhr() as unknown as XMLHttpRequest);
+    api.setCsrfToken('csrf-1');
+    const progress: number[] = [];
+    const blob = new Blob(['abcd']);
+
+    await expect(api.putBytes('/api/v2/x/content', blob, {}, (percent) => { progress.push(percent); })).resolves.toEqual({ ok: true });
+    expect(progress).toEqual([25, 100]);
+    expect(sent[0]?.headers).toMatchObject({ 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': 'csrf-1' });
+    expect(sent[0]?.body).toBe(blob);
+
+    status = 409;
+    const failure = await api.putBytes('/api/v2/x/content', blob, {}, () => undefined).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).code).toBe('UPLOAD_CONFLICT');
+  });
 });

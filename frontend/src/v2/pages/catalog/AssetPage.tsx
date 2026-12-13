@@ -14,6 +14,7 @@ import { t } from '../../i18n/messages.ts';
 import { useLiveEvents } from '../../live/context.ts';
 import { useSession } from '../../session/context.ts';
 import { catalogApi, catalogPaths, formatBytes, formatDate, formatLabel, parseTags, tierLabel, versionTone } from './catalogFormat.ts';
+import { QualityRulesSection } from '../quality/QualityRulesSection.tsx';
 import { UploadVersionDialog } from './UploadVersionDialog.tsx';
 import { useMemberNames } from './useMemberNames.ts';
 
@@ -173,6 +174,7 @@ export function AssetPage({ workspace, assetId }: { workspace: Workspace; assetI
           />
         )}
       </section>
+      {active && <QualityRulesSection workspaceId={workspace.workspaceId} assetId={assetId} canWrite={canWrite} />}
       {/* Mounted only while open, so each opening starts from the asset as it is now. */}
       {editing && <EditAssetDialog
         asset={asset}
