@@ -21,13 +21,13 @@ final class ColumnStats {
         this.name = name;
     }
 
-    void accept(Object value) {
-        if (Values.isEmpty(value)) {
+    void accept(FieldSlot slot) {
+        if (slot.isEmpty()) {
             return;
         }
         nonEmpty++;
         if (numeric) {
-            BigDecimal number = Values.isNested(value) ? null : Values.number(value);
+            BigDecimal number = slot.number();
             if (number == null) {
                 numeric = false;
                 numberMin = null;
@@ -37,9 +37,14 @@ final class ColumnStats {
                 numberMax = numberMax == null || number.compareTo(numberMax) > 0 ? number : numberMax;
             }
         }
-        String text = cut(Values.text(value));
-        textMin = textMin == null || text.compareTo(textMin) < 0 ? text : textMin;
-        textMax = textMax == null || text.compareTo(textMax) > 0 ? text : textMax;
+        String text = slot.text();
+        // Compare the cut text only when it can change an extreme: most values cannot.
+        if (textMin == null || text.compareTo(textMin) < 0) {
+            textMin = cut(text);
+        }
+        if (textMax == null || text.compareTo(textMax) > 0) {
+            textMax = cut(text);
+        }
     }
 
     ColumnProfile finish(long rowCount) {

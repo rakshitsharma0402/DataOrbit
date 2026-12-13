@@ -17,9 +17,8 @@ import java.util.regex.Pattern;
 public final class SchemaBuilder {
 
     private static final int LONGEST_TYPED_TEXT = 40;
-    private static final Pattern INTEGER = Pattern.compile("[+-]?\\d+");
-    private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d+\\.\\d*|\\.\\d+|\\d+)([eE][+-]?\\d+)?");
-    private static final Pattern DATE = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
+    /** Length of {@code yyyy-mm-dd}. */
+    private static final int DATE_LENGTH = 10;
     private static final Pattern TIMESTAMP = Pattern.compile(
             "\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])[T ]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d{1,9})?)?"
                     + "(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?");
@@ -42,6 +41,20 @@ public final class SchemaBuilder {
             nullable.set(i, true);
         } else {
             types.set(i, widen(types.get(i), type));
+        }
+    }
+
+    /**
+     * Records a text value of a field (a CSV field). Same as {@code value(name, typeOfText(text))}, but
+     * skips typing a non-empty value of a field that is already {@code STRING}, since nothing can widen
+     * it further.
+     */
+    public void textValue(String name, String text) {
+        int i = position(name);
+        if (text.isEmpty()) {
+            nullable.set(i, true);
+        } else if (types.get(i) != FieldType.STRING) {
+            types.set(i, widen(types.get(i), typeOfText(text)));
         }
     }
 
@@ -104,19 +117,91 @@ public final class SchemaBuilder {
         if (text.equalsIgnoreCase("true") || text.equalsIgnoreCase("false")) {
             return FieldType.BOOLEAN;
         }
-        if (INTEGER.matcher(text).matches()) {
+        if (isInteger(text)) {
             return FieldType.INTEGER;
         }
-        if (NUMBER.matcher(text).matches()) {
+        if (isNumber(text)) {
             return FieldType.NUMBER;
         }
-        if (DATE.matcher(text).matches()) {
+        if (text.length() == DATE_LENGTH && isDatePrefix(text)) {
             return FieldType.DATE;
         }
-        if (TIMESTAMP.matcher(text).matches()) {
+        if (text.length() > DATE_LENGTH && isDatePrefix(text) && TIMESTAMP.matcher(text).matches()) {
             return FieldType.TIMESTAMP;
         }
         return FieldType.STRING;
+    }
+
+    // Hand-written scanners for the hot path of schema detection (a regular expression per value was
+    // most of the validation time of a large CSV). Digits are ASCII 0-9, as \\d in a Java pattern.
+
+    /** {@code [+-]?\\d+} */
+    static boolean isInteger(String text) {
+        int i = sign(text);
+        int digits = digits(text, i);
+        return digits > 0 && i + digits == text.length();
+    }
+
+    /** {@code [+-]?(\\d+\\.\\d*|\\.\\d+|\\d+)([eE][+-]?\\d+)?} */
+    static boolean isNumber(String text) {
+        int i = sign(text);
+        int before = digits(text, i);
+        i += before;
+        if (i < text.length() && text.charAt(i) == '.') {
+            i++;
+            int after = digits(text, i);
+            if (before == 0 && after == 0) {
+                return false;
+            }
+            i += after;
+        } else if (before == 0) {
+            return false;
+        }
+        if (i < text.length() && (text.charAt(i) == 'e' || text.charAt(i) == 'E')) {
+            i++;
+            i += sign(text, i);
+            int exponent = digits(text, i);
+            if (exponent == 0) {
+                return false;
+            }
+            i += exponent;
+        }
+        return i == text.length();
+    }
+
+    /** Whether the text starts with {@code \\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])}. */
+    static boolean isDatePrefix(String text) {
+        if (text.length() < DATE_LENGTH || digits(text, 0) < 4 || text.charAt(4) != '-' || text.charAt(7) != '-') {
+            return false;
+        }
+        char m1 = text.charAt(5);
+        char m2 = text.charAt(6);
+        char d1 = text.charAt(8);
+        char d2 = text.charAt(9);
+        boolean month = (m1 == '0' && m2 >= '1' && m2 <= '9') || (m1 == '1' && m2 >= '0' && m2 <= '2');
+        boolean day = (d1 == '0' && d2 >= '1' && d2 <= '9') || ((d1 == '1' || d1 == '2') && isDigit(d2))
+                || (d1 == '3' && (d2 == '0' || d2 == '1'));
+        return month && day;
+    }
+
+    private static int sign(String text) {
+        return sign(text, 0);
+    }
+
+    private static int sign(String text, int at) {
+        return at < text.length() && (text.charAt(at) == '+' || text.charAt(at) == '-') ? 1 : 0;
+    }
+
+    private static int digits(String text, int from) {
+        int i = from;
+        while (i < text.length() && isDigit(text.charAt(i))) {
+            i++;
+        }
+        return i - from;
+    }
+
+    private static boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
     }
 
     /** The narrowest type that fits values of both types. */

@@ -8,7 +8,7 @@ import io.github.rakshitsharma0402.dataorbit.quality.api.RuleResult;
 import io.github.rakshitsharma0402.dataorbit.quality.api.RuleSetView;
 import io.github.rakshitsharma0402.dataorbit.quality.api.RuleSeverity;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,33 +23,68 @@ public final class RecordEvaluation {
 
     private final RuleSetView ruleSet;
     private final List<RuleCheck> checks = new ArrayList<>();
-    private final Map<String, ColumnStats> columns = new LinkedHashMap<>();
+    private final Map<String, FieldSlot> slots = new HashMap<>();
+    private final List<ColumnStats> columns = new ArrayList<>();
+    // The slots of the previous record by field position: records of one file usually repeat the
+    // same keys (the same String instances) in the same order, so most fields skip the map lookup.
+    private String[] keys = new String[0];
+    private FieldSlot[] byPosition = new FieldSlot[0];
     private long rowCount;
 
     /** An evaluation of {@code ruleSet}, or of no rules when it is {@code null}. */
     public RecordEvaluation(RuleSetView ruleSet) {
         this.ruleSet = ruleSet;
         if (ruleSet != null) {
-            ruleSet.rules().forEach(rule -> checks.add(new RuleCheck(rule)));
+            ruleSet.rules().forEach(rule -> {
+                String column = rule.definition().column();
+                checks.add(new RuleCheck(rule, column == null ? null : slots.computeIfAbsent(column, FieldSlot::new)));
+            });
         }
     }
 
     /** Feeds one record. */
     public void accept(DataRecord record) {
         rowCount++;
+        int position = 0;
         for (Map.Entry<String, Object> field : record.values().entrySet()) {
-            ColumnStats stats = columns.get(field.getKey());
-            if (stats == null && columns.size() < MAX_PROFILED_COLUMNS) {
-                stats = new ColumnStats(field.getKey());
-                columns.put(field.getKey(), stats);
+            String key = field.getKey();
+            FieldSlot slot = position < keys.length && keys[position] == key ? byPosition[position] : slotOf(key);
+            if (position >= keys.length) {
+                keys = java.util.Arrays.copyOf(keys, Math.max(8, keys.length * 2));
+                byPosition = java.util.Arrays.copyOf(byPosition, keys.length);
             }
-            if (stats != null) {
-                stats.accept(field.getValue());
+            keys[position] = key;
+            byPosition[position] = slot;
+            position++;
+            if (slot == null) {
+                continue;
+            }
+            slot.set(rowCount, field.getValue());
+            if (slot.stats() != null) {
+                slot.stats().accept(slot);
             }
         }
         for (RuleCheck check : checks) {
-            check.accept(record);
+            check.accept(record, rowCount);
         }
+    }
+
+    /** The slot of a field, created (and profiled while fewer than the limit are) on first sight. */
+    private FieldSlot slotOf(String key) {
+        FieldSlot slot = slots.get(key);
+        if (slot == null) {
+            if (columns.size() >= MAX_PROFILED_COLUMNS) {
+                return null;
+            }
+            slot = new FieldSlot(key);
+            slots.put(key, slot);
+        }
+        if (slot.stats() == null && columns.size() < MAX_PROFILED_COLUMNS) {
+            ColumnStats stats = new ColumnStats(slot.name());
+            slot.profile(stats);
+            columns.add(stats);
+        }
+        return slot;
     }
 
     /** The results, outcome and profile after the last record. */
@@ -65,7 +100,7 @@ public final class RecordEvaluation {
                     && check.rule().definition().severity() == RuleSeverity.ERROR;
         }
         QualityOutcome outcome = error ? QualityOutcome.ERROR : failed ? QualityOutcome.FAILED : QualityOutcome.PASSED;
-        List<ColumnProfile> profiles = columns.values().stream().map(c -> c.finish(rowCount)).toList();
+        List<ColumnProfile> profiles = columns.stream().map(c -> c.finish(rowCount)).toList();
         return new QualityEvaluation(ruleSet, results, outcome, rowCount, profiles);
     }
 }

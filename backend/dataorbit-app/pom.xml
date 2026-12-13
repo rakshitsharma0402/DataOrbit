@@ -154,7 +154,7 @@
                     <execution>
                         <id>default-test</id>
                         <configuration>
-                            <excludedGroups>large-file</excludedGroups>
+                            <excludedGroups>large-file,large-file-v2</excludedGroups>
                         </configuration>
                     </execution>
                 </executions>
@@ -233,8 +233,10 @@
     <profiles>
         <!--
           mvn -f backend/pom.xml -P large-file verify
-          Adds a second test run with only the large-file test, in a JVM capped at 128 MiB of heap: a
+          Adds a test run with only the V1 large-file test, in a JVM capped at 128 MiB of heap: a
           250 MB upload, Execute and download that completes there cannot have been buffered whole.
+          A second run takes the v2 ingestion path (V2LargeFileIngestionTest, specification 08) in a
+          JVM capped at 256 MiB.
         -->
         <profile>
             <id>large-file</id>
@@ -252,6 +254,16 @@
                                 <configuration>
                                     <groups>large-file</groups>
                                     <argLine>-Xmx128m</argLine>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>large-file-v2</id>
+                                <goals>
+                                    <goal>test</goal>
+                                </goals>
+                                <configuration>
+                                    <groups>large-file-v2</groups>
+                                    <argLine>-Xmx256m --enable-native-access=ALL-UNNAMED</argLine>
                                 </configuration>
                             </execution>
                         </executions>

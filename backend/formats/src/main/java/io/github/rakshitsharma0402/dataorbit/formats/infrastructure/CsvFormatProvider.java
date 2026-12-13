@@ -184,7 +184,7 @@ public final class CsvFormatProvider implements DataFormatProvider {
                     }
                     if (fields.size() == header[0].length) {
                         for (int i = 0; i < fields.size(); i++) {
-                            schema.value(header[0][i], SchemaBuilder.typeOfText(fields.get(i)));
+                            schema.textValue(header[0][i], fields.get(i));
                         }
                         schema.endRecord(names[0]);
                     }
