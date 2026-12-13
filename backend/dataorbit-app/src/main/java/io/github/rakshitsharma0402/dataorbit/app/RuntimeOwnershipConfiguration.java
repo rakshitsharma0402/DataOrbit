@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.core.env.Environment;
 
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.OwnershipWatch;
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnership;
 import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
 
 /**
@@ -38,16 +40,16 @@ class RuntimeOwnershipConfiguration {
         return ownership;
     }
 
+    /** The run ID in the kernel's type: runtime ownership belongs to {@code execution} (specification 01, section 5). */
     @Bean
-    ApplicationRunId applicationRunId(RuntimeOwnership ownership) {
+    io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId kernelApplicationRunId(RuntimeOwnership ownership) {
         return ownership.runId();
     }
 
-    /** The same run ID in the kernel's type, for the v2 modules, which do not depend on {@code status}. */
+    /** The same run ID in the V1 type, for the V1 modules until they retire in M6. */
     @Bean
-    io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId kernelApplicationRunId(
-            ApplicationRunId applicationRunId) {
-        return new io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId(applicationRunId.value());
+    ApplicationRunId applicationRunId(io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId runId) {
+        return new ApplicationRunId(runId.value());
     }
 
     @Bean(destroyMethod = "close")

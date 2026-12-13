@@ -26,7 +26,7 @@ class ArchitectureTest {
     private static final Set<String> V1_CLASSES_TO_MOVE = Set.of(
             "InvalidStartupSettingFailureAnalyzer", "JdbcClassificationPolicyRevisions", "JdbcJobCommands",
             "JdbcMaintenanceCommands", "JdbcStatusQueries", "JdbcUploadCommands", "MaintenanceScheduler",
-            "OwnershipWatch", "RuntimeOwnership", "RuntimeOwnershipException", "RuntimeOwnershipFailureAnalyzer",
+            "RuntimeOwnershipFailureAnalyzer",
             "api/ApiError", "api/ApiErrorHandler", "api/DatasetController", "api/InvalidRequestException",
             "api/ProcessingController", "api/UnsupportedUploadTypeException", "api/UploadController",
             "api/VersionController");

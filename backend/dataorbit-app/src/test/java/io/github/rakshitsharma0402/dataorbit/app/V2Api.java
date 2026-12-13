@@ -150,6 +150,15 @@ final class V2Api implements AutoCloseable {
         return field(created.body(), "accountId");
     }
 
+    /** Adds an account to a workspace with a role, as the administrator. */
+    void addMember(Client admin, String workspace, String accountId, String role) throws IOException, InterruptedException {
+        HttpResponse<String> added = post(admin, "/api/v2/workspaces/" + workspace + "/members",
+                json(Map.of("accountId", accountId, "role", role)));
+        if (added.statusCode() != 201) {
+            throw new IllegalStateException("add member returned " + added.statusCode() + ": " + added.body());
+        }
+    }
+
     String defaultWorkspace() {
         return jdbc().sql("SELECT workspace_id::text FROM identity_workspaces WHERE is_default").query(String.class).single();
     }

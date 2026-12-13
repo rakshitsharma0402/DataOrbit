@@ -1,19 +1,19 @@
-package io.github.rakshitsharma0402.dataorbit.app;
+package io.github.rakshitsharma0402.dataorbit.execution.infrastructure;
 
 /**
  * Another DataOrbit backend already owns this database (ADR-0002). Startup stops before this
  * process accepts any work.
  */
-final class RuntimeOwnershipException extends RuntimeException {
+public final class RuntimeOwnershipException extends RuntimeException {
 
     private final String database;
 
-    RuntimeOwnershipException(String database) {
+    public RuntimeOwnershipException(String database) {
         super("Another DataOrbit backend already owns database '" + database + "'.");
         this.database = database;
     }
 
-    String database() {
+    public String database() {
         return database;
     }
 }

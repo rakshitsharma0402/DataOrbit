@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.app;
+package io.github.rakshitsharma0402.dataorbit.execution.infrastructure;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -19,10 +19,10 @@ import org.slf4j.LoggerFactory;
  * runs the shutdown action once. This checks our own lock; it never guesses whether another
  * process is alive.
  */
-final class OwnershipWatch implements AutoCloseable {
+public final class OwnershipWatch implements AutoCloseable {
 
     /** How often the lock is checked. */
-    static final Duration INTERVAL = Duration.ofSeconds(5);
+    public static final Duration INTERVAL = Duration.ofSeconds(5);
 
     private static final Logger LOG = LoggerFactory.getLogger(OwnershipWatch.class);
 
@@ -31,7 +31,7 @@ final class OwnershipWatch implements AutoCloseable {
     private final AtomicBoolean lost = new AtomicBoolean();
     private final ScheduledExecutorService scheduler;
 
-    OwnershipWatch(BooleanSupplier stillHeld, Runnable onLost, Duration interval) {
+    public OwnershipWatch(BooleanSupplier stillHeld, Runnable onLost, Duration interval) {
         this.stillHeld = Objects.requireNonNull(stillHeld, "stillHeld");
         this.onLost = Objects.requireNonNull(onLost, "onLost");
         this.scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -48,7 +48,7 @@ final class OwnershipWatch implements AutoCloseable {
      *
      * @return whether it is still held; once it has been found lost, always {@code false}
      */
-    boolean check() {
+    public boolean check() {
         if (lost.get()) {
             return false;
         }
@@ -71,7 +71,7 @@ final class OwnershipWatch implements AutoCloseable {
     }
 
     /** Whether the lock has been found lost. */
-    boolean lost() {
+    public boolean lost() {
         return lost.get();
     }
 

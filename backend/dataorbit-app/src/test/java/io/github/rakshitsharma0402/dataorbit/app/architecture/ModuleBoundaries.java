@@ -67,9 +67,10 @@ final class ModuleBoundaries {
     private static final Pattern SQL_STATEMENT =
             Pattern.compile("^\\s*(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|TRUNCATE|MERGE)\\b",
                     Pattern.CASE_INSENSITIVE);
-    // "ON CONFLICT ... DO UPDATE SET" updates the INSERT's own table, so "DO UPDATE" names no table.
+    // "ON CONFLICT ... DO UPDATE SET" updates the INSERT's own table, so "DO UPDATE" names no table;
+    // the row locks "FOR UPDATE" and "FOR NO KEY UPDATE" name none either.
     private static final Pattern TABLE_REFERENCE = Pattern.compile(
-            "(?<![:\\w])(?:FROM|JOIN|INTO|(?<!DO\\s)UPDATE|TABLE|TRUNCATE)\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+|ONLY\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
+            "(?<![:\\w])(?:FROM|JOIN|INTO|(?<!DO\\s)(?<!FOR\\s)(?<!KEY\\s)UPDATE|TABLE|TRUNCATE)\\s+(?:IF\\s+(?:NOT\\s+)?EXISTS\\s+|ONLY\\s+)?([A-Za-z_][A-Za-z0-9_]*)",
             Pattern.CASE_INSENSITIVE);
     private static final Set<String> NOT_TABLES = Set.of("if", "only", "select", "lateral", "unnest");
     private static final Set<String> TRIGGER_EVENT_WORDS = Set.of("on", "or", "of");
@@ -213,7 +214,9 @@ final class ModuleBoundaries {
             String name = matcher.group(1).toLowerCase(Locale.ROOT);
             // "FROM read_parquet(...)" calls a table function (DuckDB in processing); it names no table.
             boolean functionCall = text.substring(matcher.end()).stripLeading().startsWith("(");
-            if (!NOT_TABLES.contains(name) && !functionCall) {
+            // PostgreSQL's own catalog ("FROM pg_locks", the runtime ownership check) belongs to no module.
+            boolean systemCatalog = name.startsWith("pg_");
+            if (!NOT_TABLES.contains(name) && !functionCall && !systemCatalog) {
                 tables.add(name);
             }
         }

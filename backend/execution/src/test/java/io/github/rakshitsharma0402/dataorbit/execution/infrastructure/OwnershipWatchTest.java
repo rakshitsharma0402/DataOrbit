@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.app;
+package io.github.rakshitsharma0402.dataorbit.execution.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

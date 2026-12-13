@@ -66,10 +66,10 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(9);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(11);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true");
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true");
                 for (String table : List.of("datasets", "processing_jobs", "processing_events",
                         "classification_policies", "maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();
@@ -84,8 +84,9 @@ class LifecycleSchemaTest {
                     + " AND (data_type LIKE 'timestamp%' OR column_name LIKE '%\\_at')"
                     + " AND table_name <> 'flyway_schema_history'");
 
-            // 12 in the V1 tables, 15 in the v2 identity and platform tables (V4, V5).
-            assertThat(columns).hasSize(40).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
+            // 12 in the V1 tables, 15 in the v2 identity and platform tables (V4, V5), 13 in the catalog,
+            // formats and maintenance tables (V6 to V8), 8 in the job tables (V10).
+            assertThat(columns).hasSize(48).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
         }
 
         @Test

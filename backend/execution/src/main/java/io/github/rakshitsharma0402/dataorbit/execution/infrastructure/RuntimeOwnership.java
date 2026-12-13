@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.app;
+package io.github.rakshitsharma0402.dataorbit.execution.infrastructure;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -8,7 +8,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Objects;
 
-import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 
 /**
  * Exclusive runtime ownership of the database (ADR-0002).
@@ -18,10 +18,10 @@ import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
  * released by PostgreSQL if the connection or the process dies. While it is held, no other DataOrbit
  * backend can own the same database. The run ID is created only once the lock is held.
  */
-final class RuntimeOwnership implements AutoCloseable {
+public final class RuntimeOwnership implements AutoCloseable {
 
     /** The advisory-lock key, the bytes of "DataOrb1" (decision AR). Visible in {@code pg_locks}. */
-    static final long LOCK_KEY = 0x446174614F726231L;
+    public static final long LOCK_KEY = 0x446174614F726231L;
 
     private final Connection connection;
     private final ApplicationRunId runId;
@@ -41,7 +41,7 @@ final class RuntimeOwnership implements AutoCloseable {
      * @throws RuntimeOwnershipException if another session already holds the lock
      * @throws IllegalStateException if the connection or the lock query fails
      */
-    static RuntimeOwnership acquire(String url, String username, String password) {
+    public static RuntimeOwnership acquire(String url, String username, String password) {
         Objects.requireNonNull(url, "url");
         Connection connection;
         try {
@@ -75,17 +75,17 @@ final class RuntimeOwnership implements AutoCloseable {
     }
 
     /** This run's identity; it exists only while the lock is held. */
-    ApplicationRunId runId() {
+    public ApplicationRunId runId() {
         return runId;
     }
 
     /** The name of the owned database. */
-    String database() {
+    public String database() {
         return database;
     }
 
     /** The PostgreSQL backend process of the lock session. */
-    int backendPid() {
+    public int backendPid() {
         return backendPid;
     }
 
@@ -93,7 +93,7 @@ final class RuntimeOwnership implements AutoCloseable {
      * Whether this session still holds the lock, read from {@code pg_locks}. A lost connection, a
      * terminated session or any query failure counts as not held.
      */
-    boolean stillHeld() {
+    public boolean stillHeld() {
         String sql = "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted"
                 + " AND pid = pg_backend_pid() AND classid::bigint = ? AND objid::bigint = ? AND objsubid = 1)";
         try (PreparedStatement check = connection.prepareStatement(sql)) {
