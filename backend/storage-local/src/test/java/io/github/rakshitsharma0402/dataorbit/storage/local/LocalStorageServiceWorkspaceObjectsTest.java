@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.rakshitsharma0402.dataorbit.storage.api.AssetVersionObject;
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
+import io.github.rakshitsharma0402.dataorbit.storage.api.IngestionUploadObject;
 import io.github.rakshitsharma0402.dataorbit.storage.api.JobArtifactObject;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectCondition;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence;
@@ -84,6 +85,20 @@ class LocalStorageServiceWorkspaceObjectsTest {
         assertThat(written.reference().objectKey())
                 .isEqualTo("workspaces/" + WORKSPACE + "/jobs/" + JOB + "/" + ATTEMPT + "/output-1");
         assertThat(root.resolve(written.reference().objectKey())).hasBinaryContent(CONTENT);
+    }
+
+    @Test
+    void writesAnIngestionUploadUnderItsRequestAndAttemptAndRemovesItWithEvidence() throws Exception {
+        ObjectWriteResult written = storage.write(
+                new ObjectWriteRequest(new IngestionUploadObject(WORKSPACE, JOB, ATTEMPT), 1_000),
+                new ByteArrayInputStream(CONTENT));
+
+        assertThat(written.reference().objectKey())
+                .isEqualTo("workspaces/" + WORKSPACE + "/ingestion/" + JOB + "/uploads/" + ATTEMPT + "/content");
+        assertThat(root.resolve(written.reference().objectKey())).hasBinaryContent(CONTENT);
+        assertThat(storage.remove(new VerifiedRemovalRequest(written.reference(), written.sizeBytes(), written.sha256())))
+                .isEqualTo(CleanupResult.REMOVED);
+        assertThat(root.resolve(written.reference().objectKey())).doesNotExist();
     }
 
     @Test

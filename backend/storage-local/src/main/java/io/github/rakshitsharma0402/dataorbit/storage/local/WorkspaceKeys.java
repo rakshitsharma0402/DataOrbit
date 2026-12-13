@@ -1,7 +1,5 @@
 package io.github.rakshitsharma0402.dataorbit.storage.local;
 
-import io.github.rakshitsharma0402.dataorbit.storage.api.AssetVersionObject;
-import io.github.rakshitsharma0402.dataorbit.storage.api.JobArtifactObject;
 import io.github.rakshitsharma0402.dataorbit.storage.api.WorkspaceObject;
 import java.util.List;
 
@@ -24,12 +22,7 @@ final class WorkspaceKeys {
 
     /** The key of a new workspace object. */
     static String keyOf(WorkspaceObject target) {
-        return switch (target) {
-            case AssetVersionObject version -> WORKSPACES + version.workspaceId() + "/assets/" + version.assetId()
-                    + "/versions/" + version.versionId() + "/content";
-            case JobArtifactObject artifact -> WORKSPACES + artifact.workspaceId() + "/jobs/" + artifact.jobId() + "/"
-                    + artifact.attemptId() + "/" + artifact.artifactName();
-        };
+        return target.objectKey();
     }
 
     /** Whether a key is a workspace object or a V1 retained object, the objects {@code remove} accepts. */
