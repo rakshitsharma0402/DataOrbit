@@ -12,17 +12,63 @@
 
     <artifactId>ingestion</artifactId>
     <name>DataOrbit Ingestion</name>
-    <description>Initialize and Upload, attempt claims, verified STAGED metadata.</description>
+    <description>v2 ingestion requests, the file-upload connector and the ingestion job handler; the V1 upload service until M6.</description>
 
     <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>kernel</artifactId>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>storage-api</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>status</artifactId>
+            <artifactId>catalog</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>formats</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>execution</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>extensions</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lineage</artifactId>
+        </dependency>
+        <!--
+          The V1 upload service (root package) uses the V1 status module until M6 retires it. Optional, so
+          status does not reach the modules that use the v2 ingestion contracts (web); the application
+          assembly depends on status itself.
+        -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>status</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Plain SQL with JdbcClient (ADR-0001) and short transactions. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <!-- Format options and the bounded validation report are stored as JSON. -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -38,8 +84,9 @@
     <build>
         <plugins>
             <!--
-              Dependency direction (handbook chapter 05).
-              Allowed DataOrbit modules: storage-api, status.
+              Dependency direction (specification 01, section 6). Allowed DataOrbit modules: kernel,
+              storage-api, classification, catalog, formats, quality, execution, extensions, lineage;
+              validation through catalog and formats until M6; status for the V1 upload service until M6.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
             -->
             <plugin>
@@ -54,12 +101,21 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>ingestion may depend only on these DataOrbit modules: storage-api, status. See docs/book/chapters/05-the-modular-monolith-and-its-boundaries.md.</message>
+                                    <message>ingestion may depend only on these DataOrbit modules: kernel, storage-api, classification, catalog, formats, validation, quality, execution, extensions, lineage, status (V1, until M6). See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
                                     <includes>
+                                        <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:storage-api</include>
+                                        <include>${project.groupId}:classification</include>
+                                        <include>${project.groupId}:catalog</include>
+                                        <include>${project.groupId}:formats</include>
+                                        <include>${project.groupId}:validation</include>
+                                        <include>${project.groupId}:quality</include>
+                                        <include>${project.groupId}:execution</include>
+                                        <include>${project.groupId}:extensions</include>
+                                        <include>${project.groupId}:lineage</include>
                                         <include>${project.groupId}:status</include>
                                     </includes>
                                 </bannedDependencies>

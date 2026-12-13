@@ -30,4 +30,9 @@ public record JobArtifactObject(UUID workspaceId, UUID jobId, UUID attemptId, St
                     "artifactName must be a lowercase letter or digit followed by up to 63 lowercase letters, digits, '_' or '-'");
         }
     }
+
+    @Override
+    public String objectKey() {
+        return WORKSPACES + workspaceId + "/jobs/" + jobId + "/" + attemptId + "/" + artifactName;
+    }
 }

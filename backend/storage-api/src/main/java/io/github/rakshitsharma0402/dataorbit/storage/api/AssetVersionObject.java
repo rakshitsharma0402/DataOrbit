@@ -18,4 +18,9 @@ public record AssetVersionObject(UUID workspaceId, UUID assetId, UUID versionId)
         Objects.requireNonNull(assetId, "assetId");
         Objects.requireNonNull(versionId, "versionId");
     }
+
+    @Override
+    public String objectKey() {
+        return WORKSPACES + workspaceId + "/assets/" + assetId + "/versions/" + versionId + "/content";
+    }
 }

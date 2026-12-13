@@ -44,7 +44,7 @@ final class ModuleBoundaries {
     /** The v2 modules with the api/application/domain/infrastructure layout. */
     static final Set<String> LAYERED_MODULES = Set.of(
             "kernel", "identity", "execution", "catalog", "formats", "quality", "extensions", "lineage",
-            "governance", "observability", "processing", "pipelines", "delivery", "web");
+            "governance", "observability", "processing", "ingestion", "pipelines", "delivery", "web");
 
     /** Table prefix per v2 module (specification 02, section 1.1); empty for modules without tables. */
     static final Map<String, Optional<String>> TABLE_PREFIXES = Map.ofEntries(
@@ -55,6 +55,7 @@ final class ModuleBoundaries {
             Map.entry("formats", Optional.of("formats_")),
             Map.entry("quality", Optional.of("quality_")),
             Map.entry("lineage", Optional.of("lineage_")),
+            Map.entry("ingestion", Optional.of("ingestion_")),
             Map.entry("governance", Optional.of("governance_")),
             Map.entry("observability", Optional.of("observability_")),
             Map.entry("pipelines", Optional.of("pipelines_")),

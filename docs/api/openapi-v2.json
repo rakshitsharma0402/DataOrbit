@@ -266,6 +266,35 @@
         "x-permission" : "platform.admin"
       }
     },
+    "/api/v2/connectors" : {
+      "get" : {
+        "operationId" : "connectorList",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListBodyConnector"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          }
+        },
+        "tags" : [ "connector-controller" ]
+      }
+    },
     "/api/v2/session" : {
       "delete" : {
         "operationId" : "sessionLogout",
@@ -1834,6 +1863,510 @@
         "x-permission" : "asset.read"
       }
     },
+    "/api/v2/workspaces/{workspaceId}/ingestion-requests" : {
+      "get" : {
+        "operationId" : "ingestionList",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageBodyIngestionRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "workspace.read"
+      },
+      "post" : {
+        "operationId" : "ingestionCreate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateIngestionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestionRequest"
+                }
+              }
+            },
+            "description" : "Created; Location names the new resource"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST, FORMAT_NOT_SUPPORTED",
+            "x-error-codes" : [ "INVALID_REQUEST", "FORMAT_NOT_SUPPORTED" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, ASSET_NAME_TAKEN",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "ASSET_NAME_TAKEN" ]
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UPLOAD_TOO_LARGE",
+            "x-error-codes" : [ "UPLOAD_TOO_LARGE" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "ingestion.create"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/ingestion-requests/{requestId}" : {
+      "get" : {
+        "operationId" : "ingestionFind",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requestId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestionRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, INGESTION_REQUEST_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "INGESTION_REQUEST_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "workspace.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/ingestion-requests/{requestId}/content" : {
+      "put" : {
+        "operationId" : "ingestionUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requestId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Content-SHA256",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestionRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, INGESTION_REQUEST_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "INGESTION_REQUEST_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UPLOAD_CONFLICT, UPLOAD_INCOMPLETE, UPLOAD_RECOVERY_REQUIRED",
+            "x-error-codes" : [ "UPLOAD_CONFLICT", "UPLOAD_INCOMPLETE", "UPLOAD_RECOVERY_REQUIRED" ]
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UPLOAD_TOO_LARGE",
+            "x-error-codes" : [ "UPLOAD_TOO_LARGE" ]
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CONTENT_CHECKSUM_MISMATCH",
+            "x-error-codes" : [ "CONTENT_CHECKSUM_MISMATCH" ]
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "SERVICE_UNAVAILABLE",
+            "x-error-codes" : [ "SERVICE_UNAVAILABLE" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "ingestion.create"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/ingestion-requests/{requestId}/submit" : {
+      "post" : {
+        "operationId" : "ingestionSubmit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requestId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, INGESTION_REQUEST_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "INGESTION_REQUEST_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, UPLOAD_INCOMPLETE, UPLOAD_RECOVERY_REQUIRED, INGESTION_ALREADY_FINISHED, JOB_CONFLICT",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "UPLOAD_INCOMPLETE", "UPLOAD_RECOVERY_REQUIRED", "INGESTION_ALREADY_FINISHED", "JOB_CONFLICT" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "ingestion.create"
+      }
+    },
     "/api/v2/workspaces/{workspaceId}/jobs" : {
       "get" : {
         "operationId" : "jobList",
@@ -2805,6 +3338,57 @@
           }
         }
       },
+      "Connector" : {
+        "type" : "object",
+        "properties" : {
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "PUSHED_CONTENT", "CLIENT_CHECKSUM", "DECLARED_SIZE", "FORMAT_DETECTION" ]
+            }
+          },
+          "configurationFields" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "connectorId" : {
+            "type" : "string"
+          },
+          "contractVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "SOURCE", "DESTINATION" ]
+          },
+          "displayName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ContentIssue" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "lineNumber" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "ERROR", "WARNING" ]
+          }
+        }
+      },
       "CreateAccountRequest" : {
         "type" : "object",
         "properties" : {
@@ -2846,6 +3430,36 @@
           }
         }
       },
+      "CreateIngestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "connectorId" : {
+            "type" : "string"
+          },
+          "declaredSizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "formatId" : {
+            "type" : "string"
+          },
+          "formatOptions" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "originalFilename" : {
+            "type" : "string"
+          },
+          "targetAssetId" : {
+            "type" : "string"
+          },
+          "targetAssetName" : {
+            "type" : "string"
+          }
+        }
+      },
       "CreateWorkspaceRequest" : {
         "type" : "object",
         "properties" : {
@@ -2867,6 +3481,84 @@
           "purgeAfter" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "IngestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "assetId" : {
+            "type" : "string"
+          },
+          "connectorId" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "declaredSizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "disposition" : {
+            "type" : "string",
+            "enum" : [ "NONE", "REGISTERED", "QUARANTINED", "EXPIRED" ]
+          },
+          "formatId" : {
+            "type" : "string"
+          },
+          "formatOptions" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "issues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContentIssue"
+            }
+          },
+          "issuesTruncated" : {
+            "type" : "boolean"
+          },
+          "jobId" : {
+            "type" : "string"
+          },
+          "newAsset" : {
+            "type" : "boolean"
+          },
+          "originalFilename" : {
+            "type" : "string"
+          },
+          "quarantineExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "resultVersionId" : {
+            "type" : "string"
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "targetAssetName" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "uploadState" : {
+            "type" : "string",
+            "enum" : [ "INITIALIZED", "UPLOADING", "STAGED", "RECOVERY_REQUIRED" ]
           }
         }
       },
@@ -2991,6 +3683,17 @@
           "nextSequence" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "ListBodyConnector" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Connector"
+            }
           }
         }
       },
@@ -3129,6 +3832,20 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AssetVersion"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/Metadata"
+          }
+        }
+      },
+      "PageBodyIngestionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IngestionRequest"
             }
           },
           "page" : {

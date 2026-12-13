@@ -109,7 +109,7 @@ public final class CatalogService implements AssetCommands, AssetVersionCommands
         String description = CatalogRules.description(asset.description());
         List<String> tags = CatalogRules.tags(asset.tags());
         Instant now = now();
-        AssetView created = new AssetView(AssetId.random(), context.workspaceId(), name, asset.type(), description,
+        AssetView created = new AssetView(asset.assetId() == null ? AssetId.random() : asset.assetId(), context.workspaceId(), name, asset.type(), description,
                 asset.owner(), tags, AssetState.ACTIVE, null, 0, now, now, null);
         return transactions.execute(status -> {
             boolean inserted;
@@ -290,6 +290,12 @@ public final class CatalogService implements AssetCommands, AssetVersionCommands
     public AssetView findAsset(WorkspaceContext context, AssetId assetId) {
         access.require(context, Permission.ASSET_READ);
         return repository.findAsset(context.workspaceId(), assetId).orElseThrow(() -> assetNotFound(assetId));
+    }
+
+    @Override
+    public Optional<AssetView> findLiveAssetByName(WorkspaceContext context, String name) {
+        access.require(context, Permission.ASSET_READ);
+        return repository.findLiveAssetByName(context.workspaceId(), name.strip());
     }
 
     @Override

@@ -2,7 +2,7 @@
 
 ADRs record decisions made while implementing DataOrbit. They are numbered, short, and never rewritten after acceptance: a later decision supersedes an earlier one by adding a new ADR and marking the old one `Superseded by ADR-NNNN`.
 
-**Scope.** The engineering handbook (`docs/book/`) is the approved architecture baseline for V1, and the v2 engineering book (`docs/book/v2/`) for v2. ADR-0007 to ADR-0016 record the v2 decisions of the book's Appendix A, entries 67 to 76; ADR-0017 records the v2 module layout chosen in V2 M0; ADR-0018 the v2 storage contract (V2 M2). ADRs cover choices the handbook explicitly leaves to implementation time (persistence technology, ownership mechanism, attribution mechanism, parser selection, version mapping). An ADR must not change an approved invariant. If a change would alter one, label the work `architecture change` and review it before implementing, as the GitHub Engineering Standard requires.
+**Scope.** The engineering handbook (`docs/book/`) is the approved architecture baseline for V1, and the v2 engineering book (`docs/book/v2/`) for v2. ADR-0007 to ADR-0016 record the v2 decisions of the book's Appendix A, entries 67 to 76; ADR-0017 records the v2 module layout chosen in V2 M0; ADR-0018 the v2 storage contract (V2 M2); ADR-0019 the ingestion upload objects (V2 M3). ADRs cover choices the handbook explicitly leaves to implementation time (persistence technology, ownership mechanism, attribution mechanism, parser selection, version mapping). An ADR must not change an approved invariant. If a change would alter one, label the work `architecture change` and review it before implementing, as the GitHub Engineering Standard requires.
 
 | ADR | Title | Status |
 |---|---|---|
@@ -24,6 +24,7 @@ ADRs record decisions made while implementing DataOrbit. They are numbered, shor
 | [0016](0016-no-tool-attribution.md) | No tool attribution in the project | Accepted |
 | [0017](0017-v2-module-layout-and-table-ownership.md) | v2 module layout and table ownership | Accepted |
 | [0018](0018-storage-contract-v2.md) | Storage contract v2: workspace objects and verified removal | Accepted |
+| [0019](0019-ingestion-upload-objects.md) | Ingestion upload objects in the workspace layout | Accepted |
 
 ## Template
 

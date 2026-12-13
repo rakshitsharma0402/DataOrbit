@@ -92,5 +92,10 @@ dataorbit:
   catalog:
     deletion-retention: 7d
 
+  # V2 ingestion: a file that fails its format check is kept in quarantine this long, then the
+  # QUARANTINE_EXPIRY task removes it after verifying size and SHA-256. Between 1 hour and 365 days.
+  ingestion:
+    quarantine-retention: 7d
+
   # storage.root has no default: set DATAORBIT_STORAGE_ROOT or use a local config/application.yml
   # (docs/setup.md).

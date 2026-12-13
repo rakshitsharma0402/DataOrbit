@@ -27,6 +27,9 @@ public interface CatalogRepository {
 
     Optional<AssetView> findAsset(WorkspaceId workspaceId, AssetId assetId);
 
+    /** The ACTIVE asset whose name equals {@code name} ignoring case. */
+    Optional<AssetView> findLiveAssetByName(WorkspaceId workspaceId, String name);
+
     /** Locks the asset row for the rest of the transaction (serializes version numbering and deletion). */
     Optional<AssetView> lockAsset(WorkspaceId workspaceId, AssetId assetId);
 

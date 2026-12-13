@@ -149,7 +149,7 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 
 `catalog` depends on `formats` so that a version uploaded directly to an asset (M2, #104) is checked and its schema registered in the same request. `formats` does not depend on `catalog`: it knows asset and version IDs only as values, and its tables reference the catalog's version rows by foreign key, which the catalog's migration adds after both tables exist. M3 ingestion builds on the same `formats` commands.
 
-Until M3 replaces the V1 `ingestion` module, `web` has `ingestion` on its allow-list but does not depend on it: the V1 module would bring the V1 `status` module with it.
+The v2 ingestion contracts (M3) live in the `api` package of `ingestion` beside the V1 upload service, which stays in the module's root package until M6. `ingestion` depends on the V1 `status` module only as an optional dependency, so `web` uses the v2 contracts without reaching `status`.
 
 Example for `quality`:
 

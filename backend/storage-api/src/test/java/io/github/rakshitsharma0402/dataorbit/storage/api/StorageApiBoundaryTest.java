@@ -55,7 +55,7 @@ class StorageApiBoundaryTest {
 
         assertThat(types).contains(
                 StorageService.class, StorageReference.class, StagingRequest.class, ObjectWriteRequest.class,
-                AssetVersionObject.class, JobArtifactObject.class, VerifiedRemovalRequest.class);
+                AssetVersionObject.class, JobArtifactObject.class, IngestionUploadObject.class, VerifiedRemovalRequest.class);
         assertThat(violations).isEmpty();
     }
 
