@@ -27,6 +27,11 @@ export function LiveProvider({
           listener.onEvent(event);
         });
       },
+      onProgress: (progress) => {
+        listeners.current.forEach((listener) => {
+          listener.onProgress?.(progress);
+        });
+      },
       onReconnect: () => {
         listeners.current.forEach((listener) => {
           listener.onReconnect();

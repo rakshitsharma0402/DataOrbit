@@ -183,3 +183,7 @@ a.do-button { display: inline-flex; align-items: center; text-decoration: none; 
 .do-details dt { font-weight: 600; }
 .do-details dd { margin: 0; overflow-wrap: anywhere; }
 .do-hash { overflow-wrap: anywhere; }
+
+.do-progress { width: min(28rem, 100%); height: 1rem; accent-color: var(--do-accent); }
+.do-rule { display: grid; gap: var(--do-space-2); margin-bottom: var(--do-space-3); }
+.do-rule .do-field { margin: 0; }

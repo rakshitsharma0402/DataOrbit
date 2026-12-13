@@ -195,6 +195,149 @@ export interface VersionSchema {
   change: SchemaChangeBody | null;
 }
 
+export type UploadState = 'INITIALIZED' | 'UPLOADING' | 'STAGED' | 'RECOVERY_REQUIRED';
+export type Disposition = 'NONE' | 'REGISTERED' | 'QUARANTINED' | 'EXPIRED';
+export type JobState = 'QUEUED' | 'RUNNING' | 'RETRY_PENDING' | 'RECOVERY_REQUIRED' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+
+export interface ContentIssue {
+  code: string;
+  severity: 'ERROR' | 'WARNING';
+  message: string;
+  lineNumber: number | null;
+}
+
+export interface IngestionRequest {
+  requestId: string;
+  connectorId: string;
+  assetId: string;
+  newAsset: boolean;
+  targetAssetName: string | null;
+  originalFilename: string | null;
+  declaredSizeBytes: number | null;
+  formatId: string;
+  formatOptions: Record<string, string>;
+  uploadState: UploadState;
+  sizeBytes: number | null;
+  sha256: string | null;
+  disposition: Disposition;
+  jobId: string | null;
+  jobState: JobState | null;
+  resultVersionId: string | null;
+  quarantineExpiresAt: string | null;
+  issues: ContentIssue[];
+  issuesTruncated: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateIngestionRequest {
+  connectorId: string;
+  targetAssetId?: string | null;
+  targetAssetName?: string | null;
+  originalFilename?: string | null;
+  declaredSizeBytes?: number | null;
+  formatId?: string | null;
+  formatOptions?: Record<string, string> | null;
+}
+
+export type JobKind = 'INGESTION' | 'PIPELINE_RUN' | 'EXPORT';
+
+export interface Job {
+  jobId: string;
+  kind: JobKind;
+  subjectId: string;
+  state: JobState;
+  step: string | null;
+  attemptCount: number;
+  maxAttempts: number;
+  cancelRequested: boolean;
+  failureCode: string | null;
+  safeDiagnostic: string | null;
+  nextAttemptAt: string | null;
+  createdAt: string;
+  createdBy: string | null;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
+export type RuleType = 'NOT_NULL' | 'UNIQUE' | 'RANGE' | 'PATTERN' | 'ALLOWED_VALUES' | 'ROW_COUNT';
+export const ruleTypes: readonly RuleType[] = ['NOT_NULL', 'UNIQUE', 'RANGE', 'PATTERN', 'ALLOWED_VALUES', 'ROW_COUNT'];
+export type RuleSeverity = 'ERROR' | 'WARNING';
+export type QualityOutcome = 'PASSED' | 'FAILED' | 'ERROR';
+
+export interface QualityRule {
+  ruleId?: string | null;
+  type: RuleType;
+  column?: string | null;
+  min?: number | null;
+  max?: number | null;
+  pattern?: string | null;
+  values?: string[] | null;
+  severity?: RuleSeverity | null;
+}
+
+export interface QualityRules {
+  ruleSetId: string | null;
+  revision: number;
+  rules: QualityRule[];
+  createdAt: string | null;
+}
+
+export interface QualityRuleResult {
+  rule: QualityRule;
+  status: QualityOutcome;
+  failingCount: number;
+  metrics: Record<string, unknown>;
+  failingLines: number[];
+}
+
+export interface QualityReport {
+  reportId: string;
+  versionId: string;
+  ruleSetId: string | null;
+  ruleSetRevision: number | null;
+  jobId: string | null;
+  outcome: QualityOutcome;
+  results: QualityRuleResult[];
+  evaluatedAt: string;
+}
+
+export interface ProfileColumn {
+  name: string;
+  emptyCount: number;
+  numeric: boolean;
+  minimum: string | null;
+  maximum: string | null;
+}
+
+export interface VersionProfile {
+  versionId: string;
+  rowCount: number;
+  columns: ProfileColumn[];
+  profiledAt: string;
+}
+
+export type TaskState = 'PENDING' | 'RUNNING' | 'RETRY_PENDING' | 'BLOCKED' | 'COMPLETED' | 'CLOSED';
+
+export interface MaintenanceTask {
+  taskId: string;
+  type: 'STAGING_CLEANUP' | 'QUARANTINE_EXPIRY' | 'VERSION_PURGE';
+  subjectId: string;
+  state: TaskState;
+  dueAt: string;
+  attemptCount: number;
+  lastError: string | null;
+  updatedAt: string;
+}
+
+/** A measured progress notification of a running job (specification 05, section 6). Never stored. */
+export interface JobProgress {
+  workspaceId: string;
+  jobId: string;
+  step: string;
+  percent?: number;
+}
+
 /** The fields of each OpenAPI schema mirrored above (checked by `types.test.ts`). */
 export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   Account: ['accountId', 'username', 'displayName', 'platformAdmin', 'active', 'createdAt'],
@@ -222,4 +365,21 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   NullabilityChange: ['name', 'from', 'to'],
   SchemaChangeBody: ['fromVersionNumber', 'added', 'removed', 'retyped', 'nullability'],
   VersionSchema: ['schemaId', 'formatId', 'fingerprint', 'fields', 'change'],
+  ContentIssue: ['code', 'severity', 'message', 'lineNumber'],
+  IngestionRequest: ['requestId', 'connectorId', 'assetId', 'newAsset', 'targetAssetName', 'originalFilename',
+    'declaredSizeBytes', 'formatId', 'formatOptions', 'uploadState', 'sizeBytes', 'sha256', 'disposition', 'jobId',
+    'jobState', 'resultVersionId', 'quarantineExpiresAt', 'issues', 'issuesTruncated', 'createdAt', 'updatedAt'],
+  CreateIngestionRequest: ['connectorId', 'targetAssetId', 'targetAssetName', 'originalFilename', 'declaredSizeBytes',
+    'formatId', 'formatOptions'],
+  Job: ['jobId', 'kind', 'subjectId', 'state', 'step', 'attemptCount', 'maxAttempts', 'cancelRequested', 'failureCode',
+    'safeDiagnostic', 'nextAttemptAt', 'createdAt', 'createdBy', 'updatedAt', 'finishedAt'],
+  QualityRule: ['ruleId', 'type', 'column', 'min', 'max', 'pattern', 'values', 'severity'],
+  QualityRules: ['ruleSetId', 'revision', 'rules', 'createdAt'],
+  QualityRulesRequest: ['rules'],
+  QualityRuleResult: ['rule', 'status', 'failingCount', 'metrics', 'failingLines'],
+  QualityReport: ['reportId', 'versionId', 'ruleSetId', 'ruleSetRevision', 'jobId', 'outcome', 'results', 'evaluatedAt'],
+  ProfileColumn: ['name', 'emptyCount', 'numeric', 'minimum', 'maximum'],
+  VersionProfile: ['versionId', 'rowCount', 'columns', 'profiledAt'],
+  MaintenanceTaskBody: ['taskId', 'type', 'subjectId', 'state', 'dueAt', 'attemptCount', 'lastError', 'updatedAt'],
+  ReviewRequest: ['action'],
 };

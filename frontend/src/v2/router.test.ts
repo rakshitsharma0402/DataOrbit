@@ -24,6 +24,15 @@ describe('router', () => {
     expect(routeOf(`/workspaces/${WS}/assets/not-an-id`)).toEqual({ page: 'notFound' });
   });
 
+  it('maps ingestion and review paths', () => {
+    const request = '99999999-9999-4999-8999-999999999999';
+    expect(routeOf(`/workspaces/${WS}/ingestion`)).toEqual({ page: 'ingestions', workspaceId: WS });
+    expect(routeOf(`/workspaces/${WS}/ingestion/new`)).toEqual({ page: 'newIngestion', workspaceId: WS });
+    expect(routeOf(`/workspaces/${WS}/ingestion/${request}`)).toEqual({ page: 'ingestion', workspaceId: WS, requestId: request });
+    expect(routeOf(`/workspaces/${WS}/ingestion/other`)).toEqual({ page: 'notFound' });
+    expect(routeOf(`/workspaces/${WS}/review`)).toEqual({ page: 'review', workspaceId: WS });
+  });
+
   it('keeps the route through the login page and only returns to local paths', () => {
     const login = loginPath(`/workspaces/${WS}/members`, 'expired');
     expect(login).toBe(`/login?next=%2Fworkspaces%2F${WS}%2Fmembers&reason=expired`);

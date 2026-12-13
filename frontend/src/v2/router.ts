@@ -66,6 +66,10 @@ export type Route =
   | { page: 'assets'; workspaceId: string }
   | { page: 'asset'; workspaceId: string; assetId: string }
   | { page: 'version'; workspaceId: string; assetId: string; versionNumber: number }
+  | { page: 'ingestions'; workspaceId: string }
+  | { page: 'newIngestion'; workspaceId: string }
+  | { page: 'ingestion'; workspaceId: string; requestId: string }
+  | { page: 'review'; workspaceId: string }
   | { page: 'admin' }
   | { page: 'notFound' };
 
@@ -90,6 +94,18 @@ export function routeOf(location: string): Route {
     return versionNumber === undefined
       ? { page: 'asset', workspaceId, assetId }
       : { page: 'version', workspaceId, assetId, versionNumber: Number(versionNumber) };
+  }
+  const ingestion = /^\/workspaces\/([0-9a-f-]{36})\/ingestion(?:\/(new|[0-9a-f-]{36}))?$/.exec(path);
+  if (ingestion?.[1] !== undefined) {
+    const [, workspaceId, rest] = ingestion;
+    if (rest === undefined) {
+      return { page: 'ingestions', workspaceId };
+    }
+    return rest === 'new' ? { page: 'newIngestion', workspaceId } : { page: 'ingestion', workspaceId, requestId: rest };
+  }
+  const review = /^\/workspaces\/([0-9a-f-]{36})\/review$/.exec(path);
+  if (review?.[1] !== undefined) {
+    return { page: 'review', workspaceId: review[1] };
   }
   const workspace = /^\/workspaces\/([0-9a-f-]{36})(\/members)?$/.exec(path);
   if (workspace?.[1] !== undefined) {

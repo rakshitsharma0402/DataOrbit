@@ -11,6 +11,7 @@ import { useToast } from '../../components/toast.ts';
 import { t } from '../../i18n/messages.ts';
 import { useLiveEvents } from '../../live/context.ts';
 import { useSession } from '../../session/context.ts';
+import { VersionQualitySection } from '../quality/VersionQualitySection.tsx';
 import { catalogApi, catalogPaths, formatBytes, formatDate, formatLabel, tierLabel, versionTone } from './catalogFormat.ts';
 
 /**
@@ -168,6 +169,9 @@ export function VersionPage({ workspace, assetId, versionNumber }: { workspace: 
           </>
         )}
       </section>
+      {version.state !== 'PURGED' && (
+        <VersionQualitySection workspaceId={workspace.workspaceId} assetId={assetId} versionNumber={versionNumber} />
+      )}
       <ConfirmDialog
         open={deleting}
         danger

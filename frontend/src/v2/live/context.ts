@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useRef } from 'react';
 
-import type { EventEnvelope } from '../api/types.ts';
+import type { EventEnvelope, JobProgress } from '../api/types.ts';
 import type { LiveStatus } from './liveUpdates.ts';
 
 export interface Listener {
   onEvent: (event: EventEnvelope) => void;
   onReconnect: () => void;
+  onProgress?: (progress: JobProgress) => void;
 }
 
 interface LiveValue {
@@ -34,6 +35,26 @@ export function useLiveEvents(onEvent: (event: EventEnvelope) => void, onReconne
         },
         onReconnect: () => {
           latest.current.onReconnect();
+        },
+      }),
+    [subscribe],
+  );
+}
+
+/** Calls the handler for measured progress of the current workspace's jobs. */
+export function useJobProgress(onProgress: (progress: JobProgress) => void): void {
+  const { subscribe } = useContext(LiveContext);
+  const latest = useRef(onProgress);
+  useEffect(() => {
+    latest.current = onProgress;
+  });
+  useEffect(
+    () =>
+      subscribe({
+        onEvent: () => undefined,
+        onReconnect: () => undefined,
+        onProgress: (progress) => {
+          latest.current(progress);
         },
       }),
     [subscribe],
