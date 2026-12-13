@@ -40,3 +40,33 @@ An `OutOfMemoryError` anywhere fails the test.
 | Total | 4.9 s |
 
 Peak heap stays well under the cap while 250 MB passes through each step, and far below the file size, so no step holds the file in memory. A run on a laptop will show different timings; add a row here when a notable change is measured.
+
+## v2 ingestion run (M3, issue #112)
+
+The same profile runs `V2LargeFileIngestionTest` (`@Tag("large-file-v2")`) in a second JVM capped with `-Xmx256m`, as specification 08 (section 5) asks for the v2 ingestion path. It needs about 1 GB of free disk (staging and two asset versions).
+
+To run only this test: `mvn -f backend/pom.xml -pl dataorbit-app -am -P large-file verify -Dtest=V2LargeFileIngestionTest -Dsurefire.failIfNoSpecifiedTests=false`.
+
+1. Starts the real application with the job executor off (`dataorbit.jobs.enabled=false`), so the test runs the job itself with `JobEngine.runAvailable()` and times exactly submit to `SUCCEEDED`.
+2. Run 1: creates an ingestion request into a new asset (CSV, declared dialect), streams the same generated 250,000,000-byte CSV with `PUT .../ingestion-requests/{id}/content`, checks size and SHA-256, submits, runs the job. No quality rules; the profile is always computed.
+3. Defines ten quality rules on the asset (`NOT_NULL` on three columns, `UNIQUE`, two `RANGE`, two `PATTERN`, `ALLOWED_VALUES`, `ROW_COUNT`).
+4. Run 2: the same file into the same asset; checks the report has ten results and the profile a row count.
+5. Downloads version 2, hashing it as it arrives, and checks byte count and SHA-256.
+6. Writes peak heap, GC, timings, the time between the job's step events, and the rule statuses to `backend/dataorbit-app/target/v2-large-file-report.txt`.
+
+### Recorded run
+
+2026-12-13, cloud Linux container (Ubuntu 24.04, amd64, 4 vCPU), OpenJDK 25.0.5, PostgreSQL 16 on the same machine. The V1 run above, repeated on the same machine the same day: upload 1.1 s, Execute 1.8 s, download 0.6 s, peak heap 90.9 MiB.
+
+| Measure | Value | Budget (specification 08) |
+|---|---|---|
+| Heap cap | 256.0 MiB, shared by the application and the test client | Passes with `-Xmx256m` |
+| Peak heap used | 121.4 MiB | ≤ 160 MiB |
+| Run 1 upload (stream, hash, stage) | 1.0 s | ≥ 150 MB/s (here 250 MB/s) |
+| Run 1 submit to `SUCCEEDED` (no rules, profiling) | 5.7 s: validating and schema 2.2 s, quality pass 3.0 s, storing 0.3 s | ≤ 3.0 s (budget written for no quality pass) |
+| Run 2 submit to `SUCCEEDED` (10 rules, profiling) | 8.1 s: validating and schema 2.7 s, quality pass 5.0 s, storing 0.3 s | ≤ 6.0 s |
+| Download of version 2 (stream and hash) | 0.7 s | ≤ 0.5 s; within the 25 % rule against V1 on this machine (0.6 s) |
+
+The rules that could be checked passed; `UNIQUE` on the 8,928,571 distinct IDs reported `ERROR` (`TOO_MANY_DISTINCT_VALUES`, the bounded-memory limit of 262,144 distinct values) as designed.
+
+The first run measured 8.0 s and 12.9 s. Profiling with Java Flight Recorder showed most of the validation time in regular expressions that typed every CSV value for schema detection; hand-written scanners (checked against the old expressions on 250,000 generated values in `SchemaBuilderTest`), skipping values of a field already typed `STRING`, a plain-decimal parser for quality checks (`ValuesTest`) and per-record value sharing between the profile and the rules brought validation from 5.2 s to 2.2 s and the run with rules from 12.9 s to 8.1 s. Without the quality pass, ingestion takes 2.6 s, within 3.0 s and within 1.4 times V1 on this machine. The remaining gap is the second streaming pass that checks quality and profiles every record; it is recorded in the v2 test report (M3, known gaps).

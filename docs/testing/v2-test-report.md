@@ -116,3 +116,52 @@ Against a backend and the Vite development server, a headless Chromium created a
 - Versions are uploaded directly to an asset in M2; M3 ingestion adds staged uploads with byte progress, quality rules and review.
 - The upload dialog shows no byte progress, since `fetch` reports none; the M3 ingestion page uploads with progress.
 - `formats` uses the V1 `validation` module for CSV until the V1 workflow is retired in M6.
+
+## M3 — Unified Ingestion and Data Quality
+
+- Issues: #107 (durable jobs), #108 (connector contract and ingestion), #109 (quality rules, reports and profiles), #110 (live progress and review actions), #111 (ingestion, review and quality screens), #112 (this evidence).
+- Completion criterion (book 9.6): files in the supported formats are ingested through one path with validation, quality checks and recovery, and progress and review are visible in the web application.
+
+### How to reproduce
+
+The commands of M1 cover M3. `M3AcceptanceTest` runs inside the default backend build and writes the small-file budgets to `backend/dataorbit-app/target/ingestion-budget-report.txt`. The 250 MB budgets need the opt-in profile: `mvn -f backend/pom.xml -P large-file verify` ([large-file run](large-file-run.md), section "v2 ingestion run").
+
+### Results
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend, all modules (`mvn verify`, bounded-memory runs counted) | 992 (M2: 924) | Pass; 2 skipped because this run was as `root` (the two unreadable-file tests of V1, which run in CI) |
+| Frontend (`vitest`) | 195 (M2: 164) | Pass |
+| `large-file` profile: `LargeFileEndToEndTest` (V1, `-Xmx128m`) and `V2LargeFileIngestionTest` (`-Xmx256m`) | 2 | Pass |
+
+### Acceptance items
+
+| Item (issue #112 and book 9.12) | Evidence |
+|---|---|
+| End-to-end ingestion of CSV, JSON, JSON Lines and Parquet with quality reports | `M3AcceptanceTest.filesInEveryFormatAreIngestedWithQualityReportsAndProfiles`: for each format, a first file creates the asset, one rule is defined, a second file becomes version 2 with a report (`FAILED` for the CSV with a repeated ID and the JSON Lines with an empty value, `PASSED` for JSON and Parquet), a profile, a schema and `INGESTED_FROM` lineage edges; a `|`-separated CSV with `#` comment lines uses its declared dialect. Also `IngestionApiTest`, `QualityApiTest` |
+| Failure-injection results | `M3AcceptanceTest.injectedFailuresEndInTheSpecifiedStatesWithBytesKept`: invalid content completes the job and quarantines the file with its issues and expiry; staged bytes changed behind a job lead to `RECOVERY_REQUIRED` and closing it keeps the bytes; a cancel before the run wins and the staged upload can be submitted again; a wrong `X-Content-SHA256` is refused and leaves nothing staged. Recovery after a crash: `IngestionRecoveryTest` (abandoned uploads with missing, complete or partial staging objects, job attempts of a run that is gone, the carried-over V1 upload-state constraints), `DurableJobsTest` (T1 to T13, deadline, cancel racing finalize, retry backoff, reconciliation never by elapsed time), `ReviewAndProgressTest` (retry refused until the evidence is clean, discard only with measured evidence, `BLOCKED` tasks retried or closed) |
+| Peak heap within the specification 08 budget | `V2LargeFileIngestionTest`: 121.4 MiB peak with `-Xmx256m` for two 250 MB ingestions and a download (budget ≤ 160 MiB) |
+| Ingestion budgets measured | Below |
+| Results recorded in the large-file run document | [large-file run](large-file-run.md), "v2 ingestion run" |
+| Screens | `ingestion.test.tsx` and `quality.test.tsx` (new ingestion with measured upload progress and the lost-response check, request page with live step and measured progress, quarantine, review queue, rules editor, report and profile; axe-core on every page and dialog) |
+| Documentation | Specifications 02, 04 and 05, ADR-0019, `docs/api/openapi-v2.json`, CLAUDE.md, CHANGELOG |
+
+### Ingestion budgets
+
+Same machine as M2 (4 vCPU, PostgreSQL 16 on the same host). Jobs run by `JobEngine.runAvailable()`, so the times exclude the executor's polling delay; the M6 release run measures with the executor on.
+
+| Budget (specification 08, section 4) | Measured | Result |
+|---|---|---|
+| Small file (1 KB) end to end, sequential: p95 ≤ 100 ms, ≥ 15 per second | p95 35.5 ms (median 24.5 ms), 38.2 per second over 200 ingests | Met |
+| State-changing request that only writes rows: p95 ≤ 50 ms | create p95 7.1 ms, submit p95 6.2 ms | Met |
+| Single-resource read, warm: p95 ≤ 15 ms, p99 ≤ 50 ms | `GET` ingestion request p95 2.7 ms, p99 3.9 ms | Met |
+| Invalid 10 MB file quarantined: ≤ 0.25 s | 0.146 s | Met |
+| Heap for 250 MB upload, ingestion and download: passes with `-Xmx256m`, peak ≤ 160 MiB | 121.4 MiB | Met |
+| 250 MB CSV without quality rules, submit to `SUCCEEDED`: ≤ 3.0 s | 5.7 s (2.6 s without the quality pass) | Not met |
+| 250 MB CSV with profiling and 10 rules: ≤ 6.0 s | 8.1 s | Not met |
+| Download of a 250 MB version: ≤ 0.5 s | 0.7 s (V1 on this machine: 0.6 s) | Within the 25 % rule against V1 on this machine |
+
+### Known gaps carried forward
+
+- The two 250 MB ingestion budgets are not met. Validation with schema detection is within budget (2.2 to 2.7 s against V1's 1.8 s Execute on this machine); the second streaming pass that profiles every record and checks the rules costs 3.0 s without rules and 5.0 s with ten. Checking quality in the same pass as validation is the planned fix, tracked for M6 hardening; until then the numbers above are the reference for the 25 % rule.
+- Four parallel 10 MB ingestions and upload throughput from an external client are measured in the M6 release run beside V1 1.0.0.
