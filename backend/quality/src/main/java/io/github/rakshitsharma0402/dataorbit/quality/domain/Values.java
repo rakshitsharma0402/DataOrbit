@@ -68,6 +68,10 @@ public final class Values {
         if (!(Character.isDigit(first) || first == '-' || first == '+' || first == '.')) {
             return null;
         }
+        BigDecimal plain = plainDecimal(trimmed);
+        if (plain != null) {
+            return plain;
+        }
         try {
             BigDecimal decimal = new BigDecimal(trimmed);
             // Exponents far outside any real data would make comparisons and plain text expensive.
@@ -75,5 +79,48 @@ public final class Values {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** Longest digit run that always fits a long. */
+    private static final int MAX_LONG_DIGITS = 18;
+
+    /**
+     * The same value as {@code new BigDecimal(text)} (same unscaled value and scale) for plain decimals
+     * such as {@code 42}, {@code -0.50} or {@code .5} of at most 18 digits, without the general parser;
+     * {@code null} for anything else (exponents, more digits, other characters), which the general
+     * parser then handles. Most profiled and range-checked values take this path.
+     */
+    static BigDecimal plainDecimal(String text) {
+        int i = 0;
+        boolean negative = false;
+        char first = text.charAt(0);
+        if (first == '+' || first == '-') {
+            negative = first == '-';
+            i++;
+        }
+        long unscaled = 0;
+        int digits = 0;
+        int scale = 0;
+        boolean dot = false;
+        for (; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '0' && c <= '9') {
+                if (++digits > MAX_LONG_DIGITS) {
+                    return null;
+                }
+                unscaled = unscaled * 10 + (c - '0');
+                if (dot) {
+                    scale++;
+                }
+            } else if (c == '.' && !dot) {
+                dot = true;
+            } else {
+                return null;
+            }
+        }
+        if (digits == 0) {
+            return null;
+        }
+        return BigDecimal.valueOf(negative ? -unscaled : unscaled, scale);
     }
 }

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -29,18 +30,23 @@ final class RuleCheck {
     private final RuleView rule;
     private final RuleDefinition definition;
     private final Pattern pattern;
+    private final Matcher matcher;
     private final Set<String> allowed;
     private final DistinctHashes distinct;
+    private final FieldSlot slot;
     private final List<Long> failingLines = new ArrayList<>();
     private long checked;
     private long failing;
     private boolean columnSeen;
     private String errorReason;
 
-    RuleCheck(RuleView rule) {
+    /** A check of {@code rule}, reading its column from {@code slot} ({@code null} for row count). */
+    RuleCheck(RuleView rule, FieldSlot slot) {
         this.rule = rule;
+        this.slot = slot;
         this.definition = rule.definition();
         this.pattern = definition.pattern() == null ? null : Pattern.compile(definition.pattern());
+        this.matcher = pattern == null ? null : pattern.matcher("");
         this.allowed = definition.values() == null ? null : new HashSet<>(definition.values());
         this.distinct = switch (definition.type()) {
             case UNIQUE -> new DistinctHashes();
@@ -48,33 +54,31 @@ final class RuleCheck {
         };
     }
 
-    void accept(DataRecord record) {
+    /** Checks the record numbered {@code recordNumber}, whose values are already in the slots. */
+    void accept(DataRecord record, long recordNumber) {
         if (errorReason != null) {
             return;
         }
         switch (definition.type()) {
             case ROW_COUNT -> checked++;
             case NOT_NULL -> {
-                Map<String, Object> values = record.values();
-                Object value = values.get(definition.column());
-                columnSeen |= values.containsKey(definition.column());
+                boolean present = slot.presentIn(recordNumber);
+                columnSeen |= present;
                 checked++;
-                if (Values.isEmpty(value)) {
+                if (!present || slot.isEmpty()) {
                     fail(record);
                 }
             }
-            default -> acceptValue(record);
+            default -> acceptValue(record, recordNumber);
         }
     }
 
-    private void acceptValue(DataRecord record) {
-        Map<String, Object> values = record.values();
-        if (!values.containsKey(definition.column())) {
+    private void acceptValue(DataRecord record, long recordNumber) {
+        if (!slot.presentIn(recordNumber)) {
             return;
         }
         columnSeen = true;
-        Object value = values.get(definition.column());
-        if (Values.isEmpty(value)) {
+        if (slot.isEmpty()) {
             return;
         }
         checked++;
@@ -82,27 +86,27 @@ final class RuleCheck {
         switch (definition.type()) {
             case UNIQUE -> {
                 try {
-                    passes = distinct.add(Values.text(value));
+                    passes = distinct.add(slot.text());
                 } catch (DistinctHashes.CapacityExceeded e) {
                     errorReason = TOO_MANY_DISTINCT_VALUES;
                     return;
                 }
             }
             case RANGE -> {
-                BigDecimal number = Values.isNested(value) ? null : Values.number(value);
+                BigDecimal number = slot.number();
                 passes = number != null
                         && (definition.min() == null || number.compareTo(definition.min()) >= 0)
                         && (definition.max() == null || number.compareTo(definition.max()) <= 0);
             }
             case PATTERN -> {
                 try {
-                    passes = pattern.matcher(BudgetedText.of(Values.text(value))).matches();
+                    passes = matcher.reset(BudgetedText.of(slot.text())).matches();
                 } catch (BudgetedText.TooCostly e) {
                     errorReason = PATTERN_TOO_COSTLY;
                     return;
                 }
             }
-            case ALLOWED_VALUES -> passes = allowed.contains(Values.text(value));
+            case ALLOWED_VALUES -> passes = allowed.contains(slot.text());
             default -> throw new IllegalStateException("unexpected rule type");
         }
         if (!passes) {
