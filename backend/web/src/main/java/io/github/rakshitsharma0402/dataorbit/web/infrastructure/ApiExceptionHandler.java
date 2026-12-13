@@ -56,6 +56,14 @@ public class ApiExceptionHandler {
         return Problems.response(request, e.errorCode(), e.getMessage(), null, e.fieldErrors());
     }
 
+    /** A pipeline definition that failed validation: one field error per problem, with its JSON Pointer. */
+    @ExceptionHandler(io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineDefinitionInvalidException.class)
+    ResponseEntity<Map<String, Object>> definitionInvalid(
+            io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineDefinitionInvalidException e,
+            HttpServletRequest request) {
+        return Problems.response(request, e.errorCode(), e.getMessage(), null, e.fieldErrors());
+    }
+
     /** Content that failed its format check: the problem document also lists the bounded issues. */
     @ExceptionHandler(io.github.rakshitsharma0402.dataorbit.catalog.api.VersionContentInvalidException.class)
     ResponseEntity<Map<String, Object>> contentInvalid(

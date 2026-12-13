@@ -197,7 +197,7 @@ class QualityApiTest {
         return V2Api.field(json, name);
     }
 
-    private static boolean failsWithDatabaseError(Runnable statement) {
+    static boolean failsWithDatabaseError(Runnable statement) {
         try {
             statement.run();
             return false;
