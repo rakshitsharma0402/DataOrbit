@@ -19,6 +19,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>kernel</artifactId>
         </dependency>
+        <!-- Edges are written with JdbcClient (ADR-0001) inside the caller's finalize transaction. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
