@@ -1,5 +1,20 @@
 package io.github.rakshitsharma0402.dataorbit.execution.application;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobErrors;
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobException;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskReview;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskState;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessControl;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEvent;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.Page;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.PageRequest;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.Permission;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.ResourceRef;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -31,7 +46,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
  * short fenced finalize that also commits the handler's own facts. Every claim and transition must
  * change exactly one row; when it does not, another run got there first and the pass moves on.
  */
-public final class DefaultMaintenanceTasks implements TaskCommands, MaintenanceTasks {
+public final class DefaultMaintenanceTasks implements TaskCommands, MaintenanceTasks, TaskReview {
 
     private static final Logger LOG = LoggerFactory.getLogger(DefaultMaintenanceTasks.class);
 
@@ -49,18 +64,22 @@ public final class DefaultMaintenanceTasks implements TaskCommands, MaintenanceT
     private final ApplicationRunId run;
     private final TransactionOperations transactions;
     private final Clock clock;
+    private final DomainEventPublisher events;
+    private final AccessControl access;
 
     /**
      * @param handlers supplies the task handlers on first use: the domains that register handlers
      *                 also schedule tasks through this object, so they are created after it
      */
     public DefaultMaintenanceTasks(TaskRepository repository, Supplier<List<TaskHandler>> handlers, ApplicationRunId run,
-            TransactionOperations transactions, Clock clock) {
+            TransactionOperations transactions, Clock clock, DomainEventPublisher events, AccessControl access) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.handlerSource = Objects.requireNonNull(handlers, "handlers");
         this.run = Objects.requireNonNull(run, "run");
         this.transactions = Objects.requireNonNull(transactions, "transactions");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.events = Objects.requireNonNull(events, "events");
+        this.access = Objects.requireNonNull(access, "access");
     }
 
     private Map<TaskType, TaskHandler> handlers() {
@@ -180,6 +199,111 @@ public final class DefaultMaintenanceTasks implements TaskCommands, MaintenanceT
             LOG.warn("Maintenance task {} ({}) is blocked and waits for review", task.taskId(), task.type());
         }
         return result;
+    }
+
+    // --- Review (M3) ---------------------------------------------------------------------------
+
+    static final String TASK_RESOURCE = "MAINTENANCE_TASK";
+    static final String CLOSED_REASON = "Closed by a review action; the bytes were left as they were.";
+
+    @Override
+    public Page<MaintenanceTask> list(WorkspaceContext context, TaskState state, PageRequest page) {
+        access.require(context, Permission.JOB_READ);
+        return repository.list(context.workspaceId(), state, page);
+    }
+
+    @Override
+    public MaintenanceTask reviewRetry(WorkspaceContext context, UUID taskId) {
+        access.require(context, Permission.JOB_REVIEW);
+        blockedTask(context, taskId);
+        Optional<MaintenanceTask> claimed = transactions.execute(
+                status -> repository.claimBlocked(context.workspaceId(), taskId, run, clock.instant()));
+        if (claimed == null || claimed.isEmpty()) {
+            throw new JobException(JobErrors.TASK_NOT_REVIEWABLE, "The task changed while it was being reviewed.", null);
+        }
+        MaintenanceTask task = claimed.get();
+        TaskHandler handler = handlers().get(task.type());
+        TaskOutcome outcome = reviewOutcome(handler, task);
+        Instant now = clock.instant();
+        boolean completed = outcome instanceof TaskOutcome.Completed;
+        String reason = switch (outcome) {
+            case TaskOutcome.Completed c -> null;
+            case TaskOutcome.Retry(String r) -> truncate(r);
+            case TaskOutcome.Blocked(String r) -> truncate(r);
+        };
+        Boolean changed = transactions.execute(status -> {
+            boolean done = completed
+                    ? repository.complete(task.taskId(), run, now)
+                    : repository.block(task.taskId(), run, reason, now);
+            if (!done) {
+                return false;
+            }
+            if (outcome instanceof TaskOutcome.Completed(Runnable finalizer)) {
+                finalizer.run();
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("taskType", task.type().name());
+            data.put("subjectId", task.subjectId().toString());
+            data.put("result", completed ? TaskState.COMPLETED.name() : TaskState.BLOCKED.name());
+            publish(context, "execution.maintenance-task.review-retried", task, now, data);
+            return true;
+        });
+        if (!Boolean.TRUE.equals(changed)) {
+            throw new JobException(JobErrors.TASK_NOT_REVIEWABLE, "The task changed while it was being reviewed.", null);
+        }
+        if (!completed) {
+            throw new JobException(JobErrors.TASK_NOT_REVIEWABLE,
+                    "The evidence of this task is still uncertain, so nothing was changed: " + reason, null);
+        }
+        return repository.find(context.workspaceId(), taskId).orElseThrow();
+    }
+
+    @Override
+    public MaintenanceTask reviewClose(WorkspaceContext context, UUID taskId) {
+        access.require(context, Permission.JOB_REVIEW);
+        MaintenanceTask task = blockedTask(context, taskId);
+        Instant now = clock.instant();
+        Boolean changed = transactions.execute(status -> {
+            if (!repository.close(context.workspaceId(), taskId, CLOSED_REASON, now)) {
+                return false;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("taskType", task.type().name());
+            data.put("subjectId", task.subjectId().toString());
+            publish(context, "execution.maintenance-task.review-closed", task, now, data);
+            return true;
+        });
+        if (!Boolean.TRUE.equals(changed)) {
+            throw new JobException(JobErrors.TASK_NOT_REVIEWABLE, "The task changed while it was being reviewed.", null);
+        }
+        return repository.find(context.workspaceId(), taskId).orElseThrow();
+    }
+
+    private static TaskOutcome reviewOutcome(TaskHandler handler, MaintenanceTask task) {
+        if (handler == null) {
+            return TaskOutcome.blocked("No handler is registered for this task type.");
+        }
+        try {
+            return handler.handle(task);
+        } catch (RuntimeException e) {
+            LOG.warn("Reviewing maintenance task {} ({}) failed", task.taskId(), task.type(), e);
+            return TaskOutcome.blocked("The task failed unexpectedly while it was reviewed.");
+        }
+    }
+
+    private MaintenanceTask blockedTask(WorkspaceContext context, UUID taskId) {
+        MaintenanceTask task = repository.find(context.workspaceId(), taskId)
+                .orElseThrow(() -> new JobException(JobErrors.TASK_NOT_FOUND, "The maintenance task does not exist.", null));
+        if (task.state() != TaskState.BLOCKED) {
+            throw new JobException(JobErrors.TASK_NOT_REVIEWABLE, "Only a blocked task can be reviewed.", null);
+        }
+        return task;
+    }
+
+    private void publish(WorkspaceContext context, String type, MaintenanceTask task, Instant now,
+            Map<String, Object> data) {
+        events.publish(DomainEvent.of(type, now.truncatedTo(ChronoUnit.MICROS), context.workspaceId(),
+                context.principal(), context.correlationId(), new ResourceRef(TASK_RESOURCE, task.taskId()), data));
     }
 
     /** 1, 2, 4, 8 ... minutes, at most one hour. */

@@ -2570,6 +2570,122 @@
         "x-permission" : "ingestion.create"
       }
     },
+    "/api/v2/workspaces/{workspaceId}/ingestion-requests/{requestId}/review" : {
+      "post" : {
+        "operationId" : "ingestionReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requestId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IngestionRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, INGESTION_REQUEST_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "INGESTION_REQUEST_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, UPLOAD_CONFLICT, UPLOAD_RECOVERY_REQUIRED",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "UPLOAD_CONFLICT", "UPLOAD_RECOVERY_REQUIRED" ]
+          }
+        },
+        "tags" : [ "ingestion-controller" ],
+        "x-permission" : "job.review"
+      }
+    },
     "/api/v2/workspaces/{workspaceId}/ingestion-requests/{requestId}/submit" : {
       "post" : {
         "operationId" : "ingestionSubmit",
@@ -3080,6 +3196,321 @@
         },
         "tags" : [ "job-controller" ],
         "x-permission" : "job.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/jobs/{jobId}/review" : {
+      "post" : {
+        "operationId" : "jobReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "jobId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Job"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, JOB_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "JOB_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, JOB_NOT_REVIEWABLE",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "JOB_NOT_REVIEWABLE" ]
+          }
+        },
+        "tags" : [ "job-controller" ],
+        "x-permission" : "job.review"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/maintenance-tasks" : {
+      "get" : {
+        "operationId" : "maintenanceTaskList",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageBodyMaintenanceTaskBody"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "maintenance-task-controller" ],
+        "x-permission" : "job.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/maintenance-tasks/{taskId}/review" : {
+      "post" : {
+        "operationId" : "maintenanceTaskReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "taskId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MaintenanceTaskBody"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, TASK_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "TASK_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, TASK_NOT_REVIEWABLE",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "TASK_NOT_REVIEWABLE" ]
+          }
+        },
+        "tags" : [ "maintenance-task-controller" ],
+        "x-permission" : "job.review"
       }
     },
     "/api/v2/workspaces/{workspaceId}/members" : {
@@ -4061,6 +4492,40 @@
           }
         }
       },
+      "MaintenanceTaskBody" : {
+        "type" : "object",
+        "properties" : {
+          "attemptCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastError" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "RUNNING", "RETRY_PENDING", "BLOCKED", "COMPLETED", "CLOSED" ]
+          },
+          "subjectId" : {
+            "type" : "string"
+          },
+          "taskId" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "STAGING_CLEANUP", "QUARANTINE_EXPIRY", "VERSION_PURGE" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "Member" : {
         "type" : "object",
         "properties" : {
@@ -4180,6 +4645,20 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/Job"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/Metadata"
+          }
+        }
+      },
+      "PageBodyMaintenanceTaskBody" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MaintenanceTaskBody"
             }
           },
           "page" : {
@@ -4425,6 +4904,14 @@
           "to" : {
             "type" : "string",
             "enum" : [ "BOOLEAN", "INTEGER", "NUMBER", "DATE", "TIMESTAMP", "STRING", "BINARY", "OBJECT", "ARRAY", "UNKNOWN" ]
+          }
+        }
+      },
+      "ReviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string"
           }
         }
       },

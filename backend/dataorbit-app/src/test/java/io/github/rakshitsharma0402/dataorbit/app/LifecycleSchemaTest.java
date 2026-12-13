@@ -66,10 +66,10 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(14);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(15);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true");
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true");
                 for (String table : List.of("datasets", "processing_jobs", "processing_events",
                         "classification_policies", "maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();

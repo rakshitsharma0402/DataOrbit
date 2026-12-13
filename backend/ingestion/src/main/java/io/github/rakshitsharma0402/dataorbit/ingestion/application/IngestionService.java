@@ -43,10 +43,13 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.Principal;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ResourceRef;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
 import io.github.rakshitsharma0402.dataorbit.storage.api.IngestionUploadObject;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectEvidence;
+import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectInspectionRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.ObjectWriteResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageException;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageFailure;
+import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReference;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
 import io.github.rakshitsharma0402.dataorbit.storage.api.VerifiedRemovalRequest;
 import java.io.IOException;
@@ -377,6 +380,58 @@ public final class IngestionService implements IngestionCommands, IngestionQueri
             failure.addSuppressed(markFailure);
         }
         LOG.warn("An upload needs recovery: {}", failure.getClass().getSimpleName());
+    }
+
+    @Override
+    public IngestionView reviewDiscardUpload(WorkspaceContext context, UUID requestId) {
+        access.require(context, Permission.JOB_REVIEW);
+        IngestionRecord record = repository.find(context.workspaceId(), requestId)
+                .orElseThrow(() -> new IngestionException(IngestionErrors.INGESTION_REQUEST_NOT_FOUND,
+                        "The ingestion request does not exist.", requestId));
+        if (record.view().uploadState() != UploadState.RECOVERY_REQUIRED || record.uploadAttemptId() == null) {
+            throw new IngestionException(IngestionErrors.UPLOAD_CONFLICT,
+                    "Only an upload that needs review can be discarded.", requestId);
+        }
+        UUID attempt = record.uploadAttemptId();
+        StorageReference reference = new StorageReference(settings.storageProvider(),
+                new IngestionUploadObject(context.workspaceId().value(), requestId, attempt).objectKey());
+        long removedBytes;
+        try {
+            ObjectEvidence evidence = storage.inspectObject(new ObjectInspectionRequest(reference));
+            switch (evidence.condition()) {
+                case MISSING -> removedBytes = 0;
+                case FINALIZED -> {
+                    // The key names this attempt, so these are its bytes; remove exactly what was measured.
+                    storage.remove(new VerifiedRemovalRequest(reference, evidence.observedSizeBytes(),
+                            evidence.observedSha256()));
+                    removedBytes = evidence.observedSizeBytes();
+                }
+                default -> throw new IngestionException(IngestionErrors.UPLOAD_RECOVERY_REQUIRED,
+                        "The upload's staging evidence is still uncertain, so nothing was changed.", requestId);
+            }
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof IngestionException known) {
+                throw known;
+            }
+            throw new IngestionException(IngestionErrors.UPLOAD_RECOVERY_REQUIRED,
+                    "The upload's staging evidence could not be checked, so nothing was changed.", requestId);
+        }
+        Instant now = now();
+        Boolean released = transactions.execute(status -> {
+            if (!repository.releaseRecoveryRequired(context.workspaceId(), requestId, attempt, now)) {
+                return false;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("uploadAttemptId", attempt.toString());
+            data.put("removedBytes", removedBytes);
+            publish(context, "ingestion.upload.review-discarded", requestId, now, data);
+            return true;
+        });
+        if (!Boolean.TRUE.equals(released)) {
+            throw new IngestionException(IngestionErrors.UPLOAD_CONFLICT,
+                    "The upload changed while it was being reviewed.", requestId);
+        }
+        return find(context, requestId);
     }
 
     private void publish(WorkspaceContext context, String type, UUID requestId, Instant now, Map<String, Object> data) {

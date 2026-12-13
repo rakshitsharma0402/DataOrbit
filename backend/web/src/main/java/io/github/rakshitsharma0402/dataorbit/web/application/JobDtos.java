@@ -6,6 +6,9 @@ import io.github.rakshitsharma0402.dataorbit.execution.api.JobEventView;
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobKind;
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobState;
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobView;
+import io.github.rakshitsharma0402.dataorbit.execution.api.MaintenanceTask;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskState;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -50,5 +53,22 @@ public final class JobDtos {
      * equals the request's when nothing new has arrived.
      */
     public record JobEventPage(List<JobEvent> items, long nextSequence) {
+    }
+
+    /**
+     * Body of a confirmed review action. Jobs and maintenance tasks take {@code RETRY} or {@code CLOSE};
+     * ingestion requests take {@code DISCARD_UPLOAD}.
+     */
+    public record ReviewRequest(String action) {
+    }
+
+    /** A maintenance task, without its object key. */
+    public record MaintenanceTaskBody(String taskId, TaskType type, String subjectId, TaskState state, Instant dueAt,
+            int attemptCount, String lastError, Instant updatedAt) {
+
+        static MaintenanceTaskBody of(MaintenanceTask task) {
+            return new MaintenanceTaskBody(task.taskId().toString(), task.type(), task.subjectId().toString(),
+                    task.state(), task.dueAt(), task.attemptCount(), task.lastError(), task.updatedAt());
+        }
     }
 }

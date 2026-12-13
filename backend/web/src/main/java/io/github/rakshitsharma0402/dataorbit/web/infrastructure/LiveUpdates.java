@@ -25,12 +25,14 @@ import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorato
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobProgressListener;
 import io.github.rakshitsharma0402.dataorbit.identity.api.AuthenticationService;
 import io.github.rakshitsharma0402.dataorbit.identity.api.AuthenticationService.SessionResult;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessControl;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccountId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.CorrelationId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventListener;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.JobId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.Permission;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.Principal;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.PublishedEvent;
@@ -55,9 +57,14 @@ import tools.jackson.databind.json.JsonMapper;
  *       {@code 4401}; when a membership is removed or changed so that a subscribed workspace is no
  *       longer readable, the socket closes with {@code 4403}. Every 25 seconds the server sends a
  *       {@code ping} and checks each socket's session again.</li>
+ *   <li>Measured job progress goes to sockets subscribed to {@code jobs} or {@code ingestion} of
+ *       the job's workspace, in memory only: a percentage only when the handler measured one, never
+ *       stored, and losing one changes nothing. Access is checked again at most every
+ *       {@link #PROGRESS_ACCESS_CHECK_NANOS} nanoseconds per socket and workspace.</li>
  * </ul>
  */
-public final class LiveUpdates extends TextWebSocketHandler implements DomainEventListener, AutoCloseable {
+public final class LiveUpdates extends TextWebSocketHandler
+        implements DomainEventListener, JobProgressListener, AutoCloseable {
 
     /** Close code for a session that ended. */
     public static final CloseStatus SESSION_ENDED = new CloseStatus(4401, "Session ended");
@@ -193,6 +200,7 @@ public final class LiveUpdates extends TextWebSocketHandler implements DomainEve
             return;
         }
         socket.subscriptions.remove(workspaceId);
+        socket.progressAccess.remove(workspaceId);
         socket.send(Map.of("type", "unsubscribed", "workspaceId", workspaceId.toString()));
     }
 
@@ -237,6 +245,47 @@ public final class LiveUpdates extends TextWebSocketHandler implements DomainEve
             } else {
                 socket.close(ACCESS_REVOKED);
             }
+        }
+    }
+
+    /** Topics whose subscribers receive progress. */
+    static final Set<String> PROGRESS_TOPICS = Set.of("jobs", "ingestion");
+    /** How long a positive access check covers progress messages: five seconds. */
+    static final long PROGRESS_ACCESS_CHECK_NANOS = TimeUnit.SECONDS.toNanos(5);
+
+    /**
+     * Sends a progress notification. Never throws and never blocks the job for long: progress is best
+     * effort (specification 05, section 5.3).
+     */
+    @Override
+    public void progressed(WorkspaceId workspaceId, JobId jobId, String step, Integer percent) {
+        try {
+            Map<String, Object> message = new LinkedHashMap<>();
+            message.put("type", "progress");
+            message.put("workspaceId", workspaceId.toString());
+            message.put("jobId", jobId.toString());
+            message.put("step", step);
+            if (percent != null) {
+                message.put("percent", percent);
+            }
+            long now = System.nanoTime();
+            for (Socket socket : sockets.values()) {
+                Set<String> topics = socket.subscriptions.get(workspaceId);
+                if (topics == null || topics.stream().noneMatch(PROGRESS_TOPICS::contains)) {
+                    continue;
+                }
+                Long checked = socket.progressAccess.get(workspaceId);
+                if (checked == null || now - checked > PROGRESS_ACCESS_CHECK_NANOS) {
+                    if (!readable(socket.account, workspaceId)) {
+                        socket.close(ACCESS_REVOKED);
+                        continue;
+                    }
+                    socket.progressAccess.put(workspaceId, now);
+                }
+                socket.send(message);
+            }
+        } catch (RuntimeException e) {
+            LOG.debug("A progress notification failed; progress is best effort", e);
         }
     }
 
@@ -327,6 +376,8 @@ public final class LiveUpdates extends TextWebSocketHandler implements DomainEve
         final String token;
         final AccountId account;
         final Map<WorkspaceId, Set<String>> subscriptions = new ConcurrentHashMap<>();
+        /** When access to a workspace was last confirmed for progress messages ({@link System#nanoTime()}). */
+        final Map<WorkspaceId, Long> progressAccess = new ConcurrentHashMap<>();
 
         Socket(WebSocketSession session, String token, AccountId account) {
             this.session = session;
@@ -348,6 +399,7 @@ public final class LiveUpdates extends TextWebSocketHandler implements DomainEve
 
         void close(CloseStatus status) {
             subscriptions.clear();
+            progressAccess.clear();
             try {
                 session.close(status);
             } catch (IOException | RuntimeException e) {

@@ -17,6 +17,8 @@ import io.github.rakshitsharma0402.dataorbit.execution.api.TaskState;
 import io.github.rakshitsharma0402.dataorbit.execution.api.TaskType;
 import io.github.rakshitsharma0402.dataorbit.execution.application.TaskRepository;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.Page;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.PageRequest;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceId;
 
 /** {@link TaskRepository} on {@code execution_maintenance_tasks} with plain SQL (ADR-0001). */
@@ -24,7 +26,7 @@ public final class JdbcTaskRepository implements TaskRepository {
 
     private static final String COLUMNS = """
             task_id, workspace_id, task_type, subject_id, state, target_provider, target_object_key,
-            expected_sha256, due_at, attempt_count, last_error""";
+            expected_sha256, due_at, attempt_count, last_error, updated_at""";
 
     private final JdbcClient jdbc;
 
@@ -126,6 +128,61 @@ public final class JdbcTaskRepository implements TaskRepository {
                 .update();
     }
 
+    @Override
+    public Optional<MaintenanceTask> find(WorkspaceId workspaceId, UUID taskId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM execution_maintenance_tasks"
+                        + " WHERE workspace_id = :workspace AND task_id = :id")
+                .param("workspace", workspaceId.value())
+                .param("id", taskId)
+                .query(JdbcTaskRepository::task)
+                .optional();
+    }
+
+    @Override
+    public Page<MaintenanceTask> list(WorkspaceId workspaceId, TaskState state, PageRequest page) {
+        String filter = " WHERE workspace_id = :workspace" + (state == null ? "" : " AND state = :state");
+        var items = jdbc.sql("SELECT " + COLUMNS + " FROM execution_maintenance_tasks" + filter
+                        + " ORDER BY updated_at DESC, task_id LIMIT :limit OFFSET :offset")
+                .param("workspace", workspaceId.value())
+                .param("state", state == null ? null : state.name())
+                .param("limit", page.size())
+                .param("offset", page.offset())
+                .query(JdbcTaskRepository::task)
+                .list();
+        long total = jdbc.sql("SELECT count(*) FROM execution_maintenance_tasks" + filter)
+                .param("workspace", workspaceId.value())
+                .param("state", state == null ? null : state.name())
+                .query(Long.class)
+                .single();
+        return Page.of(items, page, total);
+    }
+
+    @Override
+    public Optional<MaintenanceTask> claimBlocked(WorkspaceId workspaceId, UUID taskId, ApplicationRunId run,
+            Instant now) {
+        return jdbc.sql("UPDATE execution_maintenance_tasks SET state = 'RUNNING', owner_run_id = :run,"
+                        + " attempt_count = attempt_count + 1, updated_at = :now"
+                        + " WHERE workspace_id = :workspace AND task_id = :id AND state = 'BLOCKED'"
+                        + " RETURNING " + COLUMNS)
+                .param("workspace", workspaceId.value())
+                .param("id", taskId)
+                .param("run", run.value())
+                .param("now", Timestamp.from(now))
+                .query(JdbcTaskRepository::task)
+                .optional();
+    }
+
+    @Override
+    public boolean close(WorkspaceId workspaceId, UUID taskId, String reason, Instant now) {
+        return jdbc.sql("UPDATE execution_maintenance_tasks SET state = 'CLOSED', last_error = :reason,"
+                        + " updated_at = :now WHERE workspace_id = :workspace AND task_id = :id AND state = 'BLOCKED'")
+                .param("workspace", workspaceId.value())
+                .param("id", taskId)
+                .param("reason", reason)
+                .param("now", Timestamp.from(now))
+                .update() == 1;
+    }
+
     private static MaintenanceTask task(ResultSet rs, int row) throws SQLException {
         return new MaintenanceTask(
                 rs.getObject("task_id", UUID.class),
@@ -138,6 +195,7 @@ public final class JdbcTaskRepository implements TaskRepository {
                 rs.getString("expected_sha256"),
                 rs.getTimestamp("due_at").toInstant(),
                 rs.getInt("attempt_count"),
-                rs.getString("last_error"));
+                rs.getString("last_error"),
+                rs.getTimestamp("updated_at").toInstant());
     }
 }

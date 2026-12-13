@@ -28,9 +28,9 @@ class FlywayBaselineTest {
         try (TemporarySchema schema = TemporarySchema.create()) {
             try (ConfigurableApplicationContext context = TestApplication.start(schema.flywaySettings())) {
                 Flyway flyway = context.getBean(Flyway.class);
-                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("14");
+                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("15");
             }
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true");
         }
     }
 
@@ -40,7 +40,7 @@ class FlywayBaselineTest {
             TestApplication.start(schema.flywaySettings()).close();
             TestApplication.start(schema.flywaySettings()).close();
 
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true");
         }
     }
 
@@ -58,7 +58,7 @@ class FlywayBaselineTest {
                     .satisfies(e -> assertThat(e).hasStackTraceContaining("V1000__deliberately_broken.sql"));
 
             // PostgreSQL rolls the failed migration back; only the real migrations stay recorded as applied.
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true");
         }
     }
 

@@ -151,6 +151,16 @@ No safety is ever inferred from elapsed time or file age (V1 rule, kept).
 
 Maintenance tasks keep their V1 states (`PENDING`, `RUNNING`, `RETRY_PENDING`, `BLOCKED`, `COMPLETED`) and the same recovery rule: a `RUNNING` task of a previous run is re-examined from evidence, and uncertain evidence makes it `BLOCKED`.
 
+Confirmed review actions (M3, `job.review`, each recorded as an event) resolve what waits for a person:
+
+| Item | Action | Effect |
+|---|---|---|
+| Job in `RECOVERY_REQUIRED` | `POST /jobs/{jobId}/review` `RETRY` | T12 when `reconcile` now reports clean evidence, otherwise refused with `JOB_NOT_REVIEWABLE` |
+| Job in `RECOVERY_REQUIRED` | `CLOSE` | T13; bytes stay where they are |
+| Upload in `RECOVERY_REQUIRED` | `POST /ingestion-requests/{requestId}/review` `DISCARD_UPLOAD` | Re-inspects the attempt's staging object: missing, or finalized and read in full, is removed with exactly the measured size and SHA-256 and the request returns to `INITIALIZED`; anything else is refused with `UPLOAD_RECOVERY_REQUIRED` (`ingestion.upload.review-discarded`) |
+| Maintenance task in `BLOCKED` | `POST /maintenance-tasks/{taskId}/review` `RETRY` | Runs the handler again now; it completes only when its evidence is now clear, otherwise it stays `BLOCKED` and the action is refused with `TASK_NOT_REVIEWABLE` (`execution.maintenance-task.review-retried`) |
+| Maintenance task in `BLOCKED` | `CLOSE` | New state `CLOSED` (migration V15); the bytes stay (`execution.maintenance-task.review-closed`) |
+
 ## 8. Migration of V1 job states
 
 V1 has seven job states and a `retry_blocked` flag on failed jobs (`V3__retry_blocked_jobs.sql`). The migration (document 07) requires the V1 backend to have been started and stopped once, so its own startup reconciliation has already run. Each V1 job becomes one v2 job of kind `INGESTION` with one attempt.

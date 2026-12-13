@@ -13,6 +13,7 @@ import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.IngestionDtos.CreateIngestionRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.IngestionDtos.IngestionRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.Job;
+import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.ReviewRequest;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 import jakarta.servlet.http.HttpServletRequest;
@@ -127,6 +128,21 @@ public class IngestionController {
         return ResponseEntity.accepted()
                 .location(URI.create("/api/v2/workspaces/" + workspaceId + "/jobs/" + job.jobId()))
                 .body(job);
+    }
+
+    /**
+     * Confirmed review action on an upload that needs review: {@code DISCARD_UPLOAD} re-checks the
+     * attempt's staging object, removes it with exactly the measured size and SHA-256 when it is there
+     * and readable, and returns the request to {@code INITIALIZED}; uncertain evidence refuses the
+     * action. Permission job.review.
+     */
+    @ApiContract(permission = "job.review", errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_NOT_FOUND",
+            "INGESTION_REQUEST_NOT_FOUND", "UPLOAD_CONFLICT", "UPLOAD_RECOVERY_REQUIRED"})
+    @PostMapping("/{requestId}/review")
+    public IngestionRequest review(@PathVariable String workspaceId, @PathVariable String requestId,
+            @RequestBody ReviewRequest review, HttpServletRequest request) {
+        JobController.reviewAction(review, "DISCARD_UPLOAD");
+        return IngestionRequest.of(commands.reviewDiscardUpload(context(request, workspaceId), requestInPath(requestId)));
     }
 
     private static UUID requestInPath(String text) {

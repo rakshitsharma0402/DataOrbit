@@ -42,6 +42,9 @@ public interface IngestionRepository {
     /** {@code UPLOADING} back to {@code INITIALIZED}, fenced on attempt and owner. */
     boolean releaseUpload(WorkspaceId workspaceId, UUID requestId, UUID attemptId, UUID ownerRunId, Instant now);
 
+    /** {@code RECOVERY_REQUIRED} back to {@code INITIALIZED} after a review, fenced on the attempt. */
+    boolean releaseRecoveryRequired(WorkspaceId workspaceId, UUID requestId, UUID attemptId, Instant now);
+
     /** {@code UPLOADING} to {@code RECOVERY_REQUIRED}, fenced on attempt and owner. */
     boolean markUploadRecoveryRequired(WorkspaceId workspaceId, UUID requestId, UUID attemptId, UUID ownerRunId,
             Instant now);

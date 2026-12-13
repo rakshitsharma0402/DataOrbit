@@ -23,7 +23,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceId;
  */
 public record MaintenanceTask(UUID taskId, WorkspaceId workspaceId, TaskType type, UUID subjectId, TaskState state,
         String targetProvider, String targetKey, String expectedSha256, Instant dueAt, int attemptCount,
-        String lastError) {
+        String lastError, Instant updatedAt) {
 
     public MaintenanceTask {
         Objects.requireNonNull(taskId, "taskId");
@@ -35,5 +35,6 @@ public record MaintenanceTask(UUID taskId, WorkspaceId workspaceId, TaskType typ
         Objects.requireNonNull(targetKey, "targetKey");
         Objects.requireNonNull(expectedSha256, "expectedSha256");
         Objects.requireNonNull(dueAt, "dueAt");
+        Objects.requireNonNull(updatedAt, "updatedAt");
     }
 }
