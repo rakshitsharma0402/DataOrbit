@@ -33,4 +33,16 @@ public interface IngestionCommands {
      * is active answers {@code JOB_CONFLICT}; after a failed job it starts a new one.
      */
     JobView submit(WorkspaceContext context, UUID requestId);
+
+    /**
+     * Confirmed review action for an upload in {@code RECOVERY_REQUIRED}: re-checks the attempt's
+     * staging object first. When it is missing, or finalized and readable in full, the bytes are removed
+     * with exactly the measured size and SHA-256 and the request returns to {@code INITIALIZED} so the
+     * client can upload again; any other evidence refuses the action and changes nothing. Records
+     * {@code ingestion.upload.review-discarded}. Permission {@code job.review}.
+     *
+     * @throws IngestionException {@code UPLOAD_CONFLICT} if the upload does not need review, or
+     *         {@code UPLOAD_RECOVERY_REQUIRED} if its evidence is still uncertain
+     */
+    IngestionView reviewDiscardUpload(WorkspaceContext context, UUID requestId);
 }

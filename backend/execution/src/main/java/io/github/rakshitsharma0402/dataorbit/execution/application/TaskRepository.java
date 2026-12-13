@@ -7,7 +7,11 @@ import java.util.UUID;
 
 import io.github.rakshitsharma0402.dataorbit.execution.api.MaintenanceTask;
 import io.github.rakshitsharma0402.dataorbit.execution.api.NewTask;
+import io.github.rakshitsharma0402.dataorbit.execution.api.TaskState;
 import io.github.rakshitsharma0402.dataorbit.execution.api.TaskType;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.Page;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.PageRequest;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 
 /** Persistence of {@code execution_maintenance_tasks}. Every state change is conditional. */
@@ -32,6 +36,17 @@ public interface TaskRepository {
 
     /** RUNNING for {@code run} → BLOCKED. */
     boolean block(UUID taskId, ApplicationRunId run, String reason, Instant now);
+
+    Optional<MaintenanceTask> find(WorkspaceId workspaceId, UUID taskId);
+
+    /** The workspace's tasks, optionally in one state, most recently changed first. */
+    Page<MaintenanceTask> list(WorkspaceId workspaceId, TaskState state, PageRequest page);
+
+    /** BLOCKED → RUNNING for {@code run} (a review retry); the claimed task if exactly one row changed. */
+    Optional<MaintenanceTask> claimBlocked(WorkspaceId workspaceId, UUID taskId, ApplicationRunId run, Instant now);
+
+    /** BLOCKED → CLOSED (a review close); true if exactly one row changed. */
+    boolean close(WorkspaceId workspaceId, UUID taskId, String reason, Instant now);
 
     /** RUNNING tasks of any other run → BLOCKED; returns how many. */
     int blockAbandoned(ApplicationRunId currentRun, String reason, Instant now);

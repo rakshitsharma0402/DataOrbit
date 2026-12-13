@@ -100,9 +100,10 @@ class ExecutionConfiguration {
 
     @Bean
     DefaultMaintenanceTasks maintenanceTasks(JdbcClient jdbc, ObjectProvider<TaskHandler> handlers,
-            ApplicationRunId applicationRunId, PlatformTransactionManager transactionManager, Clock clock) {
+            ApplicationRunId applicationRunId, PlatformTransactionManager transactionManager, Clock clock,
+            DomainEventPublisher events, AccessControl access) {
         return new DefaultMaintenanceTasks(new JdbcTaskRepository(jdbc), () -> handlers.orderedStream().toList(),
-                applicationRunId, new TransactionTemplate(transactionManager), clock);
+                applicationRunId, new TransactionTemplate(transactionManager), clock, events, access);
     }
 
     @Bean(destroyMethod = "close")

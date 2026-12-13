@@ -168,6 +168,8 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `JOB_NOT_FOUND` | 404 | M3 |
 | `JOB_ALREADY_FINISHED`, `JOB_NOT_REVIEWABLE` | 409 | M3 |
 | `INGESTION_ALREADY_FINISHED` | 409 | M3 (the ingestion request already has an outcome) |
+| `TASK_NOT_FOUND` | 404 | M3 (maintenance task) |
+| `TASK_NOT_REVIEWABLE` | 409 | M3 (the task is not `BLOCKED`, or its evidence is still uncertain) |
 | `QUALITY_PROFILE_NOT_FOUND` | 404 | M3 (the version was not profiled, for example a version uploaded outside ingestion) |
 | `PIPELINE_NOT_FOUND` | 404 | M4 |
 | `PIPELINE_DEFINITION_INVALID` | 422 | M4 (`fieldErrors` carry the JSON pointer of each problem) |
@@ -217,7 +219,7 @@ No external message broker in v2 (book 3.7). The relay runs in the application, 
 - **Subscription:** the client sends `{"type": "subscribe", "workspaceId": "...", "topics": ["jobs", "ingestion", "assets", "pipelines", "members"]}`. The server checks `workspace.read` (and the topic's read permission) and answers `{"type": "subscribed", ...}` or `{"type": "error", "code": "FORBIDDEN"}`. Membership changes and logout end affected subscriptions (close code `4403` or `4401`).
 - **Topics** carry the events of one domain each: `jobs` (`execution.*`), `ingestion` (`ingestion.*`), `assets` (`catalog.*`), `pipelines` (`pipelines.*`) and `members` (`identity.*` events of the workspace, such as `identity.membership.added`). A repeated `subscribe` for a workspace replaces its topics; `{"type": "unsubscribe", "workspaceId": "..."}` ends it. Unknown topics or malformed messages get `{"type": "error", "code": "INVALID_REQUEST"}` without closing the connection. Client messages are at most 8 KiB, and one connection holds at most 20 workspace subscriptions.
 - **Access at send time.** `workspace.read` is checked again before each event is sent, so an event of a workspace the account can no longer read never reaches it (the connection closes with `4403`). Session checks on a connection (each ping, and on `identity.session.ended`) do not count as activity, so an open tab does not keep an idle session alive.
-- **Server messages:** `{"type": "event", "event": <envelope>}` for durable events of subscribed topics, and `{"type": "progress", "jobId": "...", "step": "STORING", "percent": 42}` for progress. The server sends a `ping` every 25 seconds; the client answers `pong`.
+- **Server messages:** `{"type": "event", "event": <envelope>}` for durable events of subscribed topics, and `{"type": "progress", "workspaceId": "...", "jobId": "...", "step": "STORING", "percent": 42}` for progress, sent to sockets subscribed to `jobs` or `ingestion` of the job's workspace (access re-checked at most every 5 seconds per socket). The server sends a `ping` every 25 seconds; the client answers `pong`.
 - **Notifications only.** REST is the source of truth (book 3.12). A message may be missed; after any reconnect the client re-fetches the state it shows through REST, then applies newer events by `sequence`, ignoring any event whose `sequence` is not newer than what it already has. There is no server-side replay.
 - **Percentages are real.** `percent` is sent only when the handler can measure it (bytes processed of a known size); otherwise only `step` is sent. The UI never invents a percentage (V1 rule).
 - **Reconnection:** the client reconnects with exponential backoff from 1 s up to 30 s and shows a "live updates paused" indicator while disconnected.

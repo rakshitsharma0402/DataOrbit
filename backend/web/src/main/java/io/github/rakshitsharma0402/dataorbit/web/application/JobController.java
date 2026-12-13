@@ -12,6 +12,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.ListBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.Job;
+import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.ReviewRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.JobAttempt;
 import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.JobEvent;
 import io.github.rakshitsharma0402.dataorbit.web.application.JobDtos.JobEventPage;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /** {@code /api/v2/workspaces/{workspaceId}/jobs}: jobs of every kind, their attempts and history (#107). */
@@ -102,6 +104,37 @@ public class JobController {
     @PostMapping("/{jobId}/cancel")
     public Job cancel(@PathVariable String workspaceId, @PathVariable String jobId, HttpServletRequest request) {
         return Job.of(commands.cancel(context(request, workspaceId), jobInPath(jobId)));
+    }
+
+    /**
+     * Confirmed review action on a job that needs review: {@code RETRY} re-examines the evidence and
+     * queues one more attempt only when it is now clean; {@code CLOSE} ends it as failed and keeps its
+     * bytes. Permission job.review.
+     */
+    @ApiContract(permission = "job.review", errors = {"INVALID_REQUEST", "FORBIDDEN", "WORKSPACE_NOT_FOUND",
+            "JOB_NOT_FOUND", "JOB_NOT_REVIEWABLE"})
+    @PostMapping("/{jobId}/review")
+    public Job review(@PathVariable String workspaceId, @PathVariable String jobId, @RequestBody ReviewRequest review,
+            HttpServletRequest request) {
+        WorkspaceContext context = context(request, workspaceId);
+        JobId id = jobInPath(jobId);
+        return switch (reviewAction(review, "RETRY", "CLOSE")) {
+            case "RETRY" -> Job.of(commands.reviewRetry(context, id));
+            default -> Job.of(commands.reviewClose(context, id));
+        };
+    }
+
+    /** The review action of a request body, one of {@code allowed}. */
+    static String reviewAction(ReviewRequest review, String... allowed) {
+        if (review == null || review.action() == null) {
+            throw InvalidRequestException.field("action", "REQUIRED", "action is required.");
+        }
+        for (String action : allowed) {
+            if (action.equals(review.action())) {
+                return action;
+            }
+        }
+        throw InvalidRequestException.field("action", "INVALID", "action must be one of " + String.join(", ", allowed) + ".");
     }
 
     static JobId jobInPath(String text) {

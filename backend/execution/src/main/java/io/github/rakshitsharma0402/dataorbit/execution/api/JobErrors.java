@@ -15,6 +15,12 @@ public final class JobErrors {
     public static final ErrorCode JOB_NOT_REVIEWABLE =
             new ErrorCode("JOB_NOT_REVIEWABLE", ErrorCategory.CONFLICT, "Job not reviewable");
 
+    public static final ErrorCode TASK_NOT_FOUND =
+            new ErrorCode("TASK_NOT_FOUND", ErrorCategory.NOT_FOUND, "Maintenance task not found");
+    /** A review action on a task that is not {@code BLOCKED}, or whose evidence is still uncertain. */
+    public static final ErrorCode TASK_NOT_REVIEWABLE =
+            new ErrorCode("TASK_NOT_REVIEWABLE", ErrorCategory.CONFLICT, "Maintenance task not reviewable");
+
     private JobErrors() {
     }
 }

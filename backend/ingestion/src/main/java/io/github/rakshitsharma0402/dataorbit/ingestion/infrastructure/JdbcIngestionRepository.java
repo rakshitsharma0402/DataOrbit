@@ -140,6 +140,21 @@ public final class JdbcIngestionRepository implements IngestionRepository {
     }
 
     @Override
+    public boolean releaseRecoveryRequired(WorkspaceId workspaceId, UUID requestId, UUID attemptId, Instant now) {
+        return jdbc.sql("""
+                UPDATE ingestion_requests
+                SET upload_state = 'INITIALIZED', upload_attempt_id = NULL, upload_owner_run_id = NULL, updated_at = :now
+                WHERE workspace_id = :workspace AND request_id = :id AND upload_state = 'RECOVERY_REQUIRED'
+                  AND upload_attempt_id = :attempt
+                """)
+                .param("now", Timestamp.from(now))
+                .param("workspace", workspaceId.value())
+                .param("id", requestId)
+                .param("attempt", attemptId)
+                .update() == 1;
+    }
+
+    @Override
     public boolean markUploadRecoveryRequired(WorkspaceId workspaceId, UUID requestId, UUID attemptId, UUID ownerRunId,
             Instant now) {
         return jdbc.sql("""
