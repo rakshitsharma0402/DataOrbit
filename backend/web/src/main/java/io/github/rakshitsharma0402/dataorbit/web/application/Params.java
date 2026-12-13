@@ -28,6 +28,18 @@ final class Params {
         }
     }
 
+    /** An optional RFC 3339 instant parameter such as {@code createdFrom}. */
+    static java.time.Instant instant(String name, String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return java.time.Instant.parse(value);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw InvalidRequestException.field(name, "INVALID", safe(name) + " must be an RFC 3339 instant in UTC.");
+        }
+    }
+
     private static String safe(String name) {
         String cleaned = name.replaceAll("[^A-Za-z0-9_.-]", "");
         return cleaned.length() > 40 ? cleaned.substring(0, 40) : cleaned;

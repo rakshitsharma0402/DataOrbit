@@ -1,18 +1,24 @@
 package io.github.rakshitsharma0402.dataorbit.web.application;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobState;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.InvalidRequestException;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.JobId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.PipelineId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.NewDefinition;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineCommands;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineQueries;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineRuns;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineVersionView;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.RunRequest;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.SourceFormat;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.DefinitionCheck;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.DefinitionRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.Pipeline;
+import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.PipelineRun;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.PipelineVersion;
+import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.RunRequestBody;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,19 +38,23 @@ import org.springframework.web.bind.annotation.RestController;
  * Pipelines written as code (book 3.6, specification 06): create, publish versions, check a definition,
  * and read pipelines, versions and their read-only graphs. An invalid definition is answered with
  * {@code 422 PIPELINE_DEFINITION_INVALID}, whose {@code fieldErrors} carry a JSON Pointer per problem.
+ * Runs are planned and queued as jobs; their steps show each node's progress, outputs and diagnostics.
  */
 @RestController
 @RequestMapping(path = "/api/v2/workspaces/{workspaceId}/pipelines", produces = MediaType.APPLICATION_JSON_VALUE)
 public class PipelineController {
 
     private static final Set<String> PAGE_PARAMETERS = Set.of("page", "size");
+    private static final Set<String> RUN_PARAMETERS = Set.of("state", "createdFrom", "createdTo", "page", "size");
 
     private final PipelineCommands commands;
     private final PipelineQueries queries;
+    private final PipelineRuns runs;
 
-    public PipelineController(PipelineCommands commands, PipelineQueries queries) {
+    public PipelineController(PipelineCommands commands, PipelineQueries queries, PipelineRuns runs) {
         this.commands = commands;
         this.queries = queries;
+        this.runs = runs;
     }
 
     /** The workspace's pipelines by name. Permission pipeline.read. */
@@ -127,6 +137,63 @@ public class PipelineController {
             @PathVariable String versionNumber, HttpServletRequest request) {
         return PipelineVersion.of(commands.activate(context(request, workspaceId), pipelineInPath(pipelineId),
                 versionInPath(versionNumber)));
+    }
+
+    /**
+     * Plans a run of the active version (or {@code versionNumber}) and queues it as a job; answers
+     * {@code 202} with the run. Follow it at {@code /pipelines/{pipelineId}/runs/{runId}}, at
+     * {@code /jobs/{runId}} or over the WebSocket. Permission pipeline.run.
+     */
+    @ApiContract(permission = "pipeline.run", success = 202, errors = {"INVALID_REQUEST", "FORBIDDEN",
+            "WORKSPACE_NOT_FOUND", "PIPELINE_NOT_FOUND", "PIPELINE_VERSION_NOT_FOUND", "PIPELINE_VERSION_INVALID",
+            "PIPELINE_PARAMETERS_INVALID", "PIPELINE_PLAN_INVALID", "JOB_CONFLICT"})
+    @PostMapping(path = "/{pipelineId}/runs", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<PipelineRun> run(@PathVariable String workspaceId, @PathVariable String pipelineId,
+            @RequestBody(required = false) RunRequestBody body, HttpServletRequest request) {
+        if (body != null && body.versionNumber() != null && body.versionNumber() < 1) {
+            throw InvalidRequestException.field("versionNumber", "INVALID", "versionNumber must be 1 or more.");
+        }
+        RunRequest run = new RunRequest(body == null ? null : body.versionNumber(),
+                body == null ? null : body.parameters());
+        PipelineRun started = PipelineRun.of(runs.run(context(request, workspaceId), pipelineInPath(pipelineId), run));
+        return ResponseEntity.accepted()
+                .location(URI.create("/api/v2/workspaces/" + workspaceId + "/pipelines/" + started.pipelineId()
+                        + "/runs/" + started.runId()))
+                .body(started);
+    }
+
+    /**
+     * The pipeline's runs, newest first; filters {@code state} (a job state) and {@code createdFrom},
+     * {@code createdTo} (RFC 3339, from inclusive, to exclusive). Permission pipeline.read.
+     */
+    @ApiContract(permission = "pipeline.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND", "PIPELINE_NOT_FOUND"})
+    @GetMapping("/{pipelineId}/runs")
+    public PageBody<PipelineRun> runs(@PathVariable String workspaceId, @PathVariable String pipelineId,
+            @RequestParam(required = false) String state, @RequestParam(required = false) String createdFrom,
+            @RequestParam(required = false) String createdTo, @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size, HttpServletRequest request) {
+        Params.rejectUnknown(request, RUN_PARAMETERS);
+        JobState filter = state == null ? null : Params.enumValue("state", state, JobState.class);
+        return PageBody.of(runs.runs(context(request, workspaceId), pipelineInPath(pipelineId), filter,
+                Params.instant("createdFrom", createdFrom), Params.instant("createdTo", createdTo),
+                Paging.of(page, size)).map(PipelineRun::of));
+    }
+
+    /** One run with its steps, their output versions and safe diagnostics. Permission pipeline.read. */
+    @ApiContract(permission = "pipeline.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND", "PIPELINE_NOT_FOUND",
+            "PIPELINE_RUN_NOT_FOUND"})
+    @GetMapping("/{pipelineId}/runs/{runId}")
+    public PipelineRun findRun(@PathVariable String workspaceId, @PathVariable String pipelineId,
+            @PathVariable String runId, HttpServletRequest request) {
+        return PipelineRun.of(runs.findRun(context(request, workspaceId), pipelineInPath(pipelineId), runInPath(runId)));
+    }
+
+    private static JobId runInPath(String runId) {
+        try {
+            return JobId.parse(runId);
+        } catch (IllegalArgumentException e) {
+            throw InvalidRequestException.field("runId", "INVALID", "runId must be a UUID.");
+        }
     }
 
     private static NewDefinition definition(DefinitionRequest body) {

@@ -1,11 +1,18 @@
 package io.github.rakshitsharma0402.dataorbit.web.application;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.JobState;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.FieldError;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineGraphView;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineRunView;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineVersionView;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineView;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.RunStepView;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.RunTrigger;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.StepState;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.ValidationResult;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /** Request and response bodies of the pipeline endpoints (specification 06). */
 public final class PipelineDtos {
@@ -95,6 +102,54 @@ public final class PipelineDtos {
         static DefinitionCheck of(ValidationResult result) {
             return new DefinitionCheck(result.valid(), result.name(), result.sha256(),
                     DefinitionError.of(result.errors()), Graph.of(result.graph()));
+        }
+    }
+
+    /** A run request: the version to run (the active one when null) and parameter values by name. */
+    public record RunRequestBody(Integer versionNumber, Map<String, Object> parameters) {
+    }
+
+    /** The result of one rule of a quality node; never contains data values. */
+    public record RunQualityRule(String rule, String column, String status, long failingCount, List<Long> failingLines) {
+    }
+
+    /**
+     * One node of a run. {@code outputVersionId} is the version a write node wrote; it is registered only
+     * when the run succeeds.
+     */
+    public record RunStep(String nodeId, String type, int position, StepState state, int attempts, Instant startedAt,
+            Instant finishedAt, Long rowCount, String outputAlias, String outputAssetId, String outputVersionId,
+            String qualityOutcome, List<RunQualityRule> qualityRules, String failureCode, String safeDiagnostic) {
+
+        static RunStep of(RunStepView view) {
+            return new RunStep(view.nodeId(), view.nodeType(), view.position(), view.state(), view.attempts(),
+                    view.startedAt(), view.finishedAt(), view.rowCount(), view.outputAlias(),
+                    view.outputAssetId() == null ? null : view.outputAssetId().toString(),
+                    view.outputVersionId() == null ? null : view.outputVersionId().toString(), view.qualityOutcome(),
+                    view.qualityRules().stream().map(r -> new RunQualityRule(r.rule(), r.column(), r.status(),
+                            r.failingCount(), r.failingLines())).toList(),
+                    view.failureCode(), view.safeDiagnostic());
+        }
+    }
+
+    /**
+     * A pipeline run: its job's state and step, the version, trigger, parameters and the input versions
+     * it was planned with. {@code steps} is empty in lists.
+     */
+    public record PipelineRun(String runId, String pipelineId, String pipelineVersionId, int versionNumber,
+            JobState state, String step, RunTrigger trigger, String scheduleId, Map<String, Object> parameters,
+            Map<String, String> inputVersions, String failureCode, String safeDiagnostic, String createdBy,
+            Instant createdAt, Instant updatedAt, Instant finishedAt, List<RunStep> steps) {
+
+        static PipelineRun of(PipelineRunView view) {
+            Map<String, String> inputs = new java.util.TreeMap<>();
+            view.inputVersions().forEach((alias, id) -> inputs.put(alias, id.toString()));
+            return new PipelineRun(view.runId().toString(), view.pipelineId().toString(),
+                    view.pipelineVersionId().toString(), view.versionNumber(), view.state(), view.step(),
+                    view.trigger(), view.scheduleId() == null ? null : view.scheduleId().toString(),
+                    new java.util.TreeMap<>(view.parameters()), inputs, view.failureCode(), view.safeDiagnostic(),
+                    view.createdBy() == null ? null : view.createdBy().toString(), view.createdAt(), view.updatedAt(),
+                    view.finishedAt(), view.steps().stream().map(RunStep::of).toList());
         }
     }
 }

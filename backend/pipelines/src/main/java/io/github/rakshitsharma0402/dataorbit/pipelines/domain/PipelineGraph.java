@@ -117,4 +117,37 @@ public final class PipelineGraph {
         }
         return rest;
     }
+
+    /**
+     * The input aliases whose data reaches a node through {@code inputs} edges (not {@code dependsOn}),
+     * sorted by alias: the sources of the lineage edges of a write node's output.
+     */
+    public static List<String> sourceInputs(PipelineDefinition definition, String nodeId) {
+        Map<String, Node> nodes = new HashMap<>();
+        for (Node node : definition.nodes()) {
+            nodes.putIfAbsent(node.id(), node);
+        }
+        Set<String> found = new LinkedHashSet<>();
+        Set<String> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>();
+        todo.add(nodeId);
+        while (!todo.isEmpty()) {
+            String current = todo.poll();
+            if (!seen.add(current)) {
+                continue;
+            }
+            Node node = nodes.get(current);
+            if (node == null) {
+                if (definition.inputs().containsKey(current)) {
+                    found.add(current);
+                }
+                continue;
+            }
+            todo.addAll(node.inputs());
+        }
+        List<String> ordered = new ArrayList<>(definition.inputs().keySet());
+        ordered.sort(null);
+        ordered.retainAll(found);
+        return ordered;
+    }
 }

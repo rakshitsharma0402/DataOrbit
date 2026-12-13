@@ -16,6 +16,12 @@ public final class PipelineErrors {
             new ErrorCode("PIPELINE_DEFINITION_INVALID", ErrorCategory.UNPROCESSABLE, "Pipeline definition invalid");
     public static final ErrorCode PIPELINE_VERSION_INVALID =
             new ErrorCode("PIPELINE_VERSION_INVALID", ErrorCategory.CONFLICT, "Pipeline version invalid");
+    public static final ErrorCode PIPELINE_RUN_NOT_FOUND =
+            new ErrorCode("PIPELINE_RUN_NOT_FOUND", ErrorCategory.NOT_FOUND, "Pipeline run not found");
+    public static final ErrorCode PIPELINE_PARAMETERS_INVALID =
+            new ErrorCode("PIPELINE_PARAMETERS_INVALID", ErrorCategory.INVALID_REQUEST, "Pipeline parameters invalid");
+    public static final ErrorCode PIPELINE_PLAN_INVALID =
+            new ErrorCode("PIPELINE_PLAN_INVALID", ErrorCategory.UNPROCESSABLE, "Pipeline run cannot be planned");
 
     private PipelineErrors() {
     }
