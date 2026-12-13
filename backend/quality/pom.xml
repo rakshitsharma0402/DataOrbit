@@ -23,6 +23,15 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>formats</artifactId>
         </dependency>
+        <!-- Rule sets, reports and profiles: plain SQL with JdbcClient (ADR-0001), parameters and metrics as JSON. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>
@@ -39,6 +48,33 @@
 
     <build>
         <plugins>
+            <!--
+              Two test runs, as in formats: default-test without the bounded-memory tests, and
+              bounded-memory with only those, in a JVM capped at 64 MiB of heap, so that evaluating and
+              profiling millions of records cannot have held them in memory.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>bounded-memory</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bounded-memory</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>bounded-memory</groups>
+                            <argLine>-Xmx64m</argLine>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
               Allowed DataOrbit modules: kernel, storage-api, formats, validation (through formats, until M6).

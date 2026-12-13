@@ -1282,6 +1282,167 @@
         "x-permission" : "asset.write"
       }
     },
+    "/api/v2/workspaces/{workspaceId}/assets/{assetId}/quality-rules" : {
+      "get" : {
+        "operationId" : "qualityCurrentRules",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QualityRules"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "quality-controller" ],
+        "x-permission" : "quality.read"
+      },
+      "put" : {
+        "operationId" : "qualityDefineRules",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QualityRulesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QualityRules"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "quality-controller" ],
+        "x-permission" : "asset.write"
+      }
+    },
     "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions" : {
       "get" : {
         "operationId" : "catalogVersions",
@@ -1787,6 +1948,154 @@
         },
         "tags" : [ "catalog-controller" ],
         "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/profile" : {
+      "get" : {
+        "operationId" : "qualityProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "versionNumber",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersionProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND, ASSET_VERSION_NOT_FOUND, QUALITY_PROFILE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND", "ASSET_VERSION_NOT_FOUND", "QUALITY_PROFILE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "quality-controller" ],
+        "x-permission" : "quality.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/quality-reports" : {
+      "get" : {
+        "operationId" : "qualityReports",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "versionNumber",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListBodyQualityReport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND, ASSET_VERSION_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND", "ASSET_VERSION_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "quality-controller" ],
+        "x-permission" : "quality.read"
       }
     },
     "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/schema" : {
@@ -3708,6 +4017,17 @@
           }
         }
       },
+      "ListBodyQualityReport" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QualityReport"
+            }
+          }
+        }
+      },
       "ListBodyString" : {
         "type" : "object",
         "properties" : {
@@ -3948,6 +4268,150 @@
         },
         "required" : [ "code", "status", "title", "type" ]
       },
+      "ProfileColumn" : {
+        "type" : "object",
+        "properties" : {
+          "emptyCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maximum" : {
+            "type" : "string"
+          },
+          "minimum" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "numeric" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "QualityReport" : {
+        "type" : "object",
+        "properties" : {
+          "evaluatedAt" : {
+            "type" : "string"
+          },
+          "jobId" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "reportId" : {
+            "type" : "string"
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QualityRuleResult"
+            }
+          },
+          "ruleSetId" : {
+            "type" : "string"
+          },
+          "ruleSetRevision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "versionId" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QualityRule" : {
+        "type" : "object",
+        "properties" : {
+          "column" : {
+            "type" : "string"
+          },
+          "max" : {
+            "type" : "number"
+          },
+          "min" : {
+            "type" : "number"
+          },
+          "pattern" : {
+            "type" : "string"
+          },
+          "ruleId" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "QualityRuleResult" : {
+        "type" : "object",
+        "properties" : {
+          "failingCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failingLines" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "metrics" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "rule" : {
+            "$ref" : "#/components/schemas/QualityRule"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "QualityRules" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ruleSetId" : {
+            "type" : "string"
+          },
+          "rules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QualityRule"
+            }
+          }
+        }
+      },
+      "QualityRulesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "rules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QualityRule"
+            }
+          }
+        }
+      },
       "RetypedField" : {
         "type" : "object",
         "properties" : {
@@ -4065,6 +4529,27 @@
             "type" : "string"
           },
           "version" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VersionProfile" : {
+        "type" : "object",
+        "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileColumn"
+            }
+          },
+          "profiledAt" : {
+            "type" : "string"
+          },
+          "rowCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "versionId" : {
             "type" : "string"
           }
         }

@@ -168,6 +168,7 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `JOB_NOT_FOUND` | 404 | M3 |
 | `JOB_ALREADY_FINISHED`, `JOB_NOT_REVIEWABLE` | 409 | M3 |
 | `INGESTION_ALREADY_FINISHED` | 409 | M3 (the ingestion request already has an outcome) |
+| `QUALITY_PROFILE_NOT_FOUND` | 404 | M3 (the version was not profiled, for example a version uploaded outside ingestion) |
 | `PIPELINE_NOT_FOUND` | 404 | M4 |
 | `PIPELINE_DEFINITION_INVALID` | 422 | M4 (`fieldErrors` carry the JSON pointer of each problem) |
 

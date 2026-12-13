@@ -23,6 +23,7 @@ import io.github.rakshitsharma0402.dataorbit.execution.api.TaskCommands;
 import io.github.rakshitsharma0402.dataorbit.execution.api.TaskType;
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormatProvider;
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats;
+import io.github.rakshitsharma0402.dataorbit.formats.api.FormatException;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatOptions;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatReport;
 import io.github.rakshitsharma0402.dataorbit.formats.api.RegisteredSchema;
@@ -41,6 +42,9 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ResourceRef;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
 import io.github.rakshitsharma0402.dataorbit.lineage.api.LineageRecorder;
+import io.github.rakshitsharma0402.dataorbit.quality.api.QualityEvaluation;
+import io.github.rakshitsharma0402.dataorbit.quality.api.QualityEvaluator;
+import io.github.rakshitsharma0402.dataorbit.quality.api.ReportView;
 import io.github.rakshitsharma0402.dataorbit.lineage.api.NewLineageEdge;
 import io.github.rakshitsharma0402.dataorbit.storage.api.AssetVersionObject;
 import io.github.rakshitsharma0402.dataorbit.storage.api.JobArtifactObject;
@@ -70,17 +74,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The ingestion job (specification 02, section 2.5): validate the staged bytes with their format, then
- * copy them, verified, to the attempt's asset version object or, for an invalid file, to the attempt's
- * quarantine artifact. All reads and writes happen outside any transaction; one finalize transaction,
- * run by execution together with the job's T5, registers the asset (when new), schema, version, schema
- * change, lineage edge, request outcome, cleanup tasks and events. Invalid content is not an
- * operational failure: a quarantined file completes its job.
+ * The ingestion job (specification 02, section 2.5): validate the staged bytes with their format;
+ * for a valid file, evaluate the asset's quality rules and profile it in a second streaming pass;
+ * then copy the bytes, verified, to the attempt's asset version object or, for an invalid file, to the
+ * attempt's quarantine artifact. All reads and writes happen outside any transaction; one finalize
+ * transaction, run by execution together with the job's T5, registers the asset (when new), schema,
+ * version, schema change, quality report and profile, lineage edge, request outcome, cleanup tasks and
+ * events. Invalid content is not an operational failure: a quarantined file completes its job, and a
+ * failing quality rule is a result, not a failed job.
  */
 public final class IngestionJobHandler implements JobHandler {
 
     /** Job steps, recorded by execution (specification 04). */
     static final String VALIDATING = "VALIDATING";
+    static final String EVALUATING_QUALITY = "EVALUATING_QUALITY";
     static final String CLASSIFYING = "CLASSIFYING";
     static final String STORING = "STORING";
     static final String QUARANTINING = "QUARANTINING";
@@ -94,6 +101,7 @@ public final class IngestionJobHandler implements JobHandler {
     private final DataFormats formats;
     private final SchemaCommands schemas;
     private final LineageRecorder lineage;
+    private final QualityEvaluator quality;
     private final TaskCommands tasks;
     private final StorageService storage;
     private final TierPolicy tiers;
@@ -103,7 +111,7 @@ public final class IngestionJobHandler implements JobHandler {
 
     public IngestionJobHandler(IngestionRepository repository, CatalogQueries catalog, AssetCommands assets,
             AssetVersionCommands versions, DataFormats formats, SchemaCommands schemas, LineageRecorder lineage,
-            TaskCommands tasks, StorageService storage, TierPolicy tiers, DomainEventPublisher events, Clock clock,
+            QualityEvaluator quality, TaskCommands tasks, StorageService storage, TierPolicy tiers, DomainEventPublisher events, Clock clock,
             IngestionSettings settings) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -112,6 +120,7 @@ public final class IngestionJobHandler implements JobHandler {
         this.formats = Objects.requireNonNull(formats, "formats");
         this.schemas = Objects.requireNonNull(schemas, "schemas");
         this.lineage = Objects.requireNonNull(lineage, "lineage");
+        this.quality = Objects.requireNonNull(quality, "quality");
         this.tasks = Objects.requireNonNull(tasks, "tasks");
         this.storage = Objects.requireNonNull(storage, "storage");
         this.tiers = Objects.requireNonNull(tiers, "tiers");
@@ -172,6 +181,23 @@ public final class IngestionJobHandler implements JobHandler {
             FormatReport report) {
         WorkspaceContext context = run.context();
         IngestionView request = record.view();
+        // Region 1, second pass: the asset's current rules and the profile, still before any write.
+        if (!run.step(EVALUATING_QUALITY)) {
+            return JobOutcome.stopped();
+        }
+        QualityEvaluation evaluation;
+        try {
+            evaluation = quality.evaluate(context, request.newAsset() ? null : request.assetId(),
+                    provider.openReader(openStaged(record, run), options));
+        } catch (AttemptStream.StopRequested e) {
+            return JobOutcome.stopped();
+        } catch (IOException e) {
+            return JobOutcome.failed("STAGED_READ_FAILED", "The staged content could not be read.", true);
+        } catch (FormatException e) {
+            // The file validated a moment ago; reading it again as records must not fail.
+            return JobOutcome.failed("QUALITY_EVALUATION_FAILED",
+                    "The content could not be read again for quality evaluation.", false);
+        }
         if (!run.step(CLASSIFYING)) {
             return JobOutcome.stopped();
         }
@@ -205,6 +231,7 @@ public final class IngestionJobHandler implements JobHandler {
                             versionId.value(), schema.schemaId());
                 }
             }
+            ReportView qualityReport = quality.record(context, versionId, run.job().jobId(), evaluation);
             lineage.record(context, List.of(NewLineageEdge.ingested(
                     IngestionRules.sourceLabel(request.connectorId(), request.originalFilename()), versionId,
                     run.job().jobId())));
@@ -218,6 +245,7 @@ public final class IngestionJobHandler implements JobHandler {
             data.put("versionNumber", version.versionNumber());
             data.put("jobId", run.job().jobId().toString());
             data.put("records", report.records());
+            data.put("qualityOutcome", qualityReport.outcome().name());
             publish(context, "ingestion.request.completed", request.requestId(), now, data);
         };
         return JobOutcome.succeeded(finalizer, () -> removeOwn(written.reference(), written.sizeBytes(), written.sha256()));
