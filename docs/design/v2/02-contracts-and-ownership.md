@@ -100,11 +100,14 @@ Each entry lists the public commands and queries (names are contract names, not 
 
 | Contract | Kind | Transaction |
 |---|---|---|
-| `RuleSetCommands.define / update(context, assetId, rules)` | Command | One short transaction |
-| `QualityEvaluator.evaluate(context, versionId, reader)` | Command | 3-region: no transaction while rules and profiling read the data; the report is written in the caller's finalize transaction or its own short one |
-| `QualityQueries.reportsForVersion / latestReport / profile(versionId)` | Query | Read-only |
+| `RuleSetCommands.define(context, assetId, rules)` | Command | One short transaction; records the asset's next immutable revision (an empty list removes every rule from later evaluations) |
+| `QualityEvaluator.evaluate(context, assetId, reader)` | Command | No transaction: reads the asset's current rules, then streams every record once, evaluating the rules and profiling every column in bounded memory |
+| `QualityEvaluator.record(context, versionId, jobId, evaluation)` | Command | Joins the caller's finalize transaction, which also registers the version |
+| `QualityQueries.currentRuleSet(assetId) / reportsForVersion / profile(versionId)` | Query | Read-only |
 
-- **Events:** `quality.report.recorded`, `quality.evaluation.failed` (rules failed, not an operational error).
+- **Rules (M3):** `NOT_NULL`, `UNIQUE`, `RANGE`, `PATTERN`, `ALLOWED_VALUES` per column and `ROW_COUNT`, each with severity `ERROR` or `WARNING`; at most 50 rules per set and 3 `UNIQUE` rules. A report is `FAILED` when an `ERROR` rule fails and `ERROR` when a rule cannot be evaluated (an unknown column, more than 262,144 distinct values for `UNIQUE`, or a pattern whose matching costs far more than the value's length); failing rules never fail the job. Results hold counts, metrics and at most 20 failing line numbers, never data values. `UNIQUE` keeps 64-bit hashes of the values, so memory depends on the number of distinct values, not their length.
+- **Profile:** row count and, for the first 256 columns, the empty count and the minimum and maximum (numeric when every non-empty value is a number, otherwise text compared by its first 256 characters).
+- **Events:** `quality.rule-set.defined`, `quality.report.recorded`, `quality.evaluation.failed` (a report that did not pass; not an operational error).
 - **Tables:** `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles` (M3).
 
 ### 2.5 Ingestion (`ingestion`)

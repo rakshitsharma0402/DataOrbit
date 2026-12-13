@@ -43,6 +43,10 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>lineage</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>quality</artifactId>
+        </dependency>
         <!--
           The V1 upload service (root package) uses the V1 status module until M6 retires it. Optional, so
           status does not reach the modules that use the v2 ingestion contracts (web); the application

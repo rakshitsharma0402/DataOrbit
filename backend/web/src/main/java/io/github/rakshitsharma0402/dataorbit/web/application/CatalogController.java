@@ -343,7 +343,7 @@ public class CatalogController {
         }
     }
 
-    private static int versionInPath(AssetId assetId, String text) {
+    static int versionInPath(AssetId assetId, String text) {
         try {
             int number = Integer.parseInt(text);
             if (number > 0 && Integer.toString(number).equals(text)) {

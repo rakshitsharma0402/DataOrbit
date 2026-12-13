@@ -26,6 +26,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
 import io.github.rakshitsharma0402.dataorbit.lineage.application.LineageService;
 import io.github.rakshitsharma0402.dataorbit.lineage.infrastructure.JdbcLineageRepository;
+import io.github.rakshitsharma0402.dataorbit.quality.application.QualityService;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
 import java.time.Clock;
 import java.time.Duration;
@@ -95,11 +96,11 @@ class IngestionV2Configuration {
 
     @Bean
     IngestionJobHandler ingestionJobHandler(IngestionRepository repository, CatalogService catalog,
-            DataFormats formats, SchemaCommands schemas, LineageService lineage, TaskCommands tasks,
-            StorageService storage, TierPolicy tiers, DomainEventPublisher events, Clock clock,
+            DataFormats formats, SchemaCommands schemas, LineageService lineage, QualityService quality,
+            TaskCommands tasks, StorageService storage, TierPolicy tiers, DomainEventPublisher events, Clock clock,
             IngestionSettings settings) {
-        return new IngestionJobHandler(repository, catalog, catalog, catalog, formats, schemas, lineage, tasks,
-                storage, tiers, events, clock, settings);
+        return new IngestionJobHandler(repository, catalog, catalog, catalog, formats, schemas, lineage, quality,
+                tasks, storage, tiers, events, clock, settings);
     }
 
     @Bean
