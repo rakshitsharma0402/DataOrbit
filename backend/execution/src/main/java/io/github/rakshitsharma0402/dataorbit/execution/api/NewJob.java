@@ -12,8 +12,14 @@ import java.util.UUID;
  * @param kind        what the job does; its handler is chosen by kind
  * @param subjectId   the subject (ingestion request, pipeline version, export); one active job per subject
  * @param parameters  small, safe values the handler needs, possibly empty; never data content or paths
+ * @param scheduleId  the schedule that started the job, or {@code null}
  */
-public record NewJob(WorkspaceId workspaceId, JobKind kind, UUID subjectId, Map<String, String> parameters) {
+public record NewJob(WorkspaceId workspaceId, JobKind kind, UUID subjectId, Map<String, String> parameters,
+        UUID scheduleId) {
+
+    public NewJob(WorkspaceId workspaceId, JobKind kind, UUID subjectId, Map<String, String> parameters) {
+        this(workspaceId, kind, subjectId, parameters, null);
+    }
 
     public NewJob {
         Objects.requireNonNull(workspaceId, "workspaceId");

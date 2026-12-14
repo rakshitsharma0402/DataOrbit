@@ -4,6 +4,7 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.TierPolicy;
 import io.github.rakshitsharma0402.dataorbit.catalog.application.CatalogService;
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobCommands;
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobQueries;
+import io.github.rakshitsharma0402.dataorbit.execution.application.ScheduleService;
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats;
 import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaCommands;
 import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaQueries;
@@ -13,6 +14,7 @@ import io.github.rakshitsharma0402.dataorbit.lineage.api.LineageRecorder;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.PipelineJobHandler;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.PipelineRepository;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.PipelineRunService;
+import io.github.rakshitsharma0402.dataorbit.pipelines.application.PipelineScheduling;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.PipelineService;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.RunPlanner;
 import io.github.rakshitsharma0402.dataorbit.pipelines.application.RunStepRepository;
@@ -68,9 +70,17 @@ class PipelinesConfiguration {
 
     @Bean
     PipelineService pipelineService(PipelineRepository repository, SqlInspector sql, DomainEventPublisher events,
-            AccessControl access, PlatformTransactionManager transactionManager, Clock clock) {
+            AccessControl access, PlatformTransactionManager transactionManager, Clock clock,
+            PipelineScheduling scheduling) {
         return new PipelineService(repository, new DefinitionValidator(sql), events, access,
-                new TransactionTemplate(transactionManager), clock, List.of());
+                new TransactionTemplate(transactionManager), clock, List.of(scheduling));
+    }
+
+    /** Schedules follow the active version and start runs when due (#116). */
+    @Bean
+    PipelineScheduling pipelineScheduling(ScheduleService schedules, PipelineRepository repository,
+            PipelineRunService runs, AccessControl access) {
+        return new PipelineScheduling(schedules, schedules, repository, runs, access);
     }
 
     @Bean

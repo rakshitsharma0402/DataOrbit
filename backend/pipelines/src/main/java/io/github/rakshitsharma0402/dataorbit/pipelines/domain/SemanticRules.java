@@ -1,5 +1,6 @@
 package io.github.rakshitsharma0402.dataorbit.pipelines.domain;
 
+import io.github.rakshitsharma0402.dataorbit.execution.api.CronSchedule;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.FieldError;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.Node;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.NodeType;
@@ -36,6 +37,7 @@ public final class SemanticRules {
     public static final String SQL_EXTERNAL_ACCESS = "SQL_EXTERNAL_ACCESS";
     public static final String UNDECLARED_PARAMETER = "UNDECLARED_PARAMETER";
     public static final String PARAMETER_DEFAULT_INVALID = "PARAMETER_DEFAULT_INVALID";
+    public static final String SCHEDULE_INVALID = "SCHEDULE_INVALID";
 
     private final SqlInspector sql;
 
@@ -106,6 +108,35 @@ public final class SemanticRules {
                 errors.add(new FieldError("/parameters/" + entry.getKey() + "/default", PARAMETER_DEFAULT_INVALID,
                         "The default does not have the parameter's type."));
             }
+        }
+        for (int i = 0; i < definition.schedules().size(); i++) {
+            errors.addAll(scheduleProblems(definition, i));
+        }
+        return errors;
+    }
+
+    /**
+     * A schedule's cron expression and time zone must parse, and its parameter values must be a valid
+     * set of run parameters (required ones present, declared names, declared types).
+     */
+    private static List<FieldError> scheduleProblems(PipelineDefinition definition, int index) {
+        List<FieldError> errors = new ArrayList<>();
+        PipelineDefinition.Schedule schedule = definition.schedules().get(index);
+        String at = "/schedules/" + index;
+        if (schedule.cron() != null) {
+            try {
+                java.time.ZoneId.of(schedule.timeZone());
+                try {
+                    CronSchedule.parse(schedule.cron(), schedule.timeZone());
+                } catch (IllegalArgumentException e) {
+                    errors.add(new FieldError(at + "/cron", SCHEDULE_INVALID, e.getMessage()));
+                }
+            } catch (java.time.DateTimeException e) {
+                errors.add(new FieldError(at + "/timeZone", SCHEDULE_INVALID, "This is not a known time zone."));
+            }
+        }
+        for (FieldError error : RunParameters.resolve(definition, schedule.parameters()).errors()) {
+            errors.add(new FieldError(at + error.field(), error.code(), error.message()));
         }
         return errors;
     }

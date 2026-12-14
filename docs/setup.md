@@ -168,6 +168,7 @@ Settings with defaults (each validated at startup; a bad value fails startup wit
 | `dataorbit.processing.work-directory` | `<storage root>/work/processing` | Absolute directory for DuckDB's scratch files (a spooled Parquet input, pipeline run tables and spill files), deleted after each use |
 | `dataorbit.processing.duckdb-memory-limit` | `256MB` | DuckDB's memory limit, outside the Java heap |
 | `dataorbit.processing.duckdb-threads` | `2` | DuckDB worker threads (1 to 64) |
+| `dataorbit.schedules.interval` | `15s` | How often due pipeline schedules are fired; schedules fire only when `dataorbit.jobs.enabled` is true |
 
 Health and metrics: `GET /actuator/health` (and `/liveness`, `/readiness`) answers `UP` or `DOWN` without signing in; `/actuator/metrics` needs a platform administrator's session. The OpenAPI document of `/api/v2` is at `/api/v2/openapi.json`.
 

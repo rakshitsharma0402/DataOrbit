@@ -104,6 +104,16 @@ public final class PipelineRunService implements PipelineRuns {
      */
     public PipelineRunView start(WorkspaceContext context, PipelineId pipelineId, RunRequest request, RunTrigger trigger,
             UUID scheduleId) {
+        return start(context, pipelineId, request, trigger, scheduleId, job -> true);
+    }
+
+    /**
+     * As {@link #start(WorkspaceContext, PipelineId, RunRequest, RunTrigger, UUID)}, with a fence that
+     * runs inside the transaction creating the job: when it answers false (a schedule's slot was taken
+     * meanwhile), nothing is committed and {@link ScheduleSuperseded} is thrown.
+     */
+    public PipelineRunView start(WorkspaceContext context, PipelineId pipelineId, RunRequest request, RunTrigger trigger,
+            UUID scheduleId, java.util.function.Predicate<JobId> fence) {
         Objects.requireNonNull(request, "request");
         PipelineView pipeline = pipelines.find(context.workspaceId(), pipelineId).orElseThrow(PipelineService::notFound);
         StoredVersion version = request.versionNumber() == null
@@ -147,7 +157,10 @@ public final class PipelineRunService implements PipelineRuns {
         jobParameters.put(INPUTS, JSON.writeValueAsString(inputs));
         JobId jobId = transactions.execute(status -> {
             JobId created = jobs.create(context, new NewJob(context.workspaceId(), JobKind.PIPELINE_RUN,
-                    pipelineId.value(), jobParameters));
+                    pipelineId.value(), jobParameters, scheduleId));
+            if (!fence.test(created)) {
+                throw new ScheduleSuperseded();
+            }
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("pipelineId", pipelineId.toString());
             data.put("pipelineVersionId", version.versionId().toString());
@@ -159,6 +172,13 @@ public final class PipelineRunService implements PipelineRuns {
             return created;
         });
         return view(context, jobQueries.find(context, jobId), true);
+    }
+
+    /** The schedule's slot was taken or the schedule replaced while the run was being started. */
+    public static final class ScheduleSuperseded extends RuntimeException {
+        ScheduleSuperseded() {
+            super("the schedule changed while its run was being started", null, false, false);
+        }
     }
 
     @Override

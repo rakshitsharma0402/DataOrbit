@@ -53,9 +53,9 @@ public final class JdbcJobRepository implements JobRepository {
             Instant now) {
         return jdbc.sql("""
                 INSERT INTO execution_jobs (job_id, workspace_id, kind, subject_id, state, parameters, max_attempts,
-                        timeout_seconds, created_by, created_at, updated_at)
+                        timeout_seconds, created_by, created_at, updated_at, schedule_id)
                 VALUES (:id, :workspace, :kind, :subject, 'QUEUED', CAST(:parameters AS JSONB), :max, :timeout,
-                        :createdBy, :now, :now)
+                        :createdBy, :now, :now, :schedule)
                 ON CONFLICT DO NOTHING
                 """)
                 .param("id", jobId.value())
@@ -67,6 +67,7 @@ public final class JdbcJobRepository implements JobRepository {
                 .param("timeout", timeoutSeconds)
                 .param("createdBy", createdBy == null ? null : createdBy.value())
                 .param("now", Timestamp.from(now))
+                .param("schedule", job.scheduleId())
                 .update() == 1;
     }
 
