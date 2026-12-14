@@ -9,10 +9,13 @@ import io.github.rakshitsharma0402.dataorbit.pipelines.api.NewDefinition;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineCommands;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineQueries;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineRuns;
+import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineSchedules;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineVersionView;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.RunRequest;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.SourceFormat;
+import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.ListBody;
 import io.github.rakshitsharma0402.dataorbit.web.application.ApiDtos.PageBody;
+import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.PipelineSchedule;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.DefinitionCheck;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.DefinitionRequest;
 import io.github.rakshitsharma0402.dataorbit.web.application.PipelineDtos.Pipeline;
@@ -50,11 +53,14 @@ public class PipelineController {
     private final PipelineCommands commands;
     private final PipelineQueries queries;
     private final PipelineRuns runs;
+    private final PipelineSchedules schedules;
 
-    public PipelineController(PipelineCommands commands, PipelineQueries queries, PipelineRuns runs) {
+    public PipelineController(PipelineCommands commands, PipelineQueries queries, PipelineRuns runs,
+            PipelineSchedules schedules) {
         this.commands = commands;
         this.queries = queries;
         this.runs = runs;
+        this.schedules = schedules;
     }
 
     /** The workspace's pipelines by name. Permission pipeline.read. */
@@ -186,6 +192,18 @@ public class PipelineController {
     public PipelineRun findRun(@PathVariable String workspaceId, @PathVariable String pipelineId,
             @PathVariable String runId, HttpServletRequest request) {
         return PipelineRun.of(runs.findRun(context(request, workspaceId), pipelineInPath(pipelineId), runInPath(runId)));
+    }
+
+    /**
+     * The schedules of the pipeline's active version, in definition order, with their next and last
+     * fire. Permission pipeline.read.
+     */
+    @ApiContract(permission = "pipeline.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND", "PIPELINE_NOT_FOUND"})
+    @GetMapping("/{pipelineId}/schedules")
+    public ListBody<PipelineSchedule> schedules(@PathVariable String workspaceId, @PathVariable String pipelineId,
+            HttpServletRequest request) {
+        return new ListBody<>(schedules.schedules(context(request, workspaceId), pipelineInPath(pipelineId)).stream()
+                .map(PipelineSchedule::of).toList());
     }
 
     private static JobId runInPath(String runId) {

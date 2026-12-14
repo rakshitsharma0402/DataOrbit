@@ -1,6 +1,8 @@
 package io.github.rakshitsharma0402.dataorbit.web.application;
 
 import io.github.rakshitsharma0402.dataorbit.execution.api.JobState;
+import io.github.rakshitsharma0402.dataorbit.execution.api.ScheduleState;
+import io.github.rakshitsharma0402.dataorbit.execution.api.ScheduleView;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.FieldError;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineGraphView;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineRunView;
@@ -150,6 +152,29 @@ public final class PipelineDtos {
                     new java.util.TreeMap<>(view.parameters()), inputs, view.failureCode(), view.safeDiagnostic(),
                     view.createdBy() == null ? null : view.createdBy().toString(), view.createdAt(), view.updatedAt(),
                     view.finishedAt(), view.steps().stream().map(RunStep::of).toList());
+        }
+    }
+
+    /**
+     * A schedule of the active version: {@code type} {@code CRON} (with {@code cron} and {@code timeZone})
+     * or {@code ONCE} (with {@code at}); {@code lastOutcome} {@code STARTED} with the run it started, or
+     * {@code NOT_STARTED} with {@code lastFailureCode}.
+     */
+    public record PipelineSchedule(String scheduleId, String type, String cron, String timeZone, Instant at,
+            Map<String, Object> parameters, ScheduleState state, Instant nextFireAt, Instant lastFiredAt,
+            String lastOutcome, String lastRunId, String lastFailureCode) {
+
+        private static final tools.jackson.databind.json.JsonMapper JSON =
+                tools.jackson.databind.json.JsonMapper.builder().build();
+
+        static PipelineSchedule of(ScheduleView view) {
+            Map<String, Object> parameters = new java.util.TreeMap<>();
+            JSON.readTree(view.parametersJson()).properties().forEach(e -> parameters.put(e.getKey(),
+                    JSON.convertValue(e.getValue(), Object.class)));
+            return new PipelineSchedule(view.scheduleId().toString(), view.once() ? "ONCE" : "CRON", view.cron(),
+                    view.once() ? null : view.timeZone(), view.runAt(), parameters, view.state(), view.nextFireAt(),
+                    view.lastFiredAt(), view.lastOutcome(), view.lastJobId() == null ? null : view.lastJobId().toString(),
+                    view.lastFailureCode());
         }
     }
 }

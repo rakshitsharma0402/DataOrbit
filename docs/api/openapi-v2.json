@@ -4581,6 +4581,73 @@
         "x-permission" : "pipeline.read"
       }
     },
+    "/api/v2/workspaces/{workspaceId}/pipelines/{pipelineId}/schedules" : {
+      "get" : {
+        "operationId" : "pipelineSchedules",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "pipelineId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListBodyPipelineSchedule"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, PIPELINE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "PIPELINE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "pipeline-controller" ],
+        "x-permission" : "pipeline.read"
+      }
+    },
     "/api/v2/workspaces/{workspaceId}/pipelines/{pipelineId}/versions" : {
       "get" : {
         "operationId" : "pipelineVersions",
@@ -5672,6 +5739,17 @@
           }
         }
       },
+      "ListBodyPipelineSchedule" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PipelineSchedule"
+            }
+          }
+        }
+      },
       "ListBodyQualityReport" : {
         "type" : "object",
         "properties" : {
@@ -6054,6 +6132,52 @@
           "versionNumber" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "PipelineSchedule" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cron" : {
+            "type" : "string"
+          },
+          "lastFailureCode" : {
+            "type" : "string"
+          },
+          "lastFiredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastOutcome" : {
+            "type" : "string"
+          },
+          "lastRunId" : {
+            "type" : "string"
+          },
+          "nextFireAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "parameters" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "scheduleId" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "PAUSED", "FINISHED", "REPLACED" ]
+          },
+          "timeZone" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
           }
         }
       },

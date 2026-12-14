@@ -28,6 +28,10 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
 import io.github.rakshitsharma0402.dataorbit.execution.application.DefaultMaintenanceTasks;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.JdbcTaskRepository;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.MaintenanceTaskScheduler;
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.JdbcScheduleRepository;
+import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.ScheduleTicker;
+import io.github.rakshitsharma0402.dataorbit.execution.application.ScheduleService;
+import io.github.rakshitsharma0402.dataorbit.execution.api.ScheduleHandler;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 
 /**
@@ -124,6 +128,40 @@ class ExecutionConfiguration {
         public void start() {
             if (enabled) {
                 scheduler.start();
+            }
+        }
+    }
+
+    /** Schedules (#116): the handler of each job kind comes from the domain that owns the kind. */
+    @Bean
+    ScheduleService scheduleService(JdbcClient jdbc, ObjectProvider<ScheduleHandler> handlers,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        return new ScheduleService(new JdbcScheduleRepository(jdbc), () -> handlers.orderedStream().toList(),
+                new TransactionTemplate(transactionManager), clock);
+    }
+
+    @Bean(destroyMethod = "close")
+    ScheduleTicker scheduleTicker(ScheduleService schedules,
+            @Value("${dataorbit.schedules.interval:15s}") Duration interval) {
+        try {
+            return new ScheduleTicker(schedules, interval);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidStartupSettingException("dataorbit.schedules.interval", e.getMessage());
+        }
+    }
+
+    @Bean
+    ScheduleTickerStarter scheduleTickerStarter(ScheduleTicker ticker,
+            @Value("${dataorbit.jobs.enabled:true}") boolean enabled) {
+        return new ScheduleTickerStarter(ticker, enabled);
+    }
+
+    /** Fires schedules once the application is ready, when jobs run at all. */
+    record ScheduleTickerStarter(ScheduleTicker ticker, boolean enabled) {
+        @EventListener(ApplicationReadyEvent.class)
+        public void start() {
+            if (enabled) {
+                ticker.start();
             }
         }
     }
