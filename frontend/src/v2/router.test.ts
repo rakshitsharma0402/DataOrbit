@@ -33,6 +33,18 @@ describe('router', () => {
     expect(routeOf(`/workspaces/${WS}/review`)).toEqual({ page: 'review', workspaceId: WS });
   });
 
+  it('maps pipeline and run paths', () => {
+    const pipeline = '77777777-7777-4777-8777-777777777777';
+    const run = '88888888-8888-4888-8888-888888888888';
+    expect(routeOf(`/workspaces/${WS}/pipelines`)).toEqual({ page: 'pipelines', workspaceId: WS });
+    expect(routeOf(`/workspaces/${WS}/pipelines/new`)).toEqual({ page: 'newPipeline', workspaceId: WS });
+    expect(routeOf(`/workspaces/${WS}/pipelines/${pipeline}`)).toEqual({ page: 'pipeline', workspaceId: WS, pipelineId: pipeline });
+    expect(routeOf(`/workspaces/${WS}/pipelines/${pipeline}/runs/${run}`))
+      .toEqual({ page: 'run', workspaceId: WS, pipelineId: pipeline, runId: run });
+    expect(routeOf(`/workspaces/${WS}/pipelines/new/runs/${run}`)).toEqual({ page: 'notFound' });
+    expect(routeOf(`/workspaces/${WS}/pipelines/other`)).toEqual({ page: 'notFound' });
+  });
+
   it('keeps the route through the login page and only returns to local paths', () => {
     const login = loginPath(`/workspaces/${WS}/members`, 'expired');
     expect(login).toBe(`/login?next=%2Fworkspaces%2F${WS}%2Fmembers&reason=expired`);

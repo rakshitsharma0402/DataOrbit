@@ -70,6 +70,10 @@ export type Route =
   | { page: 'newIngestion'; workspaceId: string }
   | { page: 'ingestion'; workspaceId: string; requestId: string }
   | { page: 'review'; workspaceId: string }
+  | { page: 'pipelines'; workspaceId: string }
+  | { page: 'newPipeline'; workspaceId: string }
+  | { page: 'pipeline'; workspaceId: string; pipelineId: string }
+  | { page: 'run'; workspaceId: string; pipelineId: string; runId: string }
   | { page: 'admin' }
   | { page: 'notFound' };
 
@@ -102,6 +106,17 @@ export function routeOf(location: string): Route {
       return { page: 'ingestions', workspaceId };
     }
     return rest === 'new' ? { page: 'newIngestion', workspaceId } : { page: 'ingestion', workspaceId, requestId: rest };
+  }
+  const pipelines = /^\/workspaces\/([0-9a-f-]{36})\/pipelines(?:\/(new|[0-9a-f-]{36})(?:\/runs\/([0-9a-f-]{36}))?)?$/.exec(path);
+  if (pipelines?.[1] !== undefined) {
+    const [, workspaceId, pipelineId, runId] = pipelines;
+    if (pipelineId === undefined) {
+      return { page: 'pipelines', workspaceId };
+    }
+    if (pipelineId === 'new') {
+      return runId === undefined ? { page: 'newPipeline', workspaceId } : { page: 'notFound' };
+    }
+    return runId === undefined ? { page: 'pipeline', workspaceId, pipelineId } : { page: 'run', workspaceId, pipelineId, runId };
   }
   const review = /^\/workspaces\/([0-9a-f-]{36})\/review$/.exec(path);
   if (review?.[1] !== undefined) {

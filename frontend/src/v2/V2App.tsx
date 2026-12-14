@@ -18,6 +18,10 @@ import { IngestionRequestPage } from './pages/ingestion/IngestionRequestPage.tsx
 import { NewIngestionPage } from './pages/ingestion/NewIngestionPage.tsx';
 import { ReviewQueuePage } from './pages/ingestion/ReviewQueuePage.tsx';
 import { MembersPage } from './pages/MembersPage.tsx';
+import { NewPipelinePage } from './pages/pipelines/NewPipelinePage.tsx';
+import { PipelineListPage } from './pages/pipelines/PipelineListPage.tsx';
+import { PipelinePage } from './pages/pipelines/PipelinePage.tsx';
+import { RunPage } from './pages/pipelines/RunPage.tsx';
 import { loginPath, navigate, type Route, routeOf, useLocation } from './router.ts';
 import { useSession } from './session/context.ts';
 import { SessionProvider } from './session/session.tsx';
@@ -101,6 +105,12 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
           <IngestionRequestPage key={route.requestId} workspace={workspace} requestId={route.requestId} />
         )}
         {route.page === 'review' && <ReviewQueuePage workspace={workspace} />}
+        {route.page === 'pipelines' && <PipelineListPage workspace={workspace} />}
+        {route.page === 'newPipeline' && <NewPipelinePage workspace={workspace} />}
+        {route.page === 'pipeline' && <PipelinePage key={route.pipelineId} workspace={workspace} pipelineId={route.pipelineId} />}
+        {route.page === 'run' && (
+          <RunPage key={route.runId} workspace={workspace} pipelineId={route.pipelineId} runId={route.runId} />
+        )}
         {route.page === 'admin' && (session.account.platformAdmin ? <AdminPage /> : <NotFound />)}
         {route.page === 'notFound' && <NotFound />}
       </AppFrame>
@@ -123,6 +133,11 @@ function sectionOf(page: Route['page']): Section {
     case 'newIngestion':
     case 'ingestion':
       return 'ingestion';
+    case 'pipelines':
+    case 'newPipeline':
+    case 'pipeline':
+    case 'run':
+      return 'pipelines';
     default:
       return 'home';
   }
