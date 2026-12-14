@@ -31,9 +31,9 @@ final class V2Api implements AutoCloseable {
 
     final TemporarySchema schema;
     final Path root;
-    final ConfigurableApplicationContext app;
+    ConfigurableApplicationContext app;
     final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
-    final String base;
+    String base;
 
     private V2Api(TemporarySchema schema, Path root, ConfigurableApplicationContext app) {
         this.schema = schema;
@@ -61,6 +61,19 @@ final class V2Api implements AutoCloseable {
         } finally {
             Files.deleteIfExists(passwordFile);
         }
+    }
+
+    /**
+     * Stops the application and starts a new one on the same schema and storage root, as a restart
+     * does: what the first left in the database and storage is all the second knows.
+     */
+    void restart(String... settings) {
+        app.close();
+        List<String> all = new ArrayList<>(List.of(schema.flywaySettings()));
+        all.add("dataorbit.storage.root=" + root);
+        all.addAll(List.of(settings));
+        app = TestApplication.start(all.toArray(String[]::new));
+        base = "http://127.0.0.1:" + app.getEnvironment().getProperty("local.server.port");
     }
 
     JdbcClient jdbc() {

@@ -105,7 +105,7 @@ class V2LargeFileIngestionTest {
     }
 
     /** One ingestion: create, stream the generated file, submit, run the job; timings per phase. */
-    private static Run ingest(V2Api api, HttpClient http, V2Api.Client admin, String base, Map<String, Object> fields)
+    static Run ingest(V2Api api, HttpClient http, V2Api.Client admin, String base, Map<String, Object> fields)
             throws Exception {
         Map<String, Object> all = new LinkedHashMap<>(fields);
         all.put("connectorId", "file-upload");
@@ -155,7 +155,7 @@ class V2LargeFileIngestionTest {
         return String.join("", lines.stream().filter(line -> line != null).map(line -> "\n    " + line).toList());
     }
 
-    private record Run(String assetId, String sha256, double uploadSeconds, double ingestSeconds, String steps) {
+    record Run(String assetId, String sha256, double uploadSeconds, double ingestSeconds, String steps) {
     }
 
     private static List<Map<String, Object>> tenRules() {
