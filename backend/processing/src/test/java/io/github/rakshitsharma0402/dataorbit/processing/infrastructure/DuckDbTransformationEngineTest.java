@@ -215,6 +215,97 @@ class DuckDbTransformationEngineTest {
         }
     }
 
+    @Test
+    void sqlRunsOneSelectOverItsInputsWithEveryParameterBound() throws Exception {
+        try (TransformationSession session = engine.open()) {
+            session.loadRecords("customers", CUSTOMERS, customers());
+            Map<String, Object> parameters = new LinkedHashMap<>();
+            parameters.put("min", 5L);
+            parameters.put("since", java.time.LocalDate.of(2024, 4, 1));
+            parameters.put("label", "x'); DROP TABLE customers; --");
+            parameters.put("unused", null);
+            List<TableColumn> columns = session.sql("summary", List.of("customers"), """
+                    WITH recent AS (SELECT * FROM customers WHERE signup >= $since OR amount >= $min)
+                    SELECT name, sum(amount) AS total, $label AS label
+                    FROM recent WHERE amount >= $min GROUP BY name ORDER BY total DESC, name""", parameters);
+            assertThat(columns).extracting(TableColumn::name).containsExactly("name", "total", "label");
+            assertThat(values(session, "summary", "name")).containsExactly("Cy", "Ada", "Bob");
+            assertThat(values(session, "summary", "label")).containsOnly("x'); DROP TABLE customers; --");
+            assertThat(session.rowCount("customers")).isEqualTo(5);
+            session.alias("again", "summary");
+            assertThat(session.sql("counted", List.of("again"), "SELECT count(*) AS n FROM again", Map.of()))
+                    .containsExactly(new TableColumn("n", FieldType.INTEGER));
+        }
+    }
+
+    @Test
+    void sqlThatReadsAnythingButItsInputsIsRefusedAtRunTime() throws Exception {
+        Path outside = Files.writeString(work.getParent().resolve("outside-" + System.nanoTime() + ".csv"), "a\n1\n");
+        try (TransformationSession session = engine.open()) {
+            session.loadRecords("customers", CUSTOMERS, customers());
+            session.createEmpty("other", List.of(new TableColumn("id", FieldType.INTEGER)));
+            Map<String, String> refused = new LinkedHashMap<>();
+            refused.put("file", "SELECT * FROM read_csv('" + outside + "')");
+            refused.put("url", "SELECT * FROM read_parquet('https://example.com/x.parquet')");
+            refused.put("other", "SELECT * FROM other");
+            refused.put("catalog", "SELECT * FROM information_schema.tables");
+            refused.put("settings", "SELECT current_setting('temp_directory') AS t FROM customers");
+            refused.put("two", "SELECT 1 AS a; SELECT 2 AS b");
+            refused.put("ddl", "DROP TABLE customers");
+            refused.put("copy", "COPY customers TO '" + work.resolve("out.csv") + "'");
+            refused.put("placeholder", "SELECT * FROM customers WHERE id = $nope");
+            int i = 0;
+            for (Map.Entry<String, String> e : refused.entrySet()) {
+                String target = "t" + i++;
+                assertThatThrownBy(() -> session.sql(target, List.of("customers"), e.getValue(), Map.of()))
+                        .as(e.getKey()).isInstanceOf(TransformationException.class)
+                        .satisfies(t -> assertThat(((TransformationException) t).code()).as(e.getKey())
+                                .isEqualTo(Code.SQL_REFUSED))
+                        .satisfies(t -> assertThat(t.getMessage()).doesNotContain(outside.toString()));
+            }
+            assertThat(session.rowCount("customers")).isEqualTo(5);
+        } finally {
+            Files.deleteIfExists(outside);
+        }
+        assertThat(Files.exists(work.resolve("out.csv"))).isFalse();
+    }
+
+    @Test
+    void sqlErrorsAreClassifiedWithoutDuckDbText() throws Exception {
+        try (TransformationSession session = engine.open()) {
+            session.createEmpty("customers", CUSTOMERS);
+            assertThatThrownBy(() -> session.sql("a", List.of("customers"), "SELECT secret_column FROM customers",
+                    Map.of()))
+                    .isInstanceOf(TransformationException.class)
+                    .satisfies(t -> assertThat(((TransformationException) t).code()).isEqualTo(Code.COLUMN_UNKNOWN))
+                    .satisfies(t -> assertThat(t.getMessage()).doesNotContain("secret_column"));
+            assertThatThrownBy(() -> session.sql("b", List.of("customers"), "SELECT FROM WHERE", Map.of()))
+                    .isInstanceOf(TransformationException.class)
+                    .satisfies(t -> assertThat(((TransformationException) t).code()).isIn(Code.SQL_ERROR, Code.SQL_REFUSED));
+        }
+    }
+
+    @Test
+    void sessionsRunWithTheConfiguredMemoryLimitAndASpillDirectoryInTheirScratchSpace() throws Exception {
+        String expected;
+        try (java.sql.Connection plain = java.sql.DriverManager.getConnection("jdbc:duckdb:");
+                java.sql.Statement statement = plain.createStatement()) {
+            statement.execute("SET memory_limit = '128MB'");
+            try (java.sql.ResultSet rows = statement.executeQuery("SELECT current_setting('memory_limit')")) {
+                rows.next();
+                expected = rows.getString(1);
+            }
+        }
+        try (SandboxedDuckDb duck = SandboxedDuckDb.open(new DuckDbSettings(work, "128MB", 2, 1_000));
+                java.sql.Statement statement = duck.connection().createStatement();
+                java.sql.ResultSet rows = statement.executeQuery(
+                        "SELECT current_setting('memory_limit'), current_setting('temp_directory')")) {
+            rows.next();
+            assertThat(rows.getString(1)).isEqualTo(expected);
+            assertThat(rows.getString(2)).startsWith(work.toString()).endsWith("/spill");
+        }
+    }
+
     // ---- helpers ----
 
     private static RecordReader customers() {

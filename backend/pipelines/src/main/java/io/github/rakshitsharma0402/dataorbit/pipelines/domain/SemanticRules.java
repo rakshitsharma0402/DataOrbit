@@ -123,6 +123,10 @@ public final class SemanticRules {
             errors.add(new FieldError(at, SQL_EXTERNAL_ACCESS,
                     "'" + function + "' is not allowed (no file, network or catalog access)"));
         }
+        for (String function : inspection.refusedFunctions()) {
+            errors.add(new FieldError(at, SQL_EXTERNAL_ACCESS,
+                    "'" + function + "' is not allowed: a query reads only its input tables."));
+        }
         for (String table : inspection.qualifiedTables()) {
             errors.add(new FieldError(at, SQL_EXTERNAL_ACCESS,
                     "'" + table + "' is not allowed: a query reads only its input tables."));

@@ -239,6 +239,75 @@ class PipelineRunTest {
     }
 
     @Test
+    void sqlNodesRunWithBoundParametersAndTheirColumnsAreCheckedWhenPlanned() throws Exception {
+        try (V2Api api = V2Api.start("dataorbit.jobs.enabled=false")) {
+            Client admin = api.admin();
+            String workspace = api.defaultWorkspace();
+            IngestionApiTest.ingest(api, admin, workspace, Map.of("originalFilename", "people.csv",
+                    "targetAssetName", "people-csv"), PEOPLE_CSV.getBytes(StandardCharsets.UTF_8));
+            String definition = """
+                    schemaVersion: 1
+                    name: totals
+                    parameters:
+                      minimum: { type: number, required: true }
+                      note: { type: string, default: "none" }
+                    inputs:
+                      people: { asset: people-csv }
+                    outputs:
+                      totals: { asset: people-totals, format: csv }
+                    nodes:
+                      - id: summed
+                        type: sql
+                        inputs: [people]
+                        query: >-
+                          SELECT name, sum(amount) AS total, $note AS note FROM people
+                          WHERE amount >= $minimum GROUP BY name ORDER BY total DESC, name
+                      - id: checks
+                        type: quality
+                        inputs: [summed]
+                        rules: [ { rule: notNull, columns: [total] } ]
+                      - id: save
+                        type: write
+                        inputs: [checks]
+                        output: totals
+                    """;
+            String pipelineId = create(api, admin, workspace, definition);
+            JsonNode run = startRun(api, admin, workspace, pipelineId,
+                    Map.of("minimum", 5, "note", "x' UNION SELECT 1 --"));
+            api.app.getBean(JobEngine.class).runAvailable();
+            JsonNode done = run(api, admin, workspace, pipelineId, run.get("runId").asString());
+            assertThat(done.get("state").asString()).as(done.toString()).isEqualTo("SUCCEEDED");
+            assertThat(step(done.get("steps"), "summed").get("rowCount").asLong()).isEqualTo(3);
+            JsonNode save = step(done.get("steps"), "save");
+            String content = api.get(admin, "/api/v2/workspaces/" + workspace + "/assets/"
+                    + save.get("outputAssetId").asString() + "/versions/1/content").body();
+            assertThat(content.lines()).containsExactly("name,total,note", "Cy,99.0,x' UNION SELECT 1 --",
+                    "Ada,12.5,x' UNION SELECT 1 --", "Bob,10.0,x' UNION SELECT 1 --");
+
+            // A column the query names, or a column of its result a later node names, is a planning error.
+            String unknown = create(api, admin, workspace, definition.replace("name: totals", "name: totals-two")
+                    .replace("sum(amount)", "sum(price)"));
+            HttpResponse<String> planned = api.post(admin, runs(workspace, unknown),
+                    "{\"parameters\":{\"minimum\":1}}");
+            assertThat(planned.statusCode()).isEqualTo(422);
+            assertThat(planned.body()).contains("\"field\":\"/nodes/0/query\"", "\"code\":\"COLUMN_UNKNOWN\"")
+                    .doesNotContain("price");
+            String later = create(api, admin, workspace, definition.replace("name: totals", "name: totals-three")
+                    .replace("columns: [total]", "columns: [amount]"));
+            HttpResponse<String> laterPlan = api.post(admin, runs(workspace, later), "{\"parameters\":{\"minimum\":1}}");
+            assertThat(laterPlan.statusCode()).isEqualTo(422);
+            assertThat(laterPlan.body()).contains("\"field\":\"/nodes/1/rules/0\"", "\"code\":\"COLUMN_UNKNOWN\"");
+
+            // A query that reads a file is refused when the definition is validated.
+            HttpResponse<String> file = api.post(admin, "/api/v2/workspaces/" + workspace + "/pipelines",
+                    PipelineApiTest.definition("YAML", definition.replace("name: totals", "name: totals-four")
+                            .replace("FROM people", "FROM read_csv('/etc/hosts'), people"), null));
+            assertThat(file.statusCode()).isEqualTo(422);
+            assertThat(file.body()).contains("SQL_EXTERNAL_ACCESS", "/nodes/0/query");
+        }
+    }
+
+    @Test
     void aBlockingCheckStopsTheRunAndNothingIsRegistered() throws Exception {
         try (V2Api api = V2Api.start("dataorbit.jobs.enabled=false")) {
             Client admin = api.admin();

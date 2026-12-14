@@ -9,6 +9,7 @@ import io.github.rakshitsharma0402.dataorbit.processing.api.NativeOperation;
 import io.github.rakshitsharma0402.dataorbit.processing.api.NativeOperation.CastType;
 import io.github.rakshitsharma0402.dataorbit.processing.api.NativeOperation.Comparison;
 import io.github.rakshitsharma0402.dataorbit.processing.api.NativeOperation.Condition;
+import io.github.rakshitsharma0402.dataorbit.processing.api.SqlInspection;
 import io.github.rakshitsharma0402.dataorbit.processing.api.TableColumn;
 import io.github.rakshitsharma0402.dataorbit.processing.api.TransformationException;
 import io.github.rakshitsharma0402.dataorbit.processing.api.TransformationException.Code;
@@ -38,7 +39,10 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.duckdb.DuckDBAppender;
 import org.duckdb.DuckDBConnection;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * A transformation session on one sandboxed DuckDB database. Every table is created with
@@ -179,6 +183,81 @@ final class DuckDbSession implements TransformationSession {
         String base = base(source);
         execute("CREATE VIEW " + quote(name) + " AS SELECT * FROM " + quote(base), List.of());
         aliases.put(name, base);
+    }
+
+    // ---- sql nodes ----
+
+    @Override
+    public List<TableColumn> sql(String target, List<String> inputs, String query, Map<String, ?> parameters)
+            throws TransformationException {
+        Objects.requireNonNull(query, "query");
+        Objects.requireNonNull(parameters, "parameters");
+        for (String input : inputs) {
+            base(input);
+        }
+        String name = newTable(target);
+        JsonNode parsed = JSON.readTree(single("SELECT json_serialize_sql(?::VARCHAR)", query));
+        SqlInspection inspection = DuckDbSqlInspector.inspectSerialized(parsed.toString());
+        if (!inspection.singleSelect()) {
+            throw new TransformationException(Code.SQL_REFUSED, "The query must be exactly one SELECT statement.");
+        }
+        if (!inspection.tableFunctions().isEmpty() || !inspection.qualifiedTables().isEmpty()
+                || !inspection.refusedFunctions().isEmpty()
+                || !Set.copyOf(inputs).containsAll(inspection.tables())) {
+            throw new TransformationException(Code.SQL_REFUSED, "The query may read only the inputs of its node.");
+        }
+        List<Object> values = new ArrayList<>();
+        Map<String, Integer> positions = new LinkedHashMap<>();
+        number(parsed, positions, parameters, values);
+        for (JsonNode statement : parsed.path("statements")) {
+            if (statement instanceof ObjectNode object) {
+                ArrayNode map = object.putArray("named_param_map");
+                positions.forEach((key, position) -> map.addObject().put("key", key).put("value", position));
+            }
+        }
+        String regenerated = single("SELECT json_deserialize_sql(?::JSON)", parsed.toString());
+        execute("CREATE TABLE " + quote(name) + " AS " + regenerated, values);
+        tables.add(name);
+        return columns(name);
+    }
+
+    /** Numbers the {@code $name} placeholders in order of first use and collects their values. */
+    private static void number(JsonNode node, Map<String, Integer> positions, Map<String, ?> parameters,
+            List<Object> values) throws TransformationException {
+        if (node instanceof ObjectNode object && "PARAMETER".equals(object.path("class").asString(""))) {
+            String identifier = object.path("identifier").asString("");
+            if (!parameters.containsKey(identifier)) {
+                throw new TransformationException(Code.SQL_REFUSED,
+                        "The query uses a placeholder that is not a parameter of the pipeline.");
+            }
+            Integer position = positions.get(identifier);
+            if (position == null) {
+                position = positions.size() + 1;
+                positions.put(identifier, position);
+                values.add(parameters.get(identifier));
+            }
+            object.put("identifier", String.valueOf(position));
+            return;
+        }
+        for (JsonNode child : node) {
+            number(child, positions, parameters, values);
+        }
+    }
+
+    /** Runs a one-value query with one bound text and returns its text result. */
+    private String single(String sql, String argument) throws TransformationException {
+        try (PreparedStatement statement = duck.connection().prepareStatement(sql)) {
+            running = statement;
+            statement.setString(1, argument);
+            try (ResultSet rows = statement.executeQuery()) {
+                rows.next();
+                return rows.getString(1);
+            }
+        } catch (SQLException e) {
+            throw failure(e, Code.SQL_ERROR, "The query could not be parsed.");
+        } finally {
+            running = null;
+        }
     }
 
     // ---- native operations ----
@@ -515,6 +594,12 @@ final class DuckDbSession implements TransformationSession {
         if (text.contains("Out of Memory") || text.contains("No space left") || text.contains("could not allocate")) {
             return new TransformationException(Code.RESOURCE_EXHAUSTED,
                     "The engine ran out of memory or scratch space.");
+        }
+        if (text.contains("Permission Error")) {
+            return new TransformationException(Code.SQL_REFUSED, "The query may not access files or the network.");
+        }
+        if (text.contains("Binder Error") && text.contains("column")) {
+            return new TransformationException(Code.COLUMN_UNKNOWN, "The query names a column that does not exist.");
         }
         if (text.contains("Conversion Error") || text.contains("Could not convert")) {
             return new TransformationException(Code.TYPE_MISMATCH, "A value could not be converted to the requested type.");

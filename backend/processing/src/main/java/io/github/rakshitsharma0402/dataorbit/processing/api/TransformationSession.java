@@ -4,6 +4,7 @@ import io.github.rakshitsharma0402.dataorbit.formats.api.RecordReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One session of the transformation engine: named tables, built from inputs and from each other.
@@ -41,6 +42,25 @@ public interface TransformationSession extends AutoCloseable {
      * @return the columns of the new table
      */
     List<TableColumn> apply(String target, List<String> sources, NativeOperation operation)
+            throws TransformationException;
+
+    /**
+     * Creates {@code target} from the query of a {@code sql} node (specification 06, ADR-0009). The text
+     * is parsed by DuckDB and checked again on the parsed statement: exactly one {@code SELECT}, reading
+     * only the tables named in {@code inputs} and its own common table expressions, no table functions,
+     * no names with a schema or catalog, and only the {@code $name} placeholders given in
+     * {@code parameters}. The placeholders are then numbered in the parsed statement, and the statement
+     * DuckDB regenerates from that checked parse is what runs, with every value bound: parameter values
+     * are never put into the text.
+     *
+     * @param inputs     the tables the query may read (node IDs and input aliases)
+     * @param parameters values by name: {@code String}, {@code Long}, {@code BigDecimal}, {@code Double},
+     *                   {@code Boolean}, {@code LocalDate}, {@code LocalDateTime} or {@code null}
+     * @return the columns of the new table
+     * @throws TransformationException {@code SQL_REFUSED} for a query that reads anything else,
+     *                                 {@code COLUMN_UNKNOWN} or {@code SQL_ERROR} for one DuckDB cannot run
+     */
+    List<TableColumn> sql(String target, List<String> inputs, String query, Map<String, ?> parameters)
             throws TransformationException;
 
     /** Makes {@code target} another name for {@code source}, without copying. */
