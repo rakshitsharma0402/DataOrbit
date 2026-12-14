@@ -79,6 +79,11 @@
              Linux amd64 and arm64, and Windows. -->
         <duckdb.version>2.0.1.0</duckdb.version>
 
+        <!-- Pipeline definitions (ADR-0008), in pipelines only: YAML 1.2 core schema parsing (YAML 1.1
+             parsers read yes/no as booleans) and JSON Schema 2020-12 validation on Jackson 3. -->
+        <snakeyaml-engine.version>3.2</snakeyaml-engine.version>
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+
         <!-- Embedded Tomcat, newer than the 11.0.27 that Spring Boot 4.2.0 manages: 11.0.29 fixes the
              advisories of 2026-11-13 (docs/testing/security-review.md). Remove this override once a
              Spring Boot release manages 11.0.29 or later. -->
@@ -251,6 +256,16 @@
                 <groupId>org.duckdb</groupId>
                 <artifactId>duckdb_jdbc</artifactId>
                 <version>${duckdb.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.snakeyaml</groupId>
+                <artifactId>snakeyaml-engine</artifactId>
+                <version>${snakeyaml-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

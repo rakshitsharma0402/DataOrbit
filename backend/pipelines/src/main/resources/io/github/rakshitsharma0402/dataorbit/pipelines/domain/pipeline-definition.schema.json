@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dataorbit:schema:pipeline-definition:1",
+  "title": "DataOrbit pipeline definition, schema version 1",
+  "description": "One schema for pipeline definitions written in YAML (default) or JSON. YAML is parsed with the YAML 1.2 core schema into the same JSON value before validation. Rules this schema cannot express (references, acyclicity, SQL restrictions) are listed in docs/design/v2/06-pipeline-definition.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "name",
+    "inputs",
+    "outputs",
+    "nodes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this schema. v2 knows only 1.",
+      "const": 1
+    },
+    "name": {
+      "$ref": "#/$defs/identifier"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "parameters": {
+      "description": "Run parameters, bound as typed values; referenced in SQL as $name placeholders.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/alias"
+      },
+      "maxProperties": 50,
+      "additionalProperties": {
+        "$ref": "#/$defs/parameter"
+      }
+    },
+    "inputs": {
+      "description": "Catalog asset versions the pipeline reads, by alias.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/alias"
+      },
+      "minProperties": 1,
+      "maxProperties": 50,
+      "additionalProperties": {
+        "$ref": "#/$defs/input"
+      }
+    },
+    "outputs": {
+      "description": "Catalog assets the pipeline writes new versions of, by alias.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/alias"
+      },
+      "minProperties": 1,
+      "maxProperties": 50,
+      "additionalProperties": {
+        "$ref": "#/$defs/output"
+      }
+    },
+    "defaults": {
+      "description": "Retry and timeout values for nodes that do not set their own.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "retries": {
+          "$ref": "#/$defs/retries"
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "schedules": {
+      "description": "Schedules created for the pipeline's active version.",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/schedule"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/node"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "alias": {
+      "description": "Usable as a table name in SQL.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+    },
+    "columnName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "duration": {
+      "description": "ISO-8601 duration in hours, minutes and seconds, for example PT10M.",
+      "type": "string",
+      "pattern": "^PT(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?$"
+    },
+    "retries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxAttempts"
+      ],
+      "properties": {
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "backoff": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "scalar": {
+      "type": [
+        "string",
+        "number",
+        "integer",
+        "boolean"
+      ]
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "date",
+            "timestamp"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "default": {
+          "$ref": "#/$defs/scalar"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset"
+      ],
+      "properties": {
+        "asset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "description": "\"latest\" (default) reads the newest available version at run time; a number pins a version.",
+          "oneOf": [
+            {
+              "const": "latest"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset",
+        "format"
+      ],
+      "properties": {
+        "asset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "format": {
+          "enum": [
+            "csv",
+            "json",
+            "jsonl",
+            "parquet"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "createIfMissing": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "schedule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cron"
+          ],
+          "properties": {
+            "cron": {
+              "description": "Five-field cron expression: minute hour day-of-month month day-of-week.",
+              "type": "string",
+              "pattern": "^\\S+( \\S+){4}$"
+            },
+            "timeZone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "parameters": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "at"
+          ],
+          "properties": {
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "parameters": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nodeCommon": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/alias"
+        },
+        "type": {
+          "enum": [
+            "sql",
+            "transform",
+            "quality",
+            "write"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "dependsOn": {
+          "description": "Extra ordering dependencies besides the nodes named in inputs.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "retries": {
+          "$ref": "#/$defs/retries"
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "sql",
+            "transform",
+            "quality",
+            "write"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/sqlNode"
+        },
+        {
+          "$ref": "#/$defs/transformNode"
+        },
+        {
+          "$ref": "#/$defs/qualityNode"
+        },
+        {
+          "$ref": "#/$defs/writeNode"
+        }
+      ]
+    },
+    "sqlNode": {
+      "description": "One SELECT (or WITH ... SELECT) statement run by embedded DuckDB. Its inputs are available as tables named by their alias or node ID.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/nodeCommon"
+        }
+      ],
+      "required": [
+        "inputs",
+        "query"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {
+          "const": "sql"
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        }
+      }
+    },
+    "transformNode": {
+      "description": "A native transformation of one input (two or more for union).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/nodeCommon"
+        }
+      ],
+      "required": [
+        "inputs",
+        "operation"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {
+          "const": "transform"
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "operation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "select"
+              ],
+              "properties": {
+                "select": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/columnName"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rename"
+              ],
+              "properties": {
+                "rename": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "$ref": "#/$defs/columnName"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "filter"
+              ],
+              "properties": {
+                "filter": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "All conditions must hold.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "column",
+                      "op"
+                    ],
+                    "properties": {
+                      "column": {
+                        "$ref": "#/$defs/columnName"
+                      },
+                      "op": {
+                        "enum": [
+                          "eq",
+                          "ne",
+                          "lt",
+                          "le",
+                          "gt",
+                          "ge",
+                          "in",
+                          "notIn",
+                          "isNull",
+                          "notNull"
+                        ]
+                      },
+                      "value": true
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cast"
+              ],
+              "properties": {
+                "cast": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "enum": [
+                      "string",
+                      "integer",
+                      "decimal",
+                      "double",
+                      "boolean",
+                      "date",
+                      "timestamp"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "deduplicate"
+              ],
+              "properties": {
+                "deduplicate": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "$ref": "#/$defs/columnName"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sort"
+              ],
+              "properties": {
+                "sort": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "column"
+                    ],
+                    "properties": {
+                      "column": {
+                        "$ref": "#/$defs/columnName"
+                      },
+                      "direction": {
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "union"
+              ],
+              "properties": {
+                "union": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "byName": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "qualityNode": {
+      "description": "Evaluates quality rules on one input and records a quality report. Blocking nodes stop the run when a rule fails.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/nodeCommon"
+        }
+      ],
+      "required": [
+        "inputs",
+        "rules"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {
+          "const": "quality"
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "blocking": {
+          "type": "boolean",
+          "default": true
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rule"
+            ],
+            "properties": {
+              "rule": {
+                "enum": [
+                  "notNull",
+                  "unique",
+                  "range",
+                  "pattern",
+                  "allowedValues",
+                  "rowCount"
+                ]
+              },
+              "column": {
+                "$ref": "#/$defs/columnName"
+              },
+              "columns": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/columnName"
+                }
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "pattern": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/scalar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "writeNode": {
+      "description": "Writes its input as a new version of a declared output asset.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/nodeCommon"
+        }
+      ],
+      "required": [
+        "inputs",
+        "output"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {
+          "const": "write"
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "output": {
+          "$ref": "#/$defs/alias"
+        }
+      }
+    }
+  }
+}

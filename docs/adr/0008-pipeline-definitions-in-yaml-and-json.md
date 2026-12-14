@@ -30,3 +30,8 @@ Pipelines must have one model for code authoring in v2 and the visual editor in 
 ## Verification
 
 The schema examples validate as documented in specification 06, section 3.1; M4 turns them into the validator's test fixtures.
+
+## Amendment (M4, #113)
+
+The parser and validator are snakeyaml-engine 3.2 (YAML 1.2 core schema; YAML 1.1 parsers are not used) and networknt json-schema-validator 3.0.9 (JSON Schema 2020-12 on Jackson 3), both in the `pipelines` module only. The validator's `jackson-dataformat-yaml` dependency is excluded: YAML is read only through snakeyaml-engine, with the checks of specification 06, section 6.
+
