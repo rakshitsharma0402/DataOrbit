@@ -70,3 +70,30 @@ To run only this test: `mvn -f backend/pom.xml -pl dataorbit-app -am -P large-fi
 The rules that could be checked passed; `UNIQUE` on the 8,928,571 distinct IDs reported `ERROR` (`TOO_MANY_DISTINCT_VALUES`, the bounded-memory limit of 262,144 distinct values) as designed.
 
 The first run measured 8.0 s and 12.9 s. Profiling with Java Flight Recorder showed most of the validation time in regular expressions that typed every CSV value for schema detection; hand-written scanners (checked against the old expressions on 250,000 generated values in `SchemaBuilderTest`), skipping values of a field already typed `STRING`, a plain-decimal parser for quality checks (`ValuesTest`) and per-record value sharing between the profile and the rules brought validation from 5.2 s to 2.2 s and the run with rules from 12.9 s to 8.1 s. Without the quality pass, ingestion takes 2.6 s, within 3.0 s and within 1.4 times V1 on this machine. The remaining gap is the second streaming pass that checks quality and profiles every record; it is recorded in the v2 test report (M3, known gaps).
+
+## v2 pipeline run (M4, issue #118)
+
+The same profile runs `V2LargeFilePipelineTest` (`@Tag("large-file-v2")`, the same `-Xmx256m` JVM) for the DuckDB SQL budget of specification 08 (section 4.4). It needs about 1 GB of free disk (staging, the asset version and DuckDB's working files).
+
+To run only this test: `mvn -f backend/pom.xml -pl dataorbit-app -am -P large-file verify -Dtest=V2LargeFilePipelineTest -Dsurefire.failIfNoSpecifiedTests=false`.
+
+1. Starts the application with the job executor off and DuckDB's `memory_limit` at 512 MB (`dataorbit.processing.duckdb-memory-limit=512MB`, threads at the default 2).
+2. Ingests the generated 250,000,000-byte CSV into the asset `large`.
+3. Creates a pipeline whose SQL node runs `SELECT id % 1000 AS bucket, count(*), sum(amount), max(name) FROM large WHERE amount >= $minimum GROUP BY bucket ORDER BY bucket` with `minimum` bound to 100, and whose write node writes the result as Parquet; times run request to `SUCCEEDED` with `JobEngine.runAvailable()` and checks the 1,000 result rows.
+4. Runs a second pipeline over the same input whose query only counts, so the time of loading the input and of the query can be told apart.
+5. Reads the process's peak resident memory (`VmHWM` on Linux; on macOS the largest `ps -o rss=` sample taken every 100 ms) and writes everything to `backend/dataorbit-app/target/v2-large-file-pipeline-report.txt`.
+
+### Recorded run
+
+2026-12-14, the cloud Linux container of the M3 run (4 vCPU), OpenJDK 25.0.5.
+
+| Measure | Value | Budget (specification 08) |
+|---|---|---|
+| Run request (check parameters, plan with DuckDB, queue) | 0.10 s | Part of the run budget |
+| SQL node (load the 250 MB input, run the query) | 11.64 s, 1,000 rows | |
+| Same input, `count(*)` only | 11.00 s | |
+| Write node (Parquet) | 0.04 s | |
+| Run request to `SUCCEEDED` | 11.9 s (first run 12.2 s) | ≤ 15 s (final; provisional 10 s) |
+| Peak resident memory of the process | 887 MiB, heap cap 256 MiB | ≤ 1.25 GiB |
+
+Loading the CSV takes about 11 of the 11.6 seconds: each record is read by the format's strict CSV reader (the same parser and typing as ingestion) and appended to a DuckDB table; the query itself is under a second. The budget is set from this measurement plus the 25 % margin. Loading CSV inputs with fewer conversions per value is an M6 hardening candidate.

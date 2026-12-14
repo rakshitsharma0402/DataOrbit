@@ -165,3 +165,48 @@ Same machine as M2 (4 vCPU, PostgreSQL 16 on the same host). Jobs run by `JobEng
 
 - The two 250 MB ingestion budgets are not met. Validation with schema detection is within budget (2.2 to 2.7 s against V1's 1.8 s Execute on this machine); the second streaming pass that profiles every record and checks the rules costs 3.0 s without rules and 5.0 s with ten. Checking quality in the same pass as validation is the planned fix, tracked for M6 hardening; until then the numbers above are the reference for the 25 % rule.
 - Four parallel 10 MB ingestions and upload throughput from an external client are measured in the M6 release run beside V1 1.0.0.
+
+## M4 — Pipelines and Batch Execution
+
+- Issues: #113 (pipeline definitions), #114 (pipeline runs), #115 (SQL nodes), #116 (schedules), #117 (pipeline screens), #118 (this evidence).
+- Completion criterion (book 9.7): users can define, validate, schedule, execute, monitor and recover batch pipelines.
+
+### How to reproduce
+
+The commands of M1 cover M4. `M4AcceptanceTest` runs inside the default backend build and writes the pipeline overhead to `backend/dataorbit-app/target/pipeline-budget-report.txt`. The DuckDB SQL budget needs the opt-in profile: `mvn -f backend/pom.xml -P large-file verify` ([large-file run](large-file-run.md), section "v2 pipeline run").
+
+### Results
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend, all modules (`mvn verify`, bounded-memory runs counted) | 1,057 (M3: 992) | Pass; 2 skipped because this run was as `root` (the two unreadable-file tests of V1, which run in CI) |
+| Frontend (`vitest`) | 221 (M3: 195) | Pass |
+| `large-file` profile: `V2LargeFilePipelineTest` (`-Xmx256m`) | 1 | Pass |
+
+### Acceptance items
+
+| Item (issue #118 and book 9.12) | Evidence |
+|---|---|
+| Define and validate | `DefinitionValidatorTest` (the examples of specification 06 as fixtures, YAML and JSON), `PipelineApiTest` (create, publish, drafts, activate, `/validate`, the graph), `SemanticRulesTest`, `DefinitionSchemaTest` |
+| A scheduled SQL pipeline runs on an ingested asset and registers its output | `M4AcceptanceTest.aScheduledSqlPipelineRunsOnAnIngestedAssetAndRegistersItsOutput`: a CSV is ingested; a pipeline with a SQL node (`$minimum` bound) and a one-time schedule three seconds ahead is created; the application's own `ScheduleTicker` (every second) and job executor start and run it with nothing driven by the test; the run has trigger `SCHEDULE` and the schedule's parameter values, the SQL node returns the expected two groups, and the Parquet output is registered as version 1 with its schema, `sourceJobId` and a `DERIVED_FROM` lineage edge. Also `PipelineScheduleTest` (time zones, daylight-saving changes, a slot missed during downtime runs once, a busy pipeline skips its slot) |
+| Recovery after a restart mid-run is demonstrated | `M4AcceptanceTest.aRunInterruptedByARestartIsReconciledAndThePipelineRunsAgain`: the first application claims a run, writes its output object and records the step, and is then stopped before the finalize transaction; a new application starts on the same database and storage root (`V2Api.restart`), its executor reconciles the attempt from the evidence alone (run `FAILED` with `JOB_INTERRUPTED`, the step that ran `INTERRUPTED`, the rest `SKIPPED`, the recorded output removed after its size and SHA-256 matched, nothing registered), and a new run of the pipeline succeeds. The case of an object that cannot be proven the attempt's own (kept, `RECOVERY_REQUIRED`) is in `PipelineRunTest` |
+| Execute: native operations, SQL, quality, write, retries, timeouts, cancel | `PipelineRunTest` (every native operation over the four formats, SQL with bound parameters and injection attempts, plan errors before queueing, a blocking quality check, a node timeout with retries), `DuckDbTransformationEngineTest` (sandbox, refused queries, memory limit and spill), `DurableJobsTest` (cancel, deadlines, retries) |
+| Monitor | Run history and details at `GET .../runs` and `.../runs/{runId}`; screens in `pipelines.test.tsx` (list, definition with validation results, read-only graph from the stored definition with its text alternative, versions, schedules, runs, run detail updating live from WebSocket progress and events; axe-core on every page and dialog) |
+| Method and raw results recorded | Below, and [large-file run](large-file-run.md), "v2 pipeline run" |
+| Documentation | Specifications 05, 06, 08 and 09, `docs/api/openapi-v2.json`, `docs/setup.md`, CLAUDE.md, CHANGELOG |
+
+### Pipeline budgets
+
+Same machine as M3 (cloud Linux container, 4 vCPU, OpenJDK 25.0.5).
+
+| Budget (specification 08, section 4.4) | Measured | Result |
+|---|---|---|
+| Pipeline run overhead: ≤ 500 ms per node beyond the engine's own time | Median 25.1 ms per node (max 25.6 ms) over 5 runs after a warm-up, 10-node native pipeline (9 transforms and a CSV write) over a 999,976-byte CSV of 19,999 rows. Request to `SUCCEEDED` median 0.425 s; `POST /runs` (check, plan, queue) median 0.076 s; the steps' own times median 0.173 s. Overhead = request to `SUCCEEDED` minus the sum of step times, divided by 10 | Met; final |
+| DuckDB SQL on a 250 MB CSV into Parquet, `memory_limit` 512 MiB, process RSS ≤ 1.25 GiB | 11.9 s run request to `SUCCEEDED` (first run 12.2 s), 887 MiB peak RSS. The same input through a `count(*)` query takes 11.0 s, so loading the input is most of the time | Provisional 10 s replaced by the final ≤ 15 s (measurement plus the 25 % margin); RSS met |
+
+Jobs run by `JobEngine.runAvailable()`, so the times exclude the executor's polling delay, as in M3.
+
+### Known gaps carried forward
+
+- Loading a CSV input into DuckDB through the format's strict reader takes about 11 s for 250 MB. Loading with fewer conversions per value is an M6 hardening candidate beside the single-pass quality check of M3.
+- The pipeline list reads each pipeline's schedules and last run with one request each per row (specification 09, section 4).
