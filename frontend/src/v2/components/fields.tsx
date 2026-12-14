@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId } from 'react';
+import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react';
 
 interface FieldProps {
   label: string;
@@ -32,6 +32,35 @@ export function TextField({ label, error, hint, id, ...input }: FieldProps & Inp
       />
       {error && (
         <p id={`${inputId}-error`} className="do-field__error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A labelled multi-line text input in a fixed-width font (definitions, JSON values). */
+export function TextAreaField({ label, error, hint, id, ...area }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const generated = useId();
+  const areaId = id ?? generated;
+  return (
+    <div className="do-field">
+      <label htmlFor={areaId}>{label}</label>
+      {hint !== undefined && (
+        <p id={`${areaId}-hint`} className="do-field__hint">
+          {hint}
+        </p>
+      )}
+      <textarea
+        id={areaId}
+        className="do-input do-input--code"
+        spellCheck={false}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(`${areaId}-hint`, `${areaId}-error`, hint, error)}
+        {...area}
+      />
+      {error && (
+        <p id={`${areaId}-error`} className="do-field__error">
           {error}
         </p>
       )}

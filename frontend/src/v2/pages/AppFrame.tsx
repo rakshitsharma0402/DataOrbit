@@ -9,7 +9,7 @@ import { navigate } from '../router.ts';
 import { useSession, useSignedIn } from '../session/context.ts';
 import type { ThemeChoice } from '../theme/theme.ts';
 
-export type Section = 'home' | 'catalog' | 'ingestion' | 'review' | 'members' | 'admin';
+export type Section = 'home' | 'catalog' | 'ingestion' | 'pipelines' | 'review' | 'members' | 'admin';
 
 /**
  * The application frame (specification 09): skip link, navigation, workspace switcher with only
@@ -35,10 +35,11 @@ export function AppFrame({
     { section: 'home', href: base, label: t('nav.home') },
     { section: 'catalog', href: `${base}/assets`, label: t('nav.catalog') },
     { section: 'ingestion', href: `${base}/ingestion`, label: t('nav.ingestion') },
+    { section: 'pipelines', href: `${base}/pipelines`, label: t('nav.pipelines') },
     { section: 'members', href: `${base}/members`, label: t('nav.members') },
   ];
   if (workspace.role === 'ADMINISTRATOR') {
-    links.splice(3, 0, { section: 'review', href: `${base}/review`, label: t('nav.review') });
+    links.splice(4, 0, { section: 'review', href: `${base}/review`, label: t('nav.review') });
   }
   if (session.account.platformAdmin) {
     links.push({ section: 'admin', href: '/admin', label: t('nav.admin') });

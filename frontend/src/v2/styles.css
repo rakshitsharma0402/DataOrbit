@@ -187,3 +187,16 @@ a.do-button { display: inline-flex; align-items: center; text-decoration: none; 
 .do-progress { width: min(28rem, 100%); height: 1rem; accent-color: var(--do-accent); }
 .do-rule { display: grid; gap: var(--do-space-2); margin-bottom: var(--do-space-3); }
 .do-rule .do-field { margin: 0; }
+
+.do-input--code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: var(--do-font-sm); width: 100%; min-height: 12rem; resize: vertical; }
+.do-code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: var(--do-font-sm); background: var(--do-surface-raised); border: 1px solid var(--do-border); border-radius: var(--do-radius); padding: var(--do-space-3); overflow: auto; max-height: 28rem; }
+.do-definition-errors { padding-left: var(--do-space-4); }
+.do-graph__canvas { overflow-x: auto; border: 1px solid var(--do-border); border-radius: var(--do-radius); background: var(--do-surface); }
+.do-graph__box rect { fill: var(--do-surface-raised); stroke: var(--do-text-muted); stroke-width: 1.5; }
+.do-graph__box--input rect, .do-graph__box--output rect { fill: var(--do-info-background); }
+.do-graph__label { fill: var(--do-text); font-size: 14px; font-weight: 600; }
+.do-graph__detail { fill: var(--do-text-muted); font-size: 12px; }
+.do-graph__edge { fill: none; stroke: var(--do-text-muted); stroke-width: 1.5; }
+.do-graph__edge--order { stroke-dasharray: 6 4; }
+.do-graph__arrow { fill: var(--do-text-muted); }
+.do-graph__text { padding-left: var(--do-space-4); }

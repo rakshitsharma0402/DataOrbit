@@ -48,3 +48,7 @@ M0 has no screens. It drafts the principles of the v2 design system and the inve
 Built in #99 (`frontend/src/v2/`). Two items moved: the account search behind "Add member" (M1 adds members by account ID, which platform administrators see in Administration) and sorting on server-paged tables wait for the list endpoints of later milestones.
 
 The tokens and themes; the components every later page needs (button, link, text and select inputs, checkbox, radio, table with paging and sorting, tabs, dialog and confirmation, toast, status badge, empty and error states, skeleton loading); the login page; the application frame; workspace settings. Each component has unit tests that include keyboard and accessibility checks.
+
+## 4. Pipeline pages (M4)
+
+Built in #117 (`frontend/src/v2/pages/pipelines/`). The graph is the one the server draws from the stored definition; the page only places it in columns (inputs, nodes after what they read or wait for, outputs) and always shows it a second time as a text list in plan order. The list reads each pipeline's schedules and last run with one request each per row (at most 25 rows a page); a summary in the list endpoint can replace these requests if lists grow. Activating a version is behind a confirmation because it replaces the schedules.

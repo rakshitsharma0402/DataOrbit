@@ -330,6 +330,162 @@ export interface MaintenanceTask {
   updatedAt: string;
 }
 
+export interface Pipeline {
+  pipelineId: string;
+  name: string;
+  description: string | null;
+  activeVersionId: string | null;
+  activeVersionNumber: number | null;
+  latestVersionNumber: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DefinitionFormat = 'YAML' | 'JSON';
+
+export interface DefinitionError {
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface GraphInput {
+  alias: string;
+  asset: string;
+  version: number | null;
+}
+
+export interface GraphOutput {
+  alias: string;
+  asset: string;
+  format: string;
+}
+
+export interface GraphNode {
+  id: string;
+  type: string;
+  summary: string;
+  output: string | null;
+}
+
+export interface GraphEdge {
+  from: string;
+  to: string;
+  data: boolean;
+}
+
+/** The read-only graph the server draws from the stored definition, with the plan order of its nodes. */
+export interface Graph {
+  inputs: GraphInput[];
+  outputs: GraphOutput[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  plan: string[];
+}
+
+export interface PipelineVersion {
+  versionId: string;
+  pipelineId: string;
+  versionNumber: number;
+  sourceFormat: DefinitionFormat;
+  source: string;
+  canonical: string;
+  schemaVersion: number;
+  sha256: string;
+  validationState: 'VALID' | 'INVALID';
+  validationErrors: DefinitionError[];
+  graph: Graph | null;
+  active: boolean;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface DefinitionRequest {
+  format: DefinitionFormat;
+  definition: string;
+  draft?: boolean;
+}
+
+export interface DefinitionCheck {
+  valid: boolean;
+  name: string | null;
+  sha256: string | null;
+  errors: DefinitionError[];
+  graph: Graph | null;
+}
+
+export type StepState = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED' | 'CANCELLED' | 'INTERRUPTED';
+
+export interface RunQualityRule {
+  rule: string;
+  column: string | null;
+  status: string;
+  failingCount: number;
+  failingLines: number[];
+}
+
+export interface RunStep {
+  nodeId: string;
+  type: string;
+  position: number;
+  state: StepState;
+  attempts: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  rowCount: number | null;
+  outputAlias: string | null;
+  outputAssetId: string | null;
+  outputVersionId: string | null;
+  qualityOutcome: string | null;
+  qualityRules: RunQualityRule[];
+  failureCode: string | null;
+  safeDiagnostic: string | null;
+}
+
+export type RunTrigger = 'MANUAL' | 'SCHEDULE';
+
+export interface PipelineRun {
+  runId: string;
+  pipelineId: string;
+  pipelineVersionId: string;
+  versionNumber: number;
+  state: JobState;
+  step: string | null;
+  trigger: RunTrigger;
+  scheduleId: string | null;
+  parameters: Record<string, unknown>;
+  inputVersions: Record<string, string>;
+  failureCode: string | null;
+  safeDiagnostic: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+  steps: RunStep[];
+}
+
+export interface RunRequestBody {
+  versionNumber?: number | null;
+  parameters?: Record<string, unknown>;
+}
+
+export type ScheduleState = 'ACTIVE' | 'PAUSED' | 'FINISHED' | 'REPLACED';
+
+export interface PipelineSchedule {
+  scheduleId: string;
+  type: 'CRON' | 'ONCE';
+  cron: string | null;
+  timeZone: string | null;
+  at: string | null;
+  parameters: Record<string, unknown>;
+  state: ScheduleState;
+  nextFireAt: string | null;
+  lastFiredAt: string | null;
+  lastOutcome: 'STARTED' | 'NOT_STARTED' | null;
+  lastRunId: string | null;
+  lastFailureCode: string | null;
+}
+
 /** A measured progress notification of a running job (specification 05, section 6). Never stored. */
 export interface JobProgress {
   workspaceId: string;
@@ -382,4 +538,25 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   VersionProfile: ['versionId', 'rowCount', 'columns', 'profiledAt'],
   MaintenanceTaskBody: ['taskId', 'type', 'subjectId', 'state', 'dueAt', 'attemptCount', 'lastError', 'updatedAt'],
   ReviewRequest: ['action'],
+  Pipeline: ['pipelineId', 'name', 'description', 'activeVersionId', 'activeVersionNumber', 'latestVersionNumber',
+    'createdAt', 'updatedAt'],
+  DefinitionError: ['field', 'code', 'message'],
+  GraphInput: ['alias', 'asset', 'version'],
+  GraphOutput: ['alias', 'asset', 'format'],
+  GraphNode: ['id', 'type', 'summary', 'output'],
+  GraphEdge: ['from', 'to', 'data'],
+  Graph: ['inputs', 'outputs', 'nodes', 'edges', 'plan'],
+  PipelineVersion: ['versionId', 'pipelineId', 'versionNumber', 'sourceFormat', 'source', 'canonical', 'schemaVersion',
+    'sha256', 'validationState', 'validationErrors', 'graph', 'active', 'createdBy', 'createdAt'],
+  DefinitionRequest: ['format', 'definition', 'draft'],
+  DefinitionCheck: ['valid', 'name', 'sha256', 'errors', 'graph'],
+  RunQualityRule: ['rule', 'column', 'status', 'failingCount', 'failingLines'],
+  RunStep: ['nodeId', 'type', 'position', 'state', 'attempts', 'startedAt', 'finishedAt', 'rowCount', 'outputAlias',
+    'outputAssetId', 'outputVersionId', 'qualityOutcome', 'qualityRules', 'failureCode', 'safeDiagnostic'],
+  PipelineRun: ['runId', 'pipelineId', 'pipelineVersionId', 'versionNumber', 'state', 'step', 'trigger', 'scheduleId',
+    'parameters', 'inputVersions', 'failureCode', 'safeDiagnostic', 'createdBy', 'createdAt', 'updatedAt', 'finishedAt',
+    'steps'],
+  RunRequestBody: ['versionNumber', 'parameters'],
+  PipelineSchedule: ['scheduleId', 'type', 'cron', 'timeZone', 'at', 'parameters', 'state', 'nextFireAt', 'lastFiredAt',
+    'lastOutcome', 'lastRunId', 'lastFailureCode'],
 };
