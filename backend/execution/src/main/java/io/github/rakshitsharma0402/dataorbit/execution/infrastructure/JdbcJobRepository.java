@@ -107,6 +107,37 @@ public final class JdbcJobRepository implements JobRepository {
     }
 
     @Override
+    public Page<JobView> listFor(WorkspaceId workspaceId, JobKind kind, UUID subjectId, JobState state,
+            Instant createdFrom, Instant createdTo, PageRequest page) {
+        String filter = " WHERE workspace_id = :workspace AND kind = :kind AND subject_id = :subject"
+                + (state == null ? "" : " AND state = :state")
+                + (createdFrom == null ? "" : " AND created_at >= :createdFrom")
+                + (createdTo == null ? "" : " AND created_at < :createdTo");
+        var items = jdbc.sql("SELECT " + COLUMNS + " FROM execution_jobs" + filter
+                        + " ORDER BY created_at DESC, job_id LIMIT :limit OFFSET :offset")
+                .param("workspace", workspaceId.value())
+                .param("kind", kind.name())
+                .param("subject", subjectId)
+                .param("state", state == null ? null : state.name())
+                .param("createdFrom", createdFrom == null ? null : Timestamp.from(createdFrom))
+                .param("createdTo", createdTo == null ? null : Timestamp.from(createdTo))
+                .param("limit", page.size())
+                .param("offset", page.offset())
+                .query(JdbcJobRepository::job)
+                .list();
+        long total = jdbc.sql("SELECT count(*) FROM execution_jobs" + filter)
+                .param("workspace", workspaceId.value())
+                .param("kind", kind.name())
+                .param("subject", subjectId)
+                .param("state", state == null ? null : state.name())
+                .param("createdFrom", createdFrom == null ? null : Timestamp.from(createdFrom))
+                .param("createdTo", createdTo == null ? null : Timestamp.from(createdTo))
+                .query(Long.class)
+                .single();
+        return Page.of(items, page, total);
+    }
+
+    @Override
     public Optional<JobView> latestFor(WorkspaceId workspaceId, JobKind kind, UUID subjectId) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM execution_jobs WHERE workspace_id = :workspace AND kind = :kind"
                         + " AND subject_id = :subject ORDER BY created_at DESC, job_id LIMIT 1")

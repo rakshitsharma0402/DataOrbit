@@ -7,18 +7,11 @@ import java.util.List;
  * {@code 422 PIPELINE_DEFINITION_INVALID}: every problem found in steps 1 to 4 of specification 06,
  * section 1, each with the JSON Pointer of what to fix, a stable code and a message.
  */
-public final class PipelineDefinitionInvalidException extends PipelineException {
+public final class PipelineDefinitionInvalidException extends PipelineFieldException {
 
     private static final long serialVersionUID = 1L;
 
-    private final transient List<FieldError> fieldErrors;
-
     public PipelineDefinitionInvalidException(List<FieldError> fieldErrors) {
-        super(PipelineErrors.PIPELINE_DEFINITION_INVALID, "The pipeline definition is invalid.", null);
-        this.fieldErrors = List.copyOf(fieldErrors);
-    }
-
-    public List<FieldError> fieldErrors() {
-        return fieldErrors;
+        super(PipelineErrors.PIPELINE_DEFINITION_INVALID, "The pipeline definition is invalid.", fieldErrors);
     }
 }

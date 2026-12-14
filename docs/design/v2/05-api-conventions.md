@@ -173,6 +173,9 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `QUALITY_PROFILE_NOT_FOUND` | 404 | M3 (the version was not profiled, for example a version uploaded outside ingestion) |
 | `PIPELINE_NOT_FOUND` | 404 | M4 |
 | `PIPELINE_DEFINITION_INVALID` | 422 | M4 (`fieldErrors` carry the JSON pointer of each problem) |
+| `PIPELINE_RUN_NOT_FOUND` | 404 | M4 |
+| `PIPELINE_PARAMETERS_INVALID` | 400 | M4 (`fieldErrors` point to `/parameters/<name>`: `PARAMETER_REQUIRED`, `PARAMETER_UNKNOWN`, `PARAMETER_TYPE`, `PARAMETER_TOO_LONG`) |
+| `PIPELINE_PLAN_INVALID` | 422 | M4 (an input or output cannot be resolved, or a column is unknown; `fieldErrors` point into the definition) |
 
 The V1 codes keep working on `/api/v1` until it is retired; renamed codes appear only on `/api/v2`.
 

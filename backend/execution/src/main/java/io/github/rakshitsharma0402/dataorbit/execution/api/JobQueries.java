@@ -4,6 +4,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.JobId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.Page;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.PageRequest;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.WorkspaceContext;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,13 @@ public interface JobQueries {
 
     /** The workspace's jobs, newest first, optionally only one state. */
     Page<JobView> list(WorkspaceContext context, JobState state, PageRequest page);
+
+    /**
+     * The jobs of a kind for one subject, newest first, optionally only one state and only those
+     * created in {@code [createdFrom, createdTo)} (either bound may be null).
+     */
+    Page<JobView> listFor(WorkspaceContext context, JobKind kind, UUID subjectId, JobState state, Instant createdFrom,
+            Instant createdTo, PageRequest page);
 
     /** The newest job of a kind for a subject, if any. */
     Optional<JobView> latestFor(WorkspaceContext context, JobKind kind, UUID subjectId);

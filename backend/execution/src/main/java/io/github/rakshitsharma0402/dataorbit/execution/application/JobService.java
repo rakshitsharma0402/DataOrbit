@@ -205,6 +205,15 @@ public final class JobService implements JobCommands, JobQueries {
     }
 
     @Override
+    public Page<JobView> listFor(WorkspaceContext context, JobKind kind, UUID subjectId, JobState state,
+            Instant createdFrom, Instant createdTo, PageRequest page) {
+        access.require(context, Permission.JOB_READ);
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(subjectId, "subjectId");
+        return repository.listFor(context.workspaceId(), kind, subjectId, state, createdFrom, createdTo, page);
+    }
+
+    @Override
     public Optional<JobView> latestFor(WorkspaceContext context, JobKind kind, UUID subjectId) {
         access.require(context, Permission.JOB_READ);
         return repository.latestFor(context.workspaceId(), kind, subjectId);

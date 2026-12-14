@@ -52,6 +52,9 @@ public interface JobRepository {
 
     Optional<JobView> latestFor(WorkspaceId workspaceId, JobKind kind, UUID subjectId);
 
+    Page<JobView> listFor(WorkspaceId workspaceId, JobKind kind, UUID subjectId, JobState state, Instant createdFrom,
+            Instant createdTo, PageRequest page);
+
     List<JobAttemptView> attempts(JobId jobId);
 
     Optional<JobAttemptView> attempt(JobId jobId, int attempt);

@@ -33,21 +33,34 @@ final class SandboxedDuckDb implements AutoCloseable {
     private final Path input;
     private final long inputBytes;
     private final Connection connection;
+    private final long maxInputBytes;
 
-    private SandboxedDuckDb(Path scratch, Path input, long inputBytes, Connection connection) {
+    private SandboxedDuckDb(Path scratch, Path input, long inputBytes, Connection connection, long maxInputBytes) {
         this.scratch = scratch;
         this.input = input;
         this.inputBytes = inputBytes;
         this.connection = connection;
+        this.maxInputBytes = maxInputBytes;
     }
+
 
     /** Spools the stream (closing it) into a new scratch directory and opens a locked session over it. */
     static SandboxedDuckDb open(DuckDbSettings settings, InputStream content, String inputName) throws IOException {
+        SandboxedDuckDb duck = open(settings);
+        try {
+            Path input = duck.spool(content, inputName);
+            return new SandboxedDuckDb(duck.scratch, input, Files.size(input), duck.connection, duck.maxInputBytes);
+        } catch (IOException | RuntimeException e) {
+            duck.close();
+            throw e;
+        }
+    }
+
+    /** Opens a locked session over a new, empty scratch directory. */
+    static SandboxedDuckDb open(DuckDbSettings settings) throws IOException {
         Files.createDirectories(settings.workDirectory());
         Path scratch = Files.createDirectory(settings.workDirectory().resolve("duckdb-" + UUID.randomUUID()));
         try {
-            Path input = scratch.resolve(inputName);
-            long bytes = spool(content, input, settings.maxInputBytes());
             Connection connection = DriverManager.getConnection("jdbc:duckdb:");
             try (Statement statement = connection.createStatement()) {
                 statement.execute("SET autoinstall_known_extensions = false");
@@ -56,20 +69,44 @@ final class SandboxedDuckDb implements AutoCloseable {
                 statement.execute("SET temp_directory = " + literal(scratch.resolve("spill").toString()));
                 statement.execute("SET memory_limit = " + literal(settings.memoryLimit()));
                 statement.execute("SET threads = " + settings.threads());
+                statement.execute("SET preserve_insertion_order = true");
                 statement.execute("SET enable_external_access = false");
                 statement.execute("SET lock_configuration = true");
             } catch (SQLException e) {
                 connection.close();
                 throw e;
             }
-            return new SandboxedDuckDb(scratch, input, bytes, connection);
-        } catch (IOException | RuntimeException e) {
+            return new SandboxedDuckDb(scratch, null, 0, connection, settings.maxInputBytes());
+        } catch (RuntimeException e) {
             delete(scratch);
             throw e;
         } catch (SQLException e) {
             delete(scratch);
             throw new IOException("DuckDB could not be started", e);
         }
+    }
+
+    /**
+     * Spools a stream (closing it) into a new file of the scratch directory.
+     *
+     * @param name a file name this class's callers chose, never a user's file name
+     * @return the spooled file
+     */
+    Path spool(InputStream content, String name) throws IOException {
+        if (!name.matches("[a-z0-9_.-]{1,80}")) {
+            throw new IllegalArgumentException("invalid scratch file name");
+        }
+        Path target = scratch.resolve(name);
+        spool(content, target, maxInputBytes);
+        return target;
+    }
+
+    /** A new file name in the scratch directory, for DuckDB to write; the file does not exist yet. */
+    Path scratchFile(String name) {
+        if (!name.matches("[a-z0-9_.-]{1,80}")) {
+            throw new IllegalArgumentException("invalid scratch file name");
+        }
+        return scratch.resolve(name);
     }
 
     private static long spool(InputStream content, Path target, long max) throws IOException {
