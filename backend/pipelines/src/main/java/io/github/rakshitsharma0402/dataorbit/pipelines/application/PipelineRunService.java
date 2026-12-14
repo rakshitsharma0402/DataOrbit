@@ -128,7 +128,8 @@ public final class PipelineRunService implements PipelineRuns {
             throw new PipelineFieldException(PipelineErrors.PIPELINE_PARAMETERS_INVALID, "The run parameters are invalid.",
                     List.of(new FieldError("/parameters", RunParameters.TOO_LONG, "The parameter values are too long.")));
         }
-        RunPlanner.Result planned = planner.plan(context, version);
+        RunPlanner.Result planned = planner.plan(context, version,
+                RunParameters.bindings(definition, parameters.values()));
         if (!planned.errors().isEmpty()) {
             throw new PipelineFieldException(PipelineErrors.PIPELINE_PLAN_INVALID, "The run cannot be planned.",
                     planned.errors());

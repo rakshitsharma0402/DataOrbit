@@ -109,6 +109,8 @@ class SemanticRulesTest {
                 .anyMatch(e -> e.startsWith("/nodes/0/query SQL_EXTERNAL_ACCESS: 'tables'"));
         assertThat(errors(sql("q", "orders", "SELECT * FROM orders WHERE id IN (SELECT id FROM glob('/etc/*'))") + write("q")))
                 .anyMatch(e -> e.contains("'glob' is not allowed"));
+        assertThat(errors(sql("q", "orders", "SELECT current_setting('temp_directory') AS t FROM orders") + write("q")))
+                .contains("/nodes/0/query SQL_EXTERNAL_ACCESS: 'current_setting' is not allowed: a query reads only its input tables.");
     }
 
     @Test

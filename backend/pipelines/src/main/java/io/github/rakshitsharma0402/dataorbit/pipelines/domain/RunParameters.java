@@ -2,6 +2,9 @@ package io.github.rakshitsharma0402.dataorbit.pipelines.domain;
 
 import io.github.rakshitsharma0402.dataorbit.kernel.api.FieldError;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.Parameter;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +73,30 @@ public final class RunParameters {
             values.set(name, value);
         }
         return new Resolved(values, errors);
+    }
+
+    /**
+     * The values a {@code sql} node binds, for every declared parameter ({@code null} without a value):
+     * {@code String}, {@code Long}, {@code Double}, {@code Boolean}, {@code LocalDate}, or a
+     * {@code LocalDateTime} in UTC for a timestamp. Values are bound by the engine, never put into text.
+     *
+     * @param values resolved values, as {@link #resolve} returns them
+     */
+    public static Map<String, Object> bindings(PipelineDefinition definition, JsonNode values) {
+        Map<String, Object> bound = new TreeMap<>();
+        for (Map.Entry<String, Parameter> e : definition.parameters().entrySet()) {
+            JsonNode value = values == null ? null : values.get(e.getKey());
+            bound.put(e.getKey(), value == null || value.isNull() ? null : switch (e.getValue().type()) {
+                case STRING -> value.asString();
+                case INTEGER -> value.decimalValue().longValueExact();
+                case NUMBER -> value.doubleValue();
+                case BOOLEAN -> value.asBoolean();
+                case DATE -> LocalDate.parse(value.asString());
+                case TIMESTAMP -> OffsetDateTime.parse(value.asString()).withOffsetSameInstant(ZoneOffset.UTC)
+                        .toLocalDateTime();
+            });
+        }
+        return bound;
     }
 
     private static String pointer(String name) {

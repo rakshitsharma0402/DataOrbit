@@ -69,18 +69,19 @@ public final class DuckDbSqlInspector implements SqlInspector {
         Set<String> functions = new TreeSet<>();
         Set<String> parameters = new TreeSet<>();
         Set<String> cteNames = new TreeSet<>();
+        Set<String> scalars = new TreeSet<>();
         for (JsonNode statement : statements) {
-            walk(statement, tables, qualified, functions, parameters, cteNames);
+            walk(statement, tables, qualified, functions, parameters, cteNames, scalars);
         }
         tables.removeAll(cteNames);
-        return new SqlInspection(null, statements.size(), tables, qualified, functions, parameters);
+        return new SqlInspection(null, statements.size(), tables, qualified, functions, parameters, scalars);
     }
 
     private static void walk(JsonNode node, Set<String> tables, Set<String> qualified, Set<String> functions,
-            Set<String> parameters, Set<String> cteNames) {
+            Set<String> parameters, Set<String> cteNames, Set<String> scalars) {
         if (node.isArray()) {
             for (JsonNode child : node) {
-                walk(child, tables, qualified, functions, parameters, cteNames);
+                walk(child, tables, qualified, functions, parameters, cteNames, scalars);
             }
             return;
         }
@@ -96,6 +97,9 @@ public final class DuckDbSqlInspector implements SqlInspector {
         } else if ("TABLE_FUNCTION".equals(type)) {
             functions.add(node.path("function").path("function_name").asString("").toLowerCase(Locale.ROOT));
         }
+        if ("FUNCTION".equals(node.path("class").asString("")) || "AGGREGATE".equals(node.path("class").asString(""))) {
+            scalars.add(node.path("function_name").asString("").toLowerCase(Locale.ROOT));
+        }
         if ("PARAMETER".equals(node.path("class").asString(""))) {
             parameters.add(node.path("identifier").asString(""));
         }
@@ -104,7 +108,7 @@ public final class DuckDbSqlInspector implements SqlInspector {
             cteNames.add(entry.path("key").asString("").toLowerCase(Locale.ROOT));
         }
         for (JsonNode child : node) {
-            walk(child, tables, qualified, functions, parameters, cteNames);
+            walk(child, tables, qualified, functions, parameters, cteNames, scalars);
         }
     }
 

@@ -20,6 +20,11 @@ public final class TransformationException extends Exception {
         TYPE_MISMATCH(false),
         /** DuckDB refused the SQL of a {@code sql} node. */
         SQL_ERROR(false),
+        /**
+         * The SQL of a {@code sql} node is not one {@code SELECT} over its own inputs: it reads another
+         * table, a table function, a file or a URL, or names an unknown parameter.
+         */
+        SQL_REFUSED(false),
         /** An input could not be loaded in its format. */
         INPUT_UNREADABLE(false),
         /** The work was interrupted because the node was stopped. */

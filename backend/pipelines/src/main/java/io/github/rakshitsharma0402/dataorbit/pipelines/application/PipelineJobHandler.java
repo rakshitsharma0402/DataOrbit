@@ -46,6 +46,7 @@ import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.NodeType;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineGraph;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.QualityRuleSpecs;
+import io.github.rakshitsharma0402.dataorbit.pipelines.domain.RunParameters;
 import io.github.rakshitsharma0402.dataorbit.processing.api.ExportedTable;
 import io.github.rakshitsharma0402.dataorbit.processing.api.TransformationEngine;
 import io.github.rakshitsharma0402.dataorbit.processing.api.TransformationException;
@@ -95,6 +96,7 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionOperations;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -185,9 +187,11 @@ public final class PipelineJobHandler implements JobHandler {
         JobView job = run.job();
         UUID versionId;
         Map<String, UUID> inputVersions;
+        JsonNode parameterValues;
         try {
             versionId = UUID.fromString(job.parameters().get(PipelineRunService.VERSION_ID));
             inputVersions = PipelineRunService.inputVersions(job.parameters());
+            parameterValues = JSON.readTree(job.parameters().get(PipelineRunService.PARAMETERS));
         } catch (RuntimeException e) {
             return JobOutcome.failed("PIPELINE_RUN_INVALID", "The run's parameters are not readable.", false);
         }
@@ -196,7 +200,13 @@ public final class PipelineJobHandler implements JobHandler {
             return JobOutcome.failed("PIPELINE_VERSION_NOT_FOUND", "The pipeline version does not exist.", false);
         }
         PipelineDefinition definition = PipelineService.definitionOf(version.get());
-        RunPlanner.Result planned = planner.replan(context, definition, inputVersions);
+        Map<String, Object> bindings;
+        try {
+            bindings = RunParameters.bindings(definition, parameterValues);
+        } catch (RuntimeException e) {
+            return JobOutcome.failed("PIPELINE_RUN_INVALID", "The run's parameters are not readable.", false);
+        }
+        RunPlanner.Result planned = planner.replan(context, definition, inputVersions, bindings);
         if (!planned.errors().isEmpty()) {
             return JobOutcome.failed("PIPELINE_PLAN_INVALID", planned.errors().getFirst().message(), false);
         }
@@ -207,7 +217,7 @@ public final class PipelineJobHandler implements JobHandler {
             planned_steps.add(new PlannedStep(node.id(), typeName(node.type()), position++));
         }
         steps.prepare(context.workspaceId(), job.jobId(), versionId, run.attempt(), planned_steps);
-        return new Execution(run, versionId, definition, plan).run();
+        return new Execution(run, versionId, definition, plan, bindings).run();
     }
 
     static String typeName(NodeType type) {
@@ -249,19 +259,21 @@ public final class PipelineJobHandler implements JobHandler {
         private final UUID versionId;
         private final PipelineDefinition definition;
         private final Plan plan;
+        private final Map<String, Object> bindings;
         private final Set<String> loaded = new HashSet<>();
         private final List<Written> written = new ArrayList<>();
         private volatile Instant nodeDeadline;
         private volatile boolean nodeTimedOut;
         private volatile TransformationSession session;
 
-        Execution(JobRun run, UUID versionId, PipelineDefinition definition, Plan plan) {
+        Execution(JobRun run, UUID versionId, PipelineDefinition definition, Plan plan, Map<String, Object> bindings) {
             this.run = run;
             this.context = run.context();
             this.jobId = run.job().jobId();
             this.versionId = versionId;
             this.definition = definition;
             this.plan = plan;
+            this.bindings = bindings;
         }
 
         JobOutcome run() {
@@ -395,7 +407,10 @@ public final class PipelineJobHandler implements JobHandler {
                 }
                 case QUALITY -> quality(node);
                 case WRITE -> write(node);
-                case SQL -> throw new NodeFailure("SQL_NODE_NOT_AVAILABLE", "SQL nodes cannot run yet.", false, false);
+                case SQL -> {
+                    session.sql(node.id(), node.inputs(), node.query(), bindings);
+                    yield session.rowCount(node.id());
+                }
             };
         }
 

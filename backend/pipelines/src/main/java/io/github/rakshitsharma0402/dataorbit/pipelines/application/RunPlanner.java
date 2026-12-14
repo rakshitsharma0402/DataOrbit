@@ -18,6 +18,7 @@ import io.github.rakshitsharma0402.dataorbit.pipelines.domain.Operations;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.Input;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.Node;
+import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.NodeType;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineDefinition.Output;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.PipelineGraph;
 import io.github.rakshitsharma0402.dataorbit.pipelines.domain.QualityRuleSpecs;
@@ -42,8 +43,9 @@ import java.util.function.Function;
  * asset version with a known schema ({@code UNKNOWN_ASSET}), every output asset exists or may be
  * created, and every column a native operation or quality rule names exists ({@code COLUMN_UNKNOWN}).
  * Columns are checked by applying the operations to empty tables with the input schemas, so the check
- * is exactly what the engine will do with the data. Columns after a {@code sql} node are known only
- * when the query runs and are not checked here.
+ * is exactly what the engine will do with the data. A {@code sql} node's query runs on the empty tables
+ * too, with the run's parameter values bound, so its columns are known to the nodes after it and a
+ * column it names that does not exist is reported at {@code /query}.
  */
 public final class RunPlanner {
 
@@ -77,22 +79,23 @@ public final class RunPlanner {
     }
 
     /** Plans a new run: {@code latest} inputs resolve to the newest available version now. */
-    public Result plan(WorkspaceContext context, StoredVersion version) {
+    public Result plan(WorkspaceContext context, StoredVersion version, Map<String, ?> parameters) {
         PipelineDefinition definition = PipelineService.definitionOf(version);
-        return plan(context, definition, alias -> latestOrPinned(context, definition.inputs().get(alias)));
+        return plan(context, definition, alias -> latestOrPinned(context, definition.inputs().get(alias)), parameters);
     }
 
     /** Plans a queued run again when it starts, with the input versions it was planned with. */
-    public Result replan(WorkspaceContext context, PipelineDefinition definition, Map<String, UUID> inputVersions) {
+    public Result replan(WorkspaceContext context, PipelineDefinition definition, Map<String, UUID> inputVersions,
+            Map<String, ?> parameters) {
         return plan(context, definition, alias -> {
             UUID id = inputVersions.get(alias);
             return id == null ? Optional.empty() : catalog.findVersion(context, new AssetVersionId(id))
                     .filter(v -> v.state() == VersionState.AVAILABLE);
-        });
+        }, parameters);
     }
 
     private Result plan(WorkspaceContext context, PipelineDefinition definition,
-            Function<String, Optional<VersionView>> resolve) {
+            Function<String, Optional<VersionView>> resolve, Map<String, ?> parameters) {
         List<FieldError> errors = new ArrayList<>();
         Map<String, VersionView> inputs = new TreeMap<>();
         Map<String, List<TableColumn>> columns = new TreeMap<>();
@@ -135,7 +138,7 @@ public final class RunPlanner {
         }
         List<Node> order = order(definition);
         if (errors.isEmpty()) {
-            errors.addAll(columnProblems(order, columns));
+            errors.addAll(columnProblems(order, columns, parameters));
         }
         return new Result(errors.isEmpty() ? new Plan(order, inputs, columns, outputs) : null, errors);
     }
@@ -170,7 +173,8 @@ public final class RunPlanner {
         return order;
     }
 
-    private List<FieldError> columnProblems(List<Node> order, Map<String, List<TableColumn>> inputColumns) {
+    private List<FieldError> columnProblems(List<Node> order, Map<String, List<TableColumn>> inputColumns,
+            Map<String, ?> parameters) {
         List<FieldError> errors = new ArrayList<>();
         try (TransformationSession session = engine.open()) {
             java.util.Set<String> known = new java.util.HashSet<>();
@@ -200,14 +204,13 @@ public final class RunPlanner {
                             session.alias(node.id(), node.inputs().getFirst());
                         }
                         case WRITE -> session.alias(node.id(), node.inputs().getFirst());
-                        case SQL -> {
-                            continue;
-                        }
+                        case SQL -> session.sql(node.id(), node.inputs(), node.query(), parameters);
                     }
                     known.add(node.id());
                 } catch (TransformationException e) {
                     String code = e.code() == TransformationException.Code.COLUMN_UNKNOWN ? COLUMN_UNKNOWN : e.code().name();
-                    errors.add(new FieldError(node.pointer() + "/operation", code, e.getMessage()));
+                    String part = node.type() == NodeType.SQL ? "/query" : "/operation";
+                    errors.add(new FieldError(node.pointer() + part, code, e.getMessage()));
                 }
             }
         } catch (IOException e) {
