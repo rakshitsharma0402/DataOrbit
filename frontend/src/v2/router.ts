@@ -76,6 +76,7 @@ export type Route =
   | { page: 'pipeline'; workspaceId: string; pipelineId: string }
   | { page: 'run'; workspaceId: string; pipelineId: string; runId: string }
   | { page: 'delivery'; workspaceId: string }
+  | { page: 'audit'; workspaceId: string }
   | { page: 'admin' }
   | { page: 'notFound' };
 
@@ -126,6 +127,10 @@ export function routeOf(location: string): Route {
   const delivery = /^\/workspaces\/([0-9a-f-]{36})\/delivery$/.exec(path);
   if (delivery?.[1] !== undefined) {
     return { page: 'delivery', workspaceId: delivery[1] };
+  }
+  const audit = /^\/workspaces\/([0-9a-f-]{36})\/audit$/.exec(path);
+  if (audit?.[1] !== undefined) {
+    return { page: 'audit', workspaceId: audit[1] };
   }
   const review = /^\/workspaces\/([0-9a-f-]{36})\/review$/.exec(path);
   if (review?.[1] !== undefined) {

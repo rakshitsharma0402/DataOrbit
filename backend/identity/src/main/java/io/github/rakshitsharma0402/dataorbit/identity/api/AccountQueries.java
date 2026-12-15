@@ -9,4 +9,7 @@ public interface AccountQueries {
 
     /** All accounts, ordered by username. */
     Page<AccountView> list(AccountId actor, PageRequest page);
+
+    /** Whether the account exists, is active and is a platform administrator. */
+    boolean isActivePlatformAdministrator(AccountId accountId);
 }
