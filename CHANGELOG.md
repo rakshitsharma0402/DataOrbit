@@ -43,7 +43,13 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ### Changed
 
+- Settings renamed for v2 (#125, specification 07, section 4): `dataorbit.upload.max-bytes` is `dataorbit.ingestion.upload.max-bytes`, `dataorbit.validation.*` is `dataorbit.formats.csv.*`, `dataorbit.classification.*` is `dataorbit.storage.classification.*`, `dataorbit.maintenance.*` is `dataorbit.execution.maintenance.*` and `dataorbit.frontend-origin` is `dataorbit.web.allowed-origin`. A V1 name found at startup stops the application before any migration and names its replacement.
+- The strict CSV validator, its conformance and dialect fixtures and its bounded-memory tests move from the V1 `validation` module into `formats` (`formats.infrastructure.validation`), unchanged (#125, specification 01, section 5).
 - CI: the backend job caches the Maven repository with a fallback key, so a `pom.xml` change restores the previous cache and downloads only new dependencies, and Maven retries with backoff when Maven Central answers HTTP 429 or 503.
+
+### Removed
+
+- `/api/v1` (#125, ADR-0011): every `/api/v1/**` request answers `410 Gone` with `API_VERSION_RETIRED`; only `/api/v2` is served. The V1 controllers, the V1 upload, workflow, reconciliation and maintenance services, their JDBC adapters, and the V1 modules `status`, `workflow` and `validation` are removed, with their tests. The V1 screens under `/v1` are removed from the web application, and with them the `@xyflow/react` dependency.
 
 ## [1.0.0] - 2026-12-05
 

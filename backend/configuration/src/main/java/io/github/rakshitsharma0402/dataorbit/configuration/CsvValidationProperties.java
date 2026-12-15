@@ -3,7 +3,7 @@ package io.github.rakshitsharma0402.dataorbit.configuration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The four CSV validation limits, bound once from {@code dataorbit.validation.*} (handbook chapters
+ * The four CSV validation limits, bound once from {@code dataorbit.formats.csv.*} (handbook chapters
  * 08 and 14). Each must be positive. They use different units on purpose and are never
  * interchangeable. The application turns them into the immutable {@code CsvValidationPolicy}, which
  * also checks the parser's own ceiling.
@@ -13,14 +13,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param maxColumns parsed fields in one record (default 1,000)
  * @param maxReportedIssues issues kept in one report (default 100)
  */
-@ConfigurationProperties(prefix = "dataorbit.validation")
+@ConfigurationProperties(prefix = "dataorbit.formats.csv")
 public record CsvValidationProperties(
         Long maxFieldUtf16CodeUnits, Long maxRecordBytes, Integer maxColumns, Integer maxReportedIssues) {
 
-    public static final String MAX_FIELD_UTF16_CODE_UNITS = "dataorbit.validation.max-field-utf16-code-units";
-    static final String MAX_RECORD_BYTES = "dataorbit.validation.max-record-bytes";
-    static final String MAX_COLUMNS = "dataorbit.validation.max-columns";
-    static final String MAX_REPORTED_ISSUES = "dataorbit.validation.max-reported-issues";
+    public static final String MAX_FIELD_UTF16_CODE_UNITS = "dataorbit.formats.csv.max-field-utf16-code-units";
+    static final String MAX_RECORD_BYTES = "dataorbit.formats.csv.max-record-bytes";
+    static final String MAX_COLUMNS = "dataorbit.formats.csv.max-columns";
+    static final String MAX_REPORTED_ISSUES = "dataorbit.formats.csv.max-reported-issues";
 
     public CsvValidationProperties {
         NumericSetting.requirePositive(MAX_FIELD_UTF16_CODE_UNITS, maxFieldUtf16CodeUnits);

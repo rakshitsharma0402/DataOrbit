@@ -1,10 +1,10 @@
-package io.github.rakshitsharma0402.dataorbit.validation;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation;
 
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.EMPTY_HEADER;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.FIELD_TOO_LARGE;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.NO_DATA_RECORDS;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome.INVALID;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome.VALID;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.EMPTY_HEADER;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.FIELD_TOO_LARGE;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.NO_DATA_RECORDS;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome.INVALID;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome.VALID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;

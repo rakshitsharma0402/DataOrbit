@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
 import de.siegmar.fastcsv.reader.CommentStrategy;
 import de.siegmar.fastcsv.reader.CsvParseException;
@@ -6,12 +6,12 @@ import de.siegmar.fastcsv.reader.CsvReader;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadRequest;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageReadResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
-import io.github.rakshitsharma0402.dataorbit.validation.FileValidator;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssue;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationRequest;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationResult;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.FileValidator;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssue;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationRequest;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;

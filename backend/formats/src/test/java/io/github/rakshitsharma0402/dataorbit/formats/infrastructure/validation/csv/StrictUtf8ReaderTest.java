@@ -1,10 +1,10 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

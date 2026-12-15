@@ -1,5 +1,7 @@
 # Verification matrix
 
+> **V1 record.** This matrix is the evidence of V1 1.0.0 and is kept unchanged as history. The V1 end-to-end tests it names (the `/api/v1` upload, execute, status, maintenance, reconciliation, drill and security tests in `dataorbit-app`) were removed with `/api/v1` in v2 M6 (#125); the CSV conformance tests moved from `validation` to `formats`. The v2 evidence is in [the v2 test report](v2-test-report.md).
+
 This page maps every test ID in handbook chapter 25 (verification catalog) and every drill card in chapter 29 (failure injection and recovery) to the automated tests that demonstrate it. It is the evidence index for Milestone 7.
 
 All tests run in CI on every pull request: `mvn -f backend/pom.xml verify` (job `backend`) and `npm --prefix frontend test` (job `frontend`). Backend test classes live under `backend/<module>/src/test/java/io/github/rakshitsharma0402/dataorbit/`. Test methods carry the handbook ID as a prefix (`upl02_...`, `drill05_...`) where one applies, so `grep -rn "void upl02_" backend` finds them.

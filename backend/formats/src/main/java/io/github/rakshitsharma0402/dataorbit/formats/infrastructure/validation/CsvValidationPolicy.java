@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation;
 
 /**
  * The immutable CSV limits a validator enforces (handbook chapters 08 and 14).

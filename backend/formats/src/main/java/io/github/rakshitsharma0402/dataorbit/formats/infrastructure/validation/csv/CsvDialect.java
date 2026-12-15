@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
 /**
  * The declared shape of a CSV file beyond the strict V1 rules (v2 book 5.4, ADR-0015 L6): the field

@@ -26,7 +26,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.OwnershipWatch;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnership;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnershipException;
-import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 
 /**
  * Exclusive runtime ownership (ADR-0002) against the real application and dataorbit_test. Each test
@@ -174,7 +174,7 @@ class RuntimeOwnershipTest {
     private static int versionStatus(ConfigurableApplicationContext app) throws Exception {
         String port = app.getEnvironment().getRequiredProperty("local.server.port");
         HttpResponse<Void> response = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/version")).build(),
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v2/version")).build(),
                 HttpResponse.BodyHandlers.discarding());
         return response.statusCode();
     }

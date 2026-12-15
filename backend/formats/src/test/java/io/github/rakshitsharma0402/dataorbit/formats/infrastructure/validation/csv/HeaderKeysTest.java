@@ -1,6 +1,6 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
-import static io.github.rakshitsharma0402.dataorbit.validation.csv.HeaderKeys.comparisonKey;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv.HeaderKeys.comparisonKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;

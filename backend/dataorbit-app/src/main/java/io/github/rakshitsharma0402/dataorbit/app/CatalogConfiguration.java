@@ -62,11 +62,11 @@ class CatalogConfiguration {
                 new TransactionTemplate(transactionManager), clock);
     }
 
-    /** Version uploads, capped at {@code dataorbit.upload.max-bytes} like V1 uploads. */
+    /** Version uploads, capped at {@code dataorbit.ingestion.upload.max-bytes} like V1 uploads. */
     @Bean
     VersionUploadService versionUploadService(AccessControl access, CatalogService catalog, DataFormats formats,
             SchemaService schemas, StorageService storage, TierPolicy tiers,
-            PlatformTransactionManager transactionManager, @Value("${dataorbit.upload.max-bytes}") long maxBytes) {
+            PlatformTransactionManager transactionManager, @Value("${dataorbit.ingestion.upload.max-bytes}") long maxBytes) {
         return new VersionUploadService(access, catalog, catalog, formats, schemas, storage, tiers,
                 new TransactionTemplate(transactionManager), maxBytes);
     }

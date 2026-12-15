@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation;
 
 import java.util.Objects;
 

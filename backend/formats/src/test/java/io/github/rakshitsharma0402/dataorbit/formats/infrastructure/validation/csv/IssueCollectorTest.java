@@ -1,16 +1,16 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.DUPLICATE_HEADER;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.EMPTY_FILE;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.INCONSISTENT_COLUMNS;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.MALFORMED_CSV;
-import static io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode.NO_DATA_RECORDS;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.DUPLICATE_HEADER;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.EMPTY_FILE;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.INCONSISTENT_COLUMNS;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.MALFORMED_CSV;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode.NO_DATA_RECORDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssue;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationResult;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssue;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationResult;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 

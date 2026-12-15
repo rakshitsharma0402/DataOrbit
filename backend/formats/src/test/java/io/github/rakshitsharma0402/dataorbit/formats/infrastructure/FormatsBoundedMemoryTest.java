@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatOptions;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatReport;
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
 import java.io.IOException;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;

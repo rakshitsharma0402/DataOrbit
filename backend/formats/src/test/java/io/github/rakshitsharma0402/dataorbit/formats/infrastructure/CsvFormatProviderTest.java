@@ -8,7 +8,7 @@ import io.github.rakshitsharma0402.dataorbit.formats.api.FieldType;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatReport;
 import io.github.rakshitsharma0402.dataorbit.formats.api.RecordReader;
 import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaField;
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

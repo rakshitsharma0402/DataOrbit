@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
 import io.github.rakshitsharma0402.dataorbit.storage.api.CleanupResult;
 import io.github.rakshitsharma0402.dataorbit.storage.api.QuarantineRemovalRequest;

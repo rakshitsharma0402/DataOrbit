@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation;
 
 /**
  * The ten diagnostic codes of the V1 CSV dialect (handbook chapter 08), each with its fixed severity

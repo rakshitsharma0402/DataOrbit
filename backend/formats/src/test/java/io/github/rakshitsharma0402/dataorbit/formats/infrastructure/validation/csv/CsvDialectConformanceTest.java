@@ -1,11 +1,11 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssue;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationResult;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssue;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationResult;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

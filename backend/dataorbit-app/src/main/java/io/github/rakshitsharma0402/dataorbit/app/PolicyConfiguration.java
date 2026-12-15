@@ -19,8 +19,8 @@ import io.github.rakshitsharma0402.dataorbit.configuration.ClassificationPropert
 import io.github.rakshitsharma0402.dataorbit.configuration.CsvValidationProperties;
 import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
 import io.github.rakshitsharma0402.dataorbit.configuration.PolicyRevision;
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
-import io.github.rakshitsharma0402.dataorbit.validation.csv.StrictCsvFileValidator;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv.StrictCsvFileValidator;
 
 /**
  * Builds the immutable processing policies from the validated settings, once, at startup (handbook

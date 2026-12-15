@@ -1,14 +1,14 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
-import static io.github.rakshitsharma0402.dataorbit.validation.csv.StagedFiles.DATASET;
-import static io.github.rakshitsharma0402.dataorbit.validation.csv.StagedFiles.STAGED;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv.StagedFiles.DATASET;
+import static io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv.StagedFiles.STAGED;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssue;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationRequest;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationResult;
-import io.github.rakshitsharma0402.dataorbit.validation.csv.CsvFixtures.Fixture;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssue;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationRequest;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationResult;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv.CsvFixtures.Fixture;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;

@@ -20,14 +20,14 @@ class DataOrbitPropertiesTest {
         "HTTP://LOCALHOST:3000"
     })
     void acceptsLoopbackOrigins(String origin) {
-        assertThat(new DataOrbitProperties(URI.create(origin)).frontendOrigin()).isEqualTo(URI.create(origin));
+        assertThat(new DataOrbitProperties(URI.create(origin)).allowedOrigin()).isEqualTo(URI.create(origin));
     }
 
     @Test
     void rejectsMissingOrigin() {
         assertThatThrownBy(() -> new DataOrbitProperties(null))
                 .isInstanceOf(InvalidStartupSettingException.class)
-                .hasMessageContaining("'dataorbit.frontend-origin'")
+                .hasMessageContaining("'dataorbit.web.allowed-origin'")
                 .hasMessageContaining("is required");
     }
 

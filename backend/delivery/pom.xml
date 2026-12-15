@@ -58,7 +58,7 @@
         <plugins>
             <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
-              Allowed DataOrbit modules: kernel, storage-api, execution, catalog, formats and validation (through catalog).
+              Allowed DataOrbit modules: kernel, storage-api, execution, catalog, formats.
               Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
               includes the modules that the allowed ones depend on.
             -->
@@ -74,7 +74,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>delivery may depend only on these DataOrbit modules: kernel, storage-api, execution, catalog, formats, validation. See docs/design/v2/01-module-map.md.</message>
+                                    <message>delivery may depend only on these DataOrbit modules: kernel, storage-api, execution, catalog, formats. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -84,7 +84,6 @@
                                         <include>${project.groupId}:execution</include>
                                         <include>${project.groupId}:catalog</include>
                                         <include>${project.groupId}:formats</include>
-                                        <include>${project.groupId}:validation</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

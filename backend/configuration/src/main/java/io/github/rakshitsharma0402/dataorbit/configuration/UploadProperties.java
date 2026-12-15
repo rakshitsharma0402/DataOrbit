@@ -8,10 +8,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param maxBytes the largest accepted upload in exact decimal bytes (default 250,000,000). A
  *     declared size above it is refused early; the actual streamed byte count is the final gate.
  */
-@ConfigurationProperties(prefix = "dataorbit.upload")
+@ConfigurationProperties(prefix = "dataorbit.ingestion.upload")
 public record UploadProperties(Long maxBytes) {
 
-    static final String MAX_BYTES = "dataorbit.upload.max-bytes";
+    static final String MAX_BYTES = "dataorbit.ingestion.upload.max-bytes";
 
     public UploadProperties {
         NumericSetting.requirePositive(MAX_BYTES, maxBytes);

@@ -20,16 +20,14 @@ import org.springframework.context.annotation.Configuration;
 class ArchitectureTest {
 
     /**
-     * V1 classes in {@code dataorbit-app} that are not configuration. They move to their owning
-     * modules in the milestones specification 01, section 5 names; no class may be added here.
+     * Classes in {@code dataorbit-app} that are not configuration: Spring Boot failure analyzers, which
+     * only turn a startup exception into a message, and the reader of the classification policy
+     * revisions, whose table belongs to the Storage domain that has no persistence module (specification
+     * 02, section 2.9). No class may be added here.
      */
-    private static final Set<String> V1_CLASSES_TO_MOVE = Set.of(
-            "InvalidStartupSettingFailureAnalyzer", "JdbcClassificationPolicyRevisions", "JdbcJobCommands",
-            "JdbcMaintenanceCommands", "JdbcStatusQueries", "JdbcUploadCommands", "MaintenanceScheduler",
-            "RuntimeOwnershipFailureAnalyzer",
-            "api/ApiError", "api/ApiErrorHandler", "api/DatasetController", "api/InvalidRequestException",
-            "api/ProcessingController", "api/UnsupportedUploadTypeException", "api/UploadController",
-            "api/VersionController");
+    private static final Set<String> NOT_CONFIGURATION = Set.of(
+            "InvalidStartupSettingFailureAnalyzer", "JdbcClassificationPolicyRevisions",
+            "RuntimeOwnershipFailureAnalyzer");
 
     private static ModuleBoundaries.Contents contents;
 
@@ -76,7 +74,7 @@ class ArchitectureTest {
             }
             String relative = name.substring(appPackage.length());
             String topLevel = relative.contains("$") ? relative.substring(0, relative.indexOf('$')) : relative;
-            if (V1_CLASSES_TO_MOVE.contains(topLevel)) {
+            if (NOT_CONFIGURATION.contains(topLevel)) {
                 continue;
             }
             Class<?> type = Class.forName(topLevel.isEmpty() ? name : (appPackage + topLevel).replace('/', '.'));

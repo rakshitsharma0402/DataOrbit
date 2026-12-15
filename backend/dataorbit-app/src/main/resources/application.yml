@@ -1,6 +1,6 @@
 # DataOrbit backend defaults for local development.
 # Real credentials never go in this file. Override settings with environment variables
-# (for example SERVER_PORT=9090 or DATAORBIT_FRONTEND_ORIGIN=http://localhost:3000).
+# (for example SERVER_PORT=9090 or DATAORBIT_WEB_ALLOWED_ORIGIN=http://localhost:3000).
 
 spring:
   application:
@@ -58,44 +58,47 @@ server:
   port: 8080
 
 dataorbit:
-  # Required. The one browser origin allowed to call the API (CORS). Matches the Vite dev server,
-  # which listens on exactly this address (frontend/vite.config.ts).
-  frontend-origin: http://127.0.0.1:5173
+  web:
+    # Required. The one browser origin allowed to call the API. Matches the Vite dev server, which
+    # listens on exactly this address (frontend/vite.config.ts).
+    allowed-origin: http://127.0.0.1:5173
 
-  # Upload eligibility (handbook chapter 07), in exact decimal bytes. The streamed byte count is the
-  # final gate; a declared size above this is refused early.
-  upload:
-    max-bytes: 250000000
+  ingestion:
+    upload:
+      # Upload eligibility (handbook chapter 07), in exact decimal bytes. The streamed byte count is
+      # the final gate; a declared size above this is refused early.
+      max-bytes: 250000000
+    # A file that fails its format check is kept in quarantine this long, then the QUARANTINE_EXPIRY
+    # task removes it after verifying size and SHA-256. Between 1 hour and 365 days.
+    quarantine-retention: 7d
 
-  # CSV validation limits (handbook chapter 08). Different units on purpose: UTF-16 code units per
-  # field, UTF-8 source bytes per record (4 MiB, binary), fields per record, issues per report.
-  validation:
-    max-field-utf16-code-units: 1000000
-    max-record-bytes: 4194304
-    max-columns: 1000
-    max-reported-issues: 100
+  # CSV limits (handbook chapter 08). Different units on purpose: UTF-16 code units per field, UTF-8
+  # source bytes per record (4 MiB, binary), fields per record, issues per report.
+  formats:
+    csv:
+      max-field-utf16-code-units: 1000000
+      max-record-bytes: 4194304
+      max-columns: 1000
+      max-reported-issues: 100
 
-  # Storage-tier thresholds (handbook chapter 09): inclusive maxima in exact decimal bytes
-  # (1 MB = 1,000,000). A change takes effect at the next start as a new policy revision.
-  classification:
-    hot-max-bytes: 10000000
-    warm-max-bytes: 100000000
+  storage:
+    # Storage-tier thresholds (handbook chapter 09): inclusive maxima in exact decimal bytes
+    # (1 MB = 1,000,000). A change takes effect at the next start as a new policy revision.
+    classification:
+      hot-max-bytes: 10000000
+      warm-max-bytes: 100000000
 
-  # Durable maintenance (handbook chapter 13): staging cleanup and quarantine expiry run on one
-  # background thread, first when the application is ready, then at this fixed delay.
-  maintenance:
-    enabled: true
-    interval: 30s
+  # Durable maintenance (staging cleanup, quarantine expiry, version purge) runs on one background
+  # thread, first when the application is ready, then at this fixed delay.
+  execution:
+    maintenance:
+      enabled: true
+      interval: 30s
 
-  # V2 catalog: a deleted asset version keeps its bytes this long, then the VERSION_PURGE task removes
+  # A deleted asset version keeps its bytes this long, then the VERSION_PURGE task removes
   # them after verifying size and SHA-256 (book 5.12). Between 1 hour and 365 days.
   catalog:
     deletion-retention: 7d
-
-  # V2 ingestion: a file that fails its format check is kept in quarantine this long, then the
-  # QUARANTINE_EXPIRY task removes it after verifying size and SHA-256. Between 1 hour and 365 days.
-  ingestion:
-    quarantine-retention: 7d
 
   # storage.root has no default: set DATAORBIT_STORAGE_ROOT or use a local config/application.yml
   # (docs/setup.md).

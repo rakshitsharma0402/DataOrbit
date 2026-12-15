@@ -54,7 +54,7 @@ class IngestionV2Configuration {
     private static final String RETENTION = "dataorbit.ingestion.quarantine-retention";
 
     @Bean
-    IngestionSettings ingestionSettings(@Value("${dataorbit.upload.max-bytes}") long maxBytes,
+    IngestionSettings ingestionSettings(@Value("${dataorbit.ingestion.upload.max-bytes}") long maxBytes,
             @Value("${" + RETENTION + ":7d}") Duration retention) {
         if (retention.compareTo(Duration.ofHours(1)) < 0 || retention.compareTo(Duration.ofDays(365)) > 0) {
             throw new InvalidStartupSettingException(RETENTION, "must be between 1 hour and 365 days");

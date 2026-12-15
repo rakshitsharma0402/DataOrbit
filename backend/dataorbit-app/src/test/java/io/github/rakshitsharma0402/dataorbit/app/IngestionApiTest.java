@@ -213,7 +213,7 @@ class IngestionApiTest {
 
     @Test
     void rejectedUploadsReleaseTheirClaimSoTheClientCanSendAgain() throws Exception {
-        try (V2Api api = V2Api.start("dataorbit.jobs.enabled=false", "dataorbit.upload.max-bytes=1000")) {
+        try (V2Api api = V2Api.start("dataorbit.jobs.enabled=false", "dataorbit.ingestion.upload.max-bytes=1000")) {
             Client admin = api.admin();
             String workspace = api.defaultWorkspace();
             String base = "/api/v2/workspaces/" + workspace + "/ingestion-requests";

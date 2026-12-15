@@ -1,6 +1,6 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssueCode;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode;
 import java.io.IOException;
 
 /**

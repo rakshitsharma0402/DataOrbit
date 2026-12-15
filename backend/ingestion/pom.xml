@@ -12,7 +12,7 @@
 
     <artifactId>ingestion</artifactId>
     <name>DataOrbit Ingestion</name>
-    <description>v2 ingestion requests, the file-upload connector and the ingestion job handler; the V1 upload service until M6.</description>
+    <description>v2 ingestion requests, the file-upload connector and the ingestion job handler.</description>
 
     <dependencies>
         <dependency>
@@ -47,16 +47,6 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>quality</artifactId>
         </dependency>
-        <!--
-          The V1 upload service (root package) uses the V1 status module until M6 retires it. Optional, so
-          status does not reach the modules that use the v2 ingestion contracts (web); the application
-          assembly depends on status itself.
-        -->
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>status</artifactId>
-            <optional>true</optional>
-        </dependency>
 
         <!-- Plain SQL with JdbcClient (ADR-0001) and short transactions. -->
         <dependency>
@@ -89,8 +79,7 @@
         <plugins>
             <!--
               Dependency direction (specification 01, section 6). Allowed DataOrbit modules: kernel,
-              storage-api, classification, catalog, formats, quality, execution, extensions, lineage;
-              validation through catalog and formats until M6; status for the V1 upload service until M6.
+              storage-api, classification, catalog, formats, quality, execution, extensions, lineage.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
             -->
             <plugin>
@@ -105,7 +94,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>ingestion may depend only on these DataOrbit modules: kernel, storage-api, classification, catalog, formats, validation, quality, execution, extensions, lineage, status (V1, until M6). See docs/design/v2/01-module-map.md.</message>
+                                    <message>ingestion may depend only on these DataOrbit modules: kernel, storage-api, classification, catalog, formats, quality, execution, extensions, lineage. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -115,12 +104,10 @@
                                         <include>${project.groupId}:classification</include>
                                         <include>${project.groupId}:catalog</include>
                                         <include>${project.groupId}:formats</include>
-                                        <include>${project.groupId}:validation</include>
                                         <include>${project.groupId}:quality</include>
                                         <include>${project.groupId}:execution</include>
                                         <include>${project.groupId}:extensions</include>
                                         <include>${project.groupId}:lineage</include>
-                                        <include>${project.groupId}:status</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

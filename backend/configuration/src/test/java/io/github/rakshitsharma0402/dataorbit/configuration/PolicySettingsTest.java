@@ -26,43 +26,43 @@ class PolicySettingsTest {
 
     @Test
     void theUploadMaximumIsRequiredAndPositive() {
-        assertRejected(() -> new UploadProperties(null), "dataorbit.upload.max-bytes", "is required");
-        assertRejected(() -> new UploadProperties(0L), "dataorbit.upload.max-bytes", "must be positive");
-        assertRejected(() -> new UploadProperties(-1L), "dataorbit.upload.max-bytes", "must be positive");
+        assertRejected(() -> new UploadProperties(null), "dataorbit.ingestion.upload.max-bytes", "is required");
+        assertRejected(() -> new UploadProperties(0L), "dataorbit.ingestion.upload.max-bytes", "must be positive");
+        assertRejected(() -> new UploadProperties(-1L), "dataorbit.ingestion.upload.max-bytes", "must be positive");
     }
 
     @Test
     void everyCsvLimitIsRequiredAndPositive() {
         assertRejected(() -> new CsvValidationProperties(null, 1L, 1, 1),
-                "dataorbit.validation.max-field-utf16-code-units", "is required");
+                "dataorbit.formats.csv.max-field-utf16-code-units", "is required");
         assertRejected(() -> new CsvValidationProperties(0L, 1L, 1, 1),
-                "dataorbit.validation.max-field-utf16-code-units", "must be positive");
+                "dataorbit.formats.csv.max-field-utf16-code-units", "must be positive");
         assertRejected(() -> new CsvValidationProperties(1L, null, 1, 1),
-                "dataorbit.validation.max-record-bytes", "is required");
+                "dataorbit.formats.csv.max-record-bytes", "is required");
         assertRejected(() -> new CsvValidationProperties(1L, -5L, 1, 1),
-                "dataorbit.validation.max-record-bytes", "must be positive");
+                "dataorbit.formats.csv.max-record-bytes", "must be positive");
         assertRejected(() -> new CsvValidationProperties(1L, 1L, null, 1),
-                "dataorbit.validation.max-columns", "is required");
+                "dataorbit.formats.csv.max-columns", "is required");
         assertRejected(() -> new CsvValidationProperties(1L, 1L, 0, 1),
-                "dataorbit.validation.max-columns", "must be positive");
+                "dataorbit.formats.csv.max-columns", "must be positive");
         assertRejected(() -> new CsvValidationProperties(1L, 1L, 1, null),
-                "dataorbit.validation.max-reported-issues", "is required");
+                "dataorbit.formats.csv.max-reported-issues", "is required");
         assertRejected(() -> new CsvValidationProperties(1L, 1L, 1, -1),
-                "dataorbit.validation.max-reported-issues", "must be positive");
+                "dataorbit.formats.csv.max-reported-issues", "must be positive");
     }
 
     @Test
     void tierThresholdsAreRequiredAndOrdered() {
         assertRejected(() -> new ClassificationProperties(null, 100L),
-                "dataorbit.classification.hot-max-bytes", "is required");
+                "dataorbit.storage.classification.hot-max-bytes", "is required");
         assertRejected(() -> new ClassificationProperties(-1L, 100L),
-                "dataorbit.classification.hot-max-bytes", "must not be negative");
+                "dataorbit.storage.classification.hot-max-bytes", "must not be negative");
         assertRejected(() -> new ClassificationProperties(10L, null),
-                "dataorbit.classification.warm-max-bytes", "is required");
+                "dataorbit.storage.classification.warm-max-bytes", "is required");
         assertRejected(() -> new ClassificationProperties(10L, 10L),
-                "dataorbit.classification.warm-max-bytes", "must be greater than dataorbit.classification.hot-max-bytes");
+                "dataorbit.storage.classification.warm-max-bytes", "must be greater than dataorbit.storage.classification.hot-max-bytes");
         assertRejected(() -> new ClassificationProperties(10L, 9L),
-                "dataorbit.classification.warm-max-bytes", "must be greater than dataorbit.classification.hot-max-bytes");
+                "dataorbit.storage.classification.warm-max-bytes", "must be greater than dataorbit.storage.classification.hot-max-bytes");
     }
 
     @Test

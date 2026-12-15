@@ -15,14 +15,14 @@ import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.JsonFormatPr
 import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.JsonLimits;
 import io.github.rakshitsharma0402.dataorbit.processing.infrastructure.DuckDbSettings;
 import io.github.rakshitsharma0402.dataorbit.processing.infrastructure.ParquetFormatProvider;
-import io.github.rakshitsharma0402.dataorbit.validation.CsvValidationPolicy;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
 
 /**
- * Registers the four v2 format providers: CSV (the V1 limits of {@code dataorbit.validation.*} with a
+ * Registers the four v2 format providers: CSV (the V1 limits of {@code dataorbit.formats.csv.*} with a
  * declared dialect), JSON, JSON Lines and Parquet. Parquet runs on embedded DuckDB in
  * {@code dataorbit.processing.work-directory} (default {@code <storage root>/work/processing}) with
  * {@code dataorbit.processing.duckdb-memory-limit} and {@code dataorbit.processing.duckdb-threads};
- * inputs are capped at {@code dataorbit.upload.max-bytes}.
+ * inputs are capped at {@code dataorbit.ingestion.upload.max-bytes}.
  */
 @Configuration(proxyBeanMethods = false)
 class FormatsConfiguration {
@@ -36,7 +36,7 @@ class FormatsConfiguration {
             @Value("${" + WORK_DIRECTORY + ":}") String workDirectory,
             @Value("${" + MEMORY_LIMIT + ":256MB}") String memoryLimit,
             @Value("${" + THREADS + ":2}") int threads,
-            @Value("${dataorbit.upload.max-bytes}") long maxBytes) {
+            @Value("${dataorbit.ingestion.upload.max-bytes}") long maxBytes) {
         Path work = workDirectory.isBlank() ? Path.of(storageRoot, "work", "processing") : Path.of(workDirectory);
         if (!work.isAbsolute()) {
             throw new InvalidStartupSettingException(WORK_DIRECTORY, "must be an absolute directory");

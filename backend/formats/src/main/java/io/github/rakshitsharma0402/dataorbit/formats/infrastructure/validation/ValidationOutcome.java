@@ -1,4 +1,4 @@
-package io.github.rakshitsharma0402.dataorbit.validation;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation;
 
 /**
  * Whether a file is a structurally valid analytical CSV (handbook chapter 08).

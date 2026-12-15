@@ -1,9 +1,9 @@
-package io.github.rakshitsharma0402.dataorbit.validation.csv;
+package io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.csv;
 
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationIssue;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationOutcome;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationResult;
-import io.github.rakshitsharma0402.dataorbit.validation.ValidationSeverity;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssue;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationOutcome;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationResult;
+import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationSeverity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

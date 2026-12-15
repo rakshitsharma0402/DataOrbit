@@ -43,8 +43,8 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
  *
  * <p>The v2 maintenance tasks: The task handlers come from the domains
  * that own the work (the catalog's {@code VERSION_PURGE}). The scheduler shares the V1 maintenance
- * settings: it runs every {@code dataorbit.maintenance.interval} once the application is ready, if
- * {@code dataorbit.maintenance.enabled}; tests call {@code runDue()} themselves.
+ * settings: it runs every {@code dataorbit.execution.maintenance.interval} once the application is ready, if
+ * {@code dataorbit.execution.maintenance.enabled}; tests call {@code runDue()} themselves.
  */
 @Configuration(proxyBeanMethods = false)
 class ExecutionConfiguration {
@@ -112,13 +112,13 @@ class ExecutionConfiguration {
 
     @Bean(destroyMethod = "close")
     MaintenanceTaskScheduler maintenanceTaskScheduler(DefaultMaintenanceTasks tasks,
-            @Value("${dataorbit.maintenance.interval}") Duration interval) {
+            @Value("${dataorbit.execution.maintenance.interval}") Duration interval) {
         return new MaintenanceTaskScheduler(tasks, interval);
     }
 
     @Bean
     TaskSchedulerStarter taskSchedulerStarter(MaintenanceTaskScheduler scheduler,
-            @Value("${dataorbit.maintenance.enabled}") boolean enabled) {
+            @Value("${dataorbit.execution.maintenance.enabled}") boolean enabled) {
         return new TaskSchedulerStarter(scheduler, enabled);
     }
 
