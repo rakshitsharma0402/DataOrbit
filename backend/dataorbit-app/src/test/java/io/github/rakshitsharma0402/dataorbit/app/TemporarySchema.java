@@ -73,15 +73,28 @@ final class TemporarySchema implements AutoCloseable {
                 + ".flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
     }
 
-    /** Applies the real migrations (classpath:db/migration) to this schema without starting the app. */
+    /**
+     * Applies the real migrations (classpath:db/migration) to this schema without starting the app, all
+     * pending ones in one transaction as the application does ({@code spring.flyway.group}).
+     */
     MigrateResult migrate() {
+        return flyway("latest").migrate();
+    }
+
+    /** Applies the real migrations up to and including {@code version}, as an older release left them. */
+    MigrateResult migrateTo(String version) {
+        return flyway(Objects.requireNonNull(version)).migrate();
+    }
+
+    private Flyway flyway(String target) {
         return Flyway.configure()
                 .dataSource(URL, USER, PASSWORD)
                 .schemas(name)
                 .defaultSchema(name)
                 .locations("classpath:db/migration")
-                .load()
-                .migrate();
+                .group(true)
+                .target(target)
+                .load();
     }
 
     /** A new connection whose search path is this schema only. The caller closes it. */

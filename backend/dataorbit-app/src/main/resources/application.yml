@@ -18,6 +18,9 @@ spring:
   flyway:
     clean-disabled: true
     validate-migration-naming: true
+    # All pending migrations run in one transaction: a failed V1 data migration
+    # leaves the V1 database exactly as it was (specification 07).
+    group: true
 
 # Every log line of a request carries its correlation ID (book 7.11), which the API also returns in
 # the X-Correlation-Id header. For JSON log lines, set LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs (or

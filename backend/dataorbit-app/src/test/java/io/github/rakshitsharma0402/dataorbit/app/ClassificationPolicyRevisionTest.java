@@ -71,7 +71,7 @@ class ClassificationPolicyRevisionTest {
         try (Connection db = schema.connection();
                 Statement statement = db.createStatement();
                 ResultSet rows = statement.executeQuery(
-                        "SELECT row(p.*)::text FROM classification_policies p ORDER BY revision")) {
+                        "SELECT row(p.*)::text FROM storage_classification_policies p ORDER BY revision")) {
             List<String> values = new ArrayList<>();
             while (rows.next()) {
                 values.add(rows.getString(1));
