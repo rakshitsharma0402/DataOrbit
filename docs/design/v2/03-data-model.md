@@ -451,6 +451,7 @@ These are specified in less detail here because they belong to one domain each a
 | `governance_audit_log` | governance | M5 | `audit_id` (identity, the log's sequence), `event_id` (unique, idempotency), `workspace_id` (NULL for platform events), `actor_type` (`ACCOUNT` or `SYSTEM`), `actor_account_id`, `action` (the event type), `resource_type`, `resource_id`, `occurred_at`, `recorded_at`, `correlation_id`, `details` JSONB (the event's data); append-only trigger; no foreign keys, so a record outlives what it names |
 | `delivery_exports` | delivery | M5 | `export_id`, `workspace_id`, `version_id` (FK), `destination` (FILE in v2), `state`, `job_id`, `size_bytes`, `sha256`, `created_by`, timestamps |
 | `observability_overview_counters` | observability | M5 | `workspace_id`, `counter`, `bucket_date`, `value`; PK (`workspace_id`, `counter`, `bucket_date`) |
+| `observability_overview_events` | observability | M5 | `event_id`, `counter` (PK, idempotency), `workspace_id`, `subject_id` (the version whose bytes a purge takes back), `bucket_date`, `delta`, `occurred_at`; append-only trigger; the counters are rebuilt from it |
 | `platform_outbox` | kernel | M1 | `event_id` (PK), `event_sequence` (identity), `event_type`, `workspace_id`, `occurred_at`, `payload` JSONB (<= 16 KiB), `published_at` |
 | `platform_idempotency_keys` | kernel | M1 | `account_id`, `idempotency_key` (PK together), `request_hash`, `response_status`, `response_body` JSONB (bounded), `created_at`, `expires_at` (24 hours, document 05) |
 
@@ -462,7 +463,7 @@ These are specified in less detail here because they belong to one domain each a
 | M2 | `formats_schemas`, `catalog_assets`, `catalog_asset_versions`, `catalog_tags`, `catalog_asset_tags`, `formats_schema_changes`, `execution_maintenance_tasks` (for `VERSION_PURGE`) (versions reference the V1 `classification_policies` table) |
 | M3 | `ingestion_requests`, `execution_jobs`, `execution_job_attempts`, `execution_job_events`, `quality_rule_sets`, `quality_rules`, `quality_reports`, `quality_rule_results`, `quality_profiles`, `lineage_edges` |
 | M4 | `execution_schedules`, `pipelines_definitions`, `pipelines_definition_versions`, `pipelines_run_steps` |
-| M5 | `governance_audit_log`, `delivery_exports`, `observability_overview_counters` |
+| M5 | `governance_audit_log`, `delivery_exports`, `observability_overview_counters`, `observability_overview_events` |
 | M6 | `ingestion_v1_events` (migrated V1 upload events, append-only); V1 data migrated; `classification_policies` renamed to `storage_classification_policies`; the other V1 tables renamed to read-only `v1_archive_*` tables, kept through v2 (document 07) |
 
 `catalog_asset_versions.source_job_id` references `execution_jobs`, which arrives in M3. The M2 migration creates the column without the foreign key; the M3 migration adds the constraint once the table exists.

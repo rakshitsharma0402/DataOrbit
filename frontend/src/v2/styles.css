@@ -204,3 +204,9 @@ a.do-button { display: inline-flex; align-items: center; text-decoration: none; 
 .do-graph__link:focus-visible { outline: none; }
 .do-graph__link:focus-visible rect, .do-graph__link:hover rect { stroke: var(--do-focus); stroke-width: 3; }
 .do-graph__text { padding-left: var(--do-space-4); }
+
+/* Overview (#122): counts as a row of labelled figures. */
+.do-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--do-space-3); margin: var(--do-space-3) 0; }
+.do-stats > div { border: 1px solid var(--do-border); border-radius: var(--do-radius); padding: var(--do-space-2) var(--do-space-3); }
+.do-stats dt { font-weight: 600; }
+.do-stats dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }

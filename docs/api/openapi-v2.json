@@ -4708,6 +4708,73 @@
         "x-permission" : "members.manage"
       }
     },
+    "/api/v2/workspaces/{workspaceId}/overview" : {
+      "get" : {
+        "operationId" : "overviewOverview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "overview-controller" ],
+        "x-permission" : "workspace.read"
+      }
+    },
     "/api/v2/workspaces/{workspaceId}/pipelines" : {
       "get" : {
         "operationId" : "pipelineList",
@@ -6438,6 +6505,23 @@
           }
         }
       },
+      "IngestionCounts" : {
+        "type" : "object",
+        "properties" : {
+          "completed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quarantined" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "IngestionRequest" : {
         "type" : "object",
         "properties" : {
@@ -6606,6 +6690,30 @@
           "state" : {
             "type" : "string",
             "enum" : [ "RUNNING", "SUCCEEDED", "FAILED", "TIMED_OUT", "CANCELLED", "INTERRUPTED" ]
+          }
+        }
+      },
+      "JobCounts" : {
+        "type" : "object",
+        "properties" : {
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "recoveryRequired" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "succeeded" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -6922,6 +7030,46 @@
           },
           "to" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "assets" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "availableVersions" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "health" : {
+            "type" : "string"
+          },
+          "ingestion" : {
+            "$ref" : "#/components/schemas/IngestionCounts"
+          },
+          "jobs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/JobCounts"
+            }
+          },
+          "quality" : {
+            "$ref" : "#/components/schemas/QualityCounts"
+          },
+          "storageBytes" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -7362,6 +7510,23 @@
           },
           "numeric" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "QualityCounts" : {
+        "type" : "object",
+        "properties" : {
+          "error" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "passed" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
