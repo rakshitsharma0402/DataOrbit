@@ -18,6 +18,7 @@ import { IngestionRequestPage } from './pages/ingestion/IngestionRequestPage.tsx
 import { NewIngestionPage } from './pages/ingestion/NewIngestionPage.tsx';
 import { ReviewQueuePage } from './pages/ingestion/ReviewQueuePage.tsx';
 import { MembersPage } from './pages/MembersPage.tsx';
+import { LineagePage } from './pages/lineage/LineagePage.tsx';
 import { NewPipelinePage } from './pages/pipelines/NewPipelinePage.tsx';
 import { PipelineListPage } from './pages/pipelines/PipelineListPage.tsx';
 import { PipelinePage } from './pages/pipelines/PipelinePage.tsx';
@@ -99,6 +100,10 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
           <VersionPage key={`${route.assetId}/${String(route.versionNumber)}`} workspace={workspace}
             assetId={route.assetId} versionNumber={route.versionNumber} />
         )}
+        {route.page === 'lineage' && (
+          <LineagePage key={`${route.assetId}/${String(route.versionNumber)}`} workspace={workspace}
+            assetId={route.assetId} versionNumber={route.versionNumber} />
+        )}
         {route.page === 'ingestions' && <IngestionListPage workspace={workspace} />}
         {route.page === 'newIngestion' && <NewIngestionPage workspace={workspace} />}
         {route.page === 'ingestion' && (
@@ -128,6 +133,7 @@ function sectionOf(page: Route['page']): Section {
     case 'assets':
     case 'asset':
     case 'version':
+    case 'lineage':
       return 'catalog';
     case 'ingestions':
     case 'newIngestion':

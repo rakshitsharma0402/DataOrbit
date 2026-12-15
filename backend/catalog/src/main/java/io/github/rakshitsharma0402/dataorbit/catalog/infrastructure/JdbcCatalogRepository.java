@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,6 +24,7 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.AssetType;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.AssetView;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionRegistration;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionState;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionSummary;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
 import io.github.rakshitsharma0402.dataorbit.catalog.application.CatalogRepository;
 import io.github.rakshitsharma0402.dataorbit.catalog.domain.CatalogRules;
@@ -257,6 +259,29 @@ public final class JdbcCatalogRepository implements CatalogRepository {
                 .param("id", versionId.value())
                 .query(JdbcCatalogRepository::version)
                 .optional();
+    }
+
+    @Override
+    public List<VersionSummary> summarize(WorkspaceId workspaceId, Collection<AssetVersionId> versionIds) {
+        UUID[] ids = versionIds.stream().map(AssetVersionId::value).distinct().toArray(UUID[]::new);
+        return jdbc.sql("""
+                        SELECT v.version_id, v.asset_id, a.name, v.version_number, v.format_id, v.state, v.source_job_id,
+                               v.created_at
+                        FROM catalog_asset_versions v JOIN catalog_assets a ON a.asset_id = v.asset_id
+                        WHERE v.workspace_id = :workspace AND v.version_id = ANY(:ids)
+                        ORDER BY a.name, v.version_number
+                        """)
+                .param("workspace", workspaceId.value())
+                .param("ids", ids)
+                .query((rs, n) -> {
+                    UUID job = rs.getObject("source_job_id", UUID.class);
+                    return new VersionSummary(new AssetVersionId(rs.getObject("version_id", UUID.class)),
+                            new AssetId(rs.getObject("asset_id", UUID.class)), rs.getString("name"),
+                            rs.getInt("version_number"), rs.getString("format_id"),
+                            VersionState.valueOf(rs.getString("state")), job == null ? null : new JobId(job),
+                            rs.getTimestamp("created_at").toInstant());
+                })
+                .list();
     }
 
     @Override

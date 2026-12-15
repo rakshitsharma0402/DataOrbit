@@ -66,6 +66,7 @@ export type Route =
   | { page: 'assets'; workspaceId: string }
   | { page: 'asset'; workspaceId: string; assetId: string }
   | { page: 'version'; workspaceId: string; assetId: string; versionNumber: number }
+  | { page: 'lineage'; workspaceId: string; assetId: string; versionNumber: number }
   | { page: 'ingestions'; workspaceId: string }
   | { page: 'newIngestion'; workspaceId: string }
   | { page: 'ingestion'; workspaceId: string; requestId: string }
@@ -89,15 +90,18 @@ export function routeOf(location: string): Route {
   if (path === '/admin') {
     return { page: 'admin' };
   }
-  const catalog = /^\/workspaces\/([0-9a-f-]{36})\/assets(?:\/([0-9a-f-]{36})(?:\/versions\/([1-9][0-9]{0,8}))?)?$/.exec(path);
+  const catalog = /^\/workspaces\/([0-9a-f-]{36})\/assets(?:\/([0-9a-f-]{36})(?:\/versions\/([1-9][0-9]{0,8})(\/lineage)?)?)?$/.exec(path);
   if (catalog?.[1] !== undefined) {
-    const [, workspaceId, assetId, versionNumber] = catalog;
+    const [, workspaceId, assetId, versionNumber, lineage] = catalog;
     if (assetId === undefined) {
       return { page: 'assets', workspaceId };
     }
-    return versionNumber === undefined
-      ? { page: 'asset', workspaceId, assetId }
-      : { page: 'version', workspaceId, assetId, versionNumber: Number(versionNumber) };
+    if (versionNumber === undefined) {
+      return { page: 'asset', workspaceId, assetId };
+    }
+    return lineage === undefined
+      ? { page: 'version', workspaceId, assetId, versionNumber: Number(versionNumber) }
+      : { page: 'lineage', workspaceId, assetId, versionNumber: Number(versionNumber) };
   }
   const ingestion = /^\/workspaces\/([0-9a-f-]{36})\/ingestion(?:\/(new|[0-9a-f-]{36}))?$/.exec(path);
   if (ingestion?.[1] !== undefined) {

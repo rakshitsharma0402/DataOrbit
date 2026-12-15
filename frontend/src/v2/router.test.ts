@@ -20,6 +20,8 @@ describe('router', () => {
     expect(routeOf(`/workspaces/${WS}/assets/${asset}`)).toEqual({ page: 'asset', workspaceId: WS, assetId: asset });
     expect(routeOf(`/workspaces/${WS}/assets/${asset}/versions/12`))
       .toEqual({ page: 'version', workspaceId: WS, assetId: asset, versionNumber: 12 });
+    expect(routeOf(`/workspaces/${WS}/assets/${asset}/versions/12/lineage`))
+      .toEqual({ page: 'lineage', workspaceId: WS, assetId: asset, versionNumber: 12 });
     expect(routeOf(`/workspaces/${WS}/assets/${asset}/versions/0`)).toEqual({ page: 'notFound' });
     expect(routeOf(`/workspaces/${WS}/assets/not-an-id`)).toEqual({ page: 'notFound' });
   });

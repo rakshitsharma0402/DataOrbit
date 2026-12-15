@@ -25,7 +25,6 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessControl;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
 import io.github.rakshitsharma0402.dataorbit.lineage.application.LineageService;
-import io.github.rakshitsharma0402.dataorbit.lineage.infrastructure.JdbcLineageRepository;
 import io.github.rakshitsharma0402.dataorbit.quality.application.QualityService;
 import io.github.rakshitsharma0402.dataorbit.storage.api.StorageService;
 import java.time.Clock;
@@ -72,11 +71,6 @@ class IngestionV2Configuration {
     ConnectorRegistry connectorRegistry(ObjectProvider<SourceConnector> sources,
             ObjectProvider<DestinationConnector> destinations) {
         return new DefaultConnectorRegistry(sources.orderedStream().toList(), destinations.orderedStream().toList());
-    }
-
-    @Bean
-    LineageService lineageService(JdbcClient jdbc, DomainEventPublisher events, AccessControl access, Clock clock) {
-        return new LineageService(new JdbcLineageRepository(jdbc), events, access, clock);
     }
 
     @Bean

@@ -1,6 +1,7 @@
 package io.github.rakshitsharma0402.dataorbit.catalog.application;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,6 +9,7 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.AssetFilter;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.AssetView;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionRegistration;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionState;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionSummary;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccountId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AssetId;
@@ -62,6 +64,8 @@ public interface CatalogRepository {
 
     /** A version by ID in any workspace, for system work (the purge task) only. */
     Optional<VersionView> findVersionForSystem(AssetVersionId versionId);
+
+    List<VersionSummary> summarize(WorkspaceId workspaceId, Collection<AssetVersionId> versionIds);
 
     Optional<VersionView> latestAvailable(WorkspaceId workspaceId, AssetId assetId);
 

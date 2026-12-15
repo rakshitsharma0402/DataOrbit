@@ -73,6 +73,8 @@ const schema: VersionSchema = {
 const page = <T,>(items: T[]) => ({ items, page: { number: 0, size: 25, totalItems: items.length, totalPages: 1 } });
 const members = page([{ accountId: ADA, username: 'ada', displayName: 'Ada Lovelace', role: 'ADMINISTRATOR', active: true }]);
 
+const noLineage = { rootVersionId: 'v', direction: 'BOTH', depth: 1, truncated: false, nodes: [], edges: [] };
+
 function start(path: string, routes: Parameters<typeof fakeFetch>[0]) {
   window.history.replaceState(null, '', path);
   const fake = fakeFetch({
@@ -82,6 +84,8 @@ function start(path: string, routes: Parameters<typeof fakeFetch>[0]) {
     [`GET ${API}/assets/${ASSET}/quality-rules`]: () => json(200, { ruleSetId: null, revision: 0, rules: [], createdAt: null }),
     [`GET ${API}/assets/${ASSET}/versions/1/quality-reports`]: () => json(200, { items: [] }),
     [`GET ${API}/assets/${ASSET}/versions/2/quality-reports`]: () => json(200, { items: [] }),
+    [`GET ${API}/assets/${ASSET}/versions/1/lineage`]: () => json(200, noLineage),
+    [`GET ${API}/assets/${ASSET}/versions/2/lineage`]: () => json(200, noLineage),
     ...routes,
   });
   const view = render(<V2App api={new ApiClient(fake.fetch)} createSocket={FakeSocket.create} />);

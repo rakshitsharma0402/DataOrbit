@@ -199,4 +199,8 @@ a.do-button { display: inline-flex; align-items: center; text-decoration: none; 
 .do-graph__edge { fill: none; stroke: var(--do-text-muted); stroke-width: 1.5; }
 .do-graph__edge--order { stroke-dasharray: 6 4; }
 .do-graph__arrow { fill: var(--do-text-muted); }
+.do-graph__box--root rect { stroke: var(--do-focus); stroke-width: 3; }
+.do-graph__box--gone rect { stroke-dasharray: 5 4; fill: var(--do-surface); }
+.do-graph__link:focus-visible { outline: none; }
+.do-graph__link:focus-visible rect, .do-graph__link:hover rect { stroke: var(--do-focus); stroke-width: 3; }
 .do-graph__text { padding-left: var(--do-space-4); }

@@ -1,5 +1,6 @@
 package io.github.rakshitsharma0402.dataorbit.catalog.api;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,6 +27,12 @@ public interface CatalogQueries {
 
     /** A version by ID, in any state, if it belongs to the context's workspace. */
     Optional<VersionView> findVersion(WorkspaceContext context, AssetVersionId versionId);
+
+    /**
+     * Short descriptions of the given versions of the context's workspace, in any state; IDs of
+     * other workspaces and unknown IDs are left out. At most 5,000 IDs.
+     */
+    List<VersionSummary> summarize(WorkspaceContext context, Collection<AssetVersionId> versionIds);
 
     /** The newest available version, if the asset has one. */
     Optional<VersionView> latestVersion(WorkspaceContext context, AssetId assetId);
