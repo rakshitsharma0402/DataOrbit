@@ -11,6 +11,7 @@ import { useToast } from '../../components/toast.ts';
 import { t } from '../../i18n/messages.ts';
 import { useLiveEvents } from '../../live/context.ts';
 import { useSession } from '../../session/context.ts';
+import { VersionExportsSection } from '../delivery/VersionExportsSection.tsx';
 import { VersionLineageSection } from '../lineage/VersionLineageSection.tsx';
 import { VersionQualitySection } from '../quality/VersionQualitySection.tsx';
 import { catalogApi, catalogPaths, formatBytes, formatDate, formatLabel, tierLabel, versionTone } from './catalogFormat.ts';
@@ -174,6 +175,9 @@ export function VersionPage({ workspace, assetId, versionNumber }: { workspace: 
         <VersionQualitySection workspaceId={workspace.workspaceId} assetId={assetId} versionNumber={versionNumber} />
       )}
       <VersionLineageSection workspaceId={workspace.workspaceId} assetId={assetId} versionNumber={versionNumber} />
+      <VersionExportsSection workspaceId={workspace.workspaceId} assetId={assetId} versionNumber={versionNumber}
+        versionId={version.versionId} label={t('version.title', { name: asset.name, number: versionNumber })}
+        canExport={canWrite && version.state === 'AVAILABLE'} />
       <ConfirmDialog
         open={deleting}
         danger

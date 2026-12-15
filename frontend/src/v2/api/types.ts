@@ -534,6 +534,32 @@ export interface JobLineageBody {
   edges: LineageEdge[];
 }
 
+export type ExportDestination = 'FILE';
+export type ExportState = 'REQUESTED' | 'COMPLETED' | 'FAILED';
+
+export interface Export {
+  exportId: string;
+  assetId: string | null;
+  assetName: string | null;
+  versionId: string;
+  versionNumber: number | null;
+  destination: ExportDestination;
+  filename: string;
+  state: ExportState;
+  jobId: string;
+  jobState: JobState | null;
+  sizeBytes: number | null;
+  sha256: string | null;
+  failureCode: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+export interface ExportRequest {
+  destination: ExportDestination;
+}
+
 /** The fields of each OpenAPI schema mirrored above (checked by `types.test.ts`). */
 export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   Account: ['accountId', 'username', 'displayName', 'platformAdmin', 'active', 'createdAt'],
@@ -604,4 +630,7 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
     'nodeId', 'recordedAt'],
   LineageGraphBody: ['rootVersionId', 'direction', 'depth', 'truncated', 'nodes', 'edges'],
   JobLineageBody: ['jobId', 'nodes', 'edges'],
+  Export: ['exportId', 'assetId', 'assetName', 'versionId', 'versionNumber', 'destination', 'filename', 'state', 'jobId',
+    'jobState', 'sizeBytes', 'sha256', 'failureCode', 'createdBy', 'createdAt', 'finishedAt'],
+  ExportRequest: ['destination'],
 };

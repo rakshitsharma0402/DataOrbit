@@ -1,8 +1,6 @@
 package io.github.rakshitsharma0402.dataorbit.web.application;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -14,7 +12,6 @@ import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -42,7 +39,6 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogErrors;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogException;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.CatalogQueries;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.NewAsset;
-import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionContent;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionState;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccountId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AssetId;
@@ -64,6 +60,7 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionUploads;
 import io.github.rakshitsharma0402.dataorbit.formats.api.RegisteredSchema;
 import io.github.rakshitsharma0402.dataorbit.formats.api.SchemaQueries;
+import io.github.rakshitsharma0402.dataorbit.delivery.api.DownloadService;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiContract;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CurrentSession;
 
@@ -86,14 +83,16 @@ public class CatalogController {
     private final CatalogQueries queries;
     private final VersionUploads uploads;
     private final SchemaQueries schemas;
+    private final DownloadService downloads;
 
     public CatalogController(AssetCommands assets, AssetVersionCommands versions, CatalogQueries queries,
-            VersionUploads uploads, SchemaQueries schemas) {
+            VersionUploads uploads, SchemaQueries schemas, DownloadService downloads) {
         this.assets = assets;
         this.versions = versions;
         this.queries = queries;
         this.uploads = uploads;
         this.schemas = schemas;
+        this.downloads = downloads;
     }
 
     /**
@@ -295,25 +294,18 @@ public class CatalogController {
 
     /**
      * Streams an available version's bytes as an attachment with a safe filename and its SHA-256 in
-     * {@code X-Content-SHA256}. Permission asset.read.
+     * {@code X-Content-SHA256}, after reading the stored object once to verify it; changed bytes are
+     * refused with {@code STORED_OBJECT_CHANGED}. Permission asset.read.
      */
     @ApiContract(permission = "asset.read", errors = {"INVALID_REQUEST", "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND",
-            "ASSET_VERSION_NOT_FOUND", "VERSION_NOT_DOWNLOADABLE", "SERVICE_UNAVAILABLE"})
+            "ASSET_VERSION_NOT_FOUND", "VERSION_NOT_DOWNLOADABLE", "STORED_OBJECT_CHANGED", "SERVICE_UNAVAILABLE"})
     @GetMapping(path = "/assets/{assetId}/versions/{versionNumber}/content",
             produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<StreamingResponseBody> content(@PathVariable String workspaceId,
             @PathVariable String assetId, @PathVariable String versionNumber, HttpServletRequest request) {
         AssetId id = assetInPath(assetId);
-        VersionContent content = queries.openContent(context(request, workspaceId), id, versionInPath(id, versionNumber));
-        StreamingResponseBody body = out -> copy(content, out);
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(content.sizeBytes())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(content.filename()).build().toString())
-                .header("X-Content-SHA256", content.sha256())
-                .header("X-Content-Type-Options", "nosniff")
-                .body(body);
+        return DeliveryController.stream(downloads.openVersion(context(request, workspaceId), id,
+                versionInPath(id, versionNumber)));
     }
 
     /** The tag names used by live assets of the workspace. Permission asset.read. */
@@ -321,12 +313,6 @@ public class CatalogController {
     @GetMapping("/asset-tags")
     public ListBody<String> tags(@PathVariable String workspaceId, HttpServletRequest request) {
         return new ListBody<>(queries.tags(context(request, workspaceId)));
-    }
-
-    private static void copy(VersionContent content, OutputStream out) throws IOException {
-        try (VersionContent open = content; InputStream in = open.stream()) {
-            in.transferTo(out);
-        }
     }
 
     // --- Parameters ----------------------------------------------------------------------------

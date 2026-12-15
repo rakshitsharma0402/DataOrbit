@@ -18,6 +18,7 @@ import io.github.rakshitsharma0402.dataorbit.execution.api.JobErrors;
 import io.github.rakshitsharma0402.dataorbit.ingestion.api.IngestionErrors;
 import io.github.rakshitsharma0402.dataorbit.quality.api.QualityErrors;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ErrorCode;
+import io.github.rakshitsharma0402.dataorbit.delivery.api.DeliveryErrors;
 import io.github.rakshitsharma0402.dataorbit.pipelines.api.PipelineErrors;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.KernelErrors;
 import io.swagger.v3.oas.models.Components;
@@ -48,7 +49,7 @@ public final class OpenApiDocs {
     /** The error codes that {@link ApiContract#errors()} may name. */
     static final Map<String, ErrorCode> CODES = codes(KernelErrors.class, IdentityErrors.class,
             CatalogErrors.class, JobErrors.class, IngestionErrors.class, QualityErrors.class, PipelineErrors.class,
-            IdempotencyFilter.class);
+            DeliveryErrors.class,             IdempotencyFilter.class);
 
     private static final String PROBLEM = "Problem";
     private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM;

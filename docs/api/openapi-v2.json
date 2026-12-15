@@ -1931,8 +1931,8 @@
                 }
               }
             },
-            "description" : "VERSION_NOT_DOWNLOADABLE",
-            "x-error-codes" : [ "VERSION_NOT_DOWNLOADABLE" ]
+            "description" : "VERSION_NOT_DOWNLOADABLE, STORED_OBJECT_CHANGED",
+            "x-error-codes" : [ "VERSION_NOT_DOWNLOADABLE", "STORED_OBJECT_CHANGED" ]
           },
           "503" : {
             "content" : {
@@ -1948,6 +1948,128 @@
         },
         "tags" : [ "catalog-controller" ],
         "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/exports" : {
+      "post" : {
+        "operationId" : "deliveryRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "assetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "versionNumber",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The CSRF token of the session (GET /api/v2/session).",
+          "in" : "header",
+          "name" : "X-CSRF-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Repeats of the same request with the same key within 24 hours get the first response.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Export"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "FORBIDDEN, CSRF_TOKEN_INVALID",
+            "x-error-codes" : [ "FORBIDDEN", "CSRF_TOKEN_INVALID" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, ASSET_NOT_FOUND, ASSET_VERSION_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "ASSET_NOT_FOUND", "ASSET_VERSION_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "IDEMPOTENCY_KEY_REUSED, VERSION_NOT_DOWNLOADABLE",
+            "x-error-codes" : [ "IDEMPOTENCY_KEY_REUSED", "VERSION_NOT_DOWNLOADABLE" ]
+          }
+        },
+        "tags" : [ "delivery-controller" ],
+        "x-permission" : "export.create"
       }
     },
     "/api/v2/workspaces/{workspaceId}/assets/{assetId}/versions/{versionNumber}/lineage" : {
@@ -2257,6 +2379,245 @@
           }
         },
         "tags" : [ "catalog-controller" ],
+        "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/exports" : {
+      "get" : {
+        "operationId" : "deliveryList",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "versionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageBodyExport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "delivery-controller" ],
+        "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/exports/{exportId}" : {
+      "get" : {
+        "operationId" : "deliveryFind",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "exportId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Export"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, EXPORT_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "EXPORT_NOT_FOUND" ]
+          }
+        },
+        "tags" : [ "delivery-controller" ],
+        "x-permission" : "asset.read"
+      }
+    },
+    "/api/v2/workspaces/{workspaceId}/exports/{exportId}/content" : {
+      "get" : {
+        "operationId" : "deliveryContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workspaceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "exportId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_REQUEST",
+            "x-error-codes" : [ "INVALID_REQUEST" ]
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "UNAUTHENTICATED, SESSION_EXPIRED",
+            "x-error-codes" : [ "UNAUTHENTICATED", "SESSION_EXPIRED" ]
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "WORKSPACE_NOT_FOUND, EXPORT_NOT_FOUND",
+            "x-error-codes" : [ "WORKSPACE_NOT_FOUND", "EXPORT_NOT_FOUND" ]
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "EXPORT_NOT_DOWNLOADABLE, STORED_OBJECT_CHANGED",
+            "x-error-codes" : [ "EXPORT_NOT_DOWNLOADABLE", "STORED_OBJECT_CHANGED" ]
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "SERVICE_UNAVAILABLE",
+            "x-error-codes" : [ "SERVICE_UNAVAILABLE" ]
+          }
+        },
+        "tags" : [ "delivery-controller" ],
         "x-permission" : "asset.read"
       }
     },
@@ -5571,6 +5932,75 @@
           }
         }
       },
+      "Export" : {
+        "type" : "object",
+        "properties" : {
+          "assetId" : {
+            "type" : "string"
+          },
+          "assetName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "destination" : {
+            "type" : "string",
+            "enum" : [ "FILE" ]
+          },
+          "exportId" : {
+            "type" : "string"
+          },
+          "failureCode" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "jobId" : {
+            "type" : "string"
+          },
+          "jobState" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "RETRY_PENDING", "RECOVERY_REQUIRED", "SUCCEEDED", "FAILED", "CANCELLED" ]
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "REQUESTED", "COMPLETED", "FAILED" ]
+          },
+          "versionId" : {
+            "type" : "string"
+          },
+          "versionNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ExportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "destination" : {
+            "type" : "string",
+            "enum" : [ "FILE" ]
+          }
+        }
+      },
       "Graph" : {
         "type" : "object",
         "properties" : {
@@ -6188,6 +6618,20 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AssetVersion"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/Metadata"
+          }
+        }
+      },
+      "PageBodyExport" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Export"
             }
           },
           "page" : {
