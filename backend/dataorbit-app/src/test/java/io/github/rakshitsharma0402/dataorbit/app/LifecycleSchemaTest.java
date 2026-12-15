@@ -66,10 +66,10 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(18);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(19);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true");
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true");
                 for (String table : List.of("datasets", "processing_jobs", "processing_events",
                         "classification_policies", "maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();
@@ -86,8 +86,9 @@ class LifecycleSchemaTest {
 
             // 12 in the V1 tables, 15 in the v2 identity and platform tables (V4, V5), 13 in the catalog,
             // formats and maintenance tables (V6 to V8), 8 in the job tables (V10), 4 in the lineage and
-            // ingestion tables (V12, V13), 3 in the quality tables (V14), 3 in the pipeline tables (V16), 2 in the run steps (V17), 5 in the schedules (V18).
-            assertThat(columns).hasSize(65).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
+            // ingestion tables (V12, V13), 3 in the quality tables (V14), 3 in the pipeline tables (V16), 2 in the run steps (V17), 5 in the schedules (V18),
+            // 2 in the exports (V19).
+            assertThat(columns).hasSize(67).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
         }
 
         @Test

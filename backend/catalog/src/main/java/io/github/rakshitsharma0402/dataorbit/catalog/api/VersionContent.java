@@ -20,6 +20,15 @@ public record VersionContent(InputStream stream, long sizeBytes, String sha256, 
         Objects.requireNonNull(filename, "filename");
     }
 
+    /**
+     * The safe file name a version is downloaded under: the asset name reduced to ASCII letters,
+     * digits, {@code -}, {@code _} and {@code .}, then {@code -v<number>.<format>}.
+     */
+    public static String filename(String assetName, int versionNumber, String formatId) {
+        return io.github.rakshitsharma0402.dataorbit.catalog.domain.CatalogRules.downloadFilename(assetName,
+                versionNumber, formatId);
+    }
+
     @Override
     public void close() throws IOException {
         stream.close();

@@ -145,7 +145,7 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `INGESTION_REQUEST_NOT_FOUND` | 404 | V1 `DATASET_NOT_FOUND` |
 | `VERSION_NOT_DOWNLOADABLE` | 409 | V1 `DATASET_NOT_DOWNLOADABLE` |
 | `JOB_CONFLICT` | 409 | V1 `PROCESSING_CONFLICT` |
-| `STORED_OBJECT_CHANGED` | 409 | New in M6, closes V1 limitation L13 |
+| `STORED_OBJECT_CHANGED` | 409 | New in M5 (#120, downloads verify the object first), closes V1 limitation L13 |
 | `INTERNAL_ERROR` | 500 | V1 |
 | `SERVICE_UNAVAILABLE` | 503 | V1 |
 | `UNAUTHENTICATED`, `SESSION_EXPIRED`, `INVALID_CREDENTIALS` | 401 | M1 |
@@ -157,6 +157,8 @@ Initial code catalog (each milestone adds its own; codes are never reused for a 
 | `USERNAME_TAKEN`, `WORKSPACE_SLUG_TAKEN`, `MEMBERSHIP_EXISTS`, `LAST_ADMINISTRATOR` | 409 | M1 |
 | `IDEMPOTENCY_KEY_REUSED`, `STALE_RESOURCE` | 409 | M1 |
 | `PRECONDITION_REQUIRED` | 428 | M1 |
+| `EXPORT_NOT_FOUND` | 404 | M5 |
+| `EXPORT_NOT_DOWNLOADABLE` | 409 | M5 (an export that has not completed, or whose version was deleted) |
 | `API_VERSION_RETIRED` | 410 | M6 |
 | `ASSET_NOT_FOUND`, `ASSET_VERSION_NOT_FOUND` | 404 | M2 |
 | `ASSET_NAME_TAKEN` | 409 | M2 |

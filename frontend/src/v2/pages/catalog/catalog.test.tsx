@@ -86,6 +86,7 @@ function start(path: string, routes: Parameters<typeof fakeFetch>[0]) {
     [`GET ${API}/assets/${ASSET}/versions/2/quality-reports`]: () => json(200, { items: [] }),
     [`GET ${API}/assets/${ASSET}/versions/1/lineage`]: () => json(200, noLineage),
     [`GET ${API}/assets/${ASSET}/versions/2/lineage`]: () => json(200, noLineage),
+    [`GET ${API}/exports`]: () => json(200, page([])),
     ...routes,
   });
   const view = render(<V2App api={new ApiClient(fake.fetch)} createSocket={FakeSocket.create} />);
