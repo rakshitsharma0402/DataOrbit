@@ -19,6 +19,15 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>kernel</artifactId>
         </dependency>
+        <!-- The audit log is written and read with JdbcClient (ADR-0001); details are stored as JSON. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>

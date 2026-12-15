@@ -443,11 +443,15 @@ public final class IdentityService implements AuthenticationService, AccountComm
         };
     }
 
-    private void requirePlatformAdmin(AccountId actor) {
-        boolean admin = repository.findAccount(actor)
+    @Override
+    public boolean isActivePlatformAdministrator(AccountId accountId) {
+        return repository.findAccount(accountId)
                 .map(account -> account.view().active() && account.view().platformAdmin())
                 .orElse(false);
-        if (!admin) {
+    }
+
+    private void requirePlatformAdmin(AccountId actor) {
+        if (!isActivePlatformAdministrator(actor)) {
             throw new IdentityException(KernelErrors.FORBIDDEN, "This action needs a platform administrator.");
         }
     }

@@ -18,6 +18,7 @@ import { IngestionRequestPage } from './pages/ingestion/IngestionRequestPage.tsx
 import { NewIngestionPage } from './pages/ingestion/NewIngestionPage.tsx';
 import { ReviewQueuePage } from './pages/ingestion/ReviewQueuePage.tsx';
 import { MembersPage } from './pages/MembersPage.tsx';
+import { AuditPage } from './pages/audit/AuditPage.tsx';
 import { DeliveryPage } from './pages/delivery/DeliveryPage.tsx';
 import { LineagePage } from './pages/lineage/LineagePage.tsx';
 import { NewPipelinePage } from './pages/pipelines/NewPipelinePage.tsx';
@@ -112,6 +113,7 @@ function Pages({ createSocket }: { createSocket?: (url: string) => WebSocket }) 
         )}
         {route.page === 'review' && <ReviewQueuePage workspace={workspace} />}
         {route.page === 'delivery' && <DeliveryPage workspace={workspace} />}
+        {route.page === 'audit' && <AuditPage workspace={workspace} />}
         {route.page === 'pipelines' && <PipelineListPage workspace={workspace} />}
         {route.page === 'newPipeline' && <NewPipelinePage workspace={workspace} />}
         {route.page === 'pipeline' && <PipelinePage key={route.pipelineId} workspace={workspace} pipelineId={route.pipelineId} />}
@@ -132,6 +134,7 @@ function sectionOf(page: Route['page']): Section {
     case 'admin':
     case 'review':
     case 'delivery':
+    case 'audit':
       return page;
     case 'assets':
     case 'asset':

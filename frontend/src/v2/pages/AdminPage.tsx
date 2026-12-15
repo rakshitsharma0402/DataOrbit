@@ -12,6 +12,8 @@ import { Checkbox, TextField } from '../components/fields.tsx';
 import { Tabs } from '../components/Tabs.tsx';
 import { t } from '../i18n/messages.ts';
 import { useSession, useSignedIn } from '../session/context.ts';
+import { AuditLog } from './audit/AuditLog.tsx';
+import { auditApi } from './audit/auditFormat.ts';
 
 /** Platform administration (specification 09): accounts and workspaces. */
 export function AdminPage() {
@@ -23,8 +25,39 @@ export function AdminPage() {
         tabs={[
           { id: 'accounts', label: t('admin.accounts'), content: <Accounts /> },
           { id: 'workspaces', label: t('admin.workspaces'), content: <Workspaces /> },
+          { id: 'audit', label: t('audit.platformTitle'), content: <PlatformAudit /> },
         ]}
       />
+    </>
+  );
+}
+
+/** The platform audit log: sign-ins, sessions and accounts. */
+function PlatformAudit() {
+  const { api } = useSession();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    api.get<PageBody<Account>>('/api/v2/accounts?size=200')
+      .then((body) => {
+        if (current) {
+          setAccounts(body.items);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [api]);
+
+  const name = useCallback((accountId: string) =>
+    accounts.find((account) => account.accountId === accountId)?.displayName ?? accountId, [accounts]);
+
+  return (
+    <>
+      <p>{t('audit.platformIntro')}</p>
+      <AuditLog path={auditApi.platform} caption={t('audit.platformTitle')} actors={accounts} name={name} />
     </>
   );
 }

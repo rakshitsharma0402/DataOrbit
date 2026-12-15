@@ -193,7 +193,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 | Contract | Kind | Transaction |
 |---|---|---|
 | Audit recorder (outbox listener for the audited event types) | Projection | One short transaction per batch of events; idempotent on event ID |
-| `AuditQueries.list(context, filter, page)` | Query | Read-only, workspace administrators and platform administrators only |
+| `AuditQueries.list(context, filter, page)`, `listPlatform(reader, filter, page)` | Query | Read-only; a workspace's records for its administrators (`audit.read`), the platform records (no workspace) for platform administrators, asked through the `PlatformAdministrators` port |
 
 - **Events:** none.
 - **Tables:** `governance_audit_log` (M5; append-only, protected by a trigger like V1 `processing_events`). Ownership lives on the catalog asset; the deletion retention window is a catalog setting in v2. Retention policies per category are v3.

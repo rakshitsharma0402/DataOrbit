@@ -560,6 +560,30 @@ export interface ExportRequest {
   destination: ExportDestination;
 }
 
+export type AuditActorType = 'ACCOUNT' | 'SYSTEM';
+
+/** One audit record; {@code details} holds the event's identifiers, states and counts, never content. */
+export interface AuditRecord {
+  sequence: number;
+  eventId: string;
+  workspaceId: string | null;
+  actorType: AuditActorType;
+  actorAccountId: string | null;
+  action: string;
+  resourceType: string | null;
+  resourceId: string | null;
+  occurredAt: string;
+  correlationId: string;
+  details: Record<string, unknown>;
+}
+
+/** A page of audit records, newest first; {@code nextSequence} follows the log. */
+export interface AuditRecordPage {
+  items: AuditRecord[];
+  page: PageMetadata;
+  nextSequence: number;
+}
+
 /** The fields of each OpenAPI schema mirrored above (checked by `types.test.ts`). */
 export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   Account: ['accountId', 'username', 'displayName', 'platformAdmin', 'active', 'createdAt'],
@@ -633,4 +657,7 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   Export: ['exportId', 'assetId', 'assetName', 'versionId', 'versionNumber', 'destination', 'filename', 'state', 'jobId',
     'jobState', 'sizeBytes', 'sha256', 'failureCode', 'createdBy', 'createdAt', 'finishedAt'],
   ExportRequest: ['destination'],
+  AuditRecord: ['sequence', 'eventId', 'workspaceId', 'actorType', 'actorAccountId', 'action', 'resourceType',
+    'resourceId', 'occurredAt', 'correlationId', 'details'],
+  AuditRecordPage: ['items', 'page', 'nextSequence'],
 };
