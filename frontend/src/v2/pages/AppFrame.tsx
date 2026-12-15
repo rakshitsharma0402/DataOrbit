@@ -97,9 +97,6 @@ export function AppFrame({
               </a>
             </li>
           ))}
-          <li>
-            <a href="/v1">{t('nav.v1')}</a>
-          </li>
         </ul>
       </nav>
       <main id="main" className="do-frame__main" tabIndex={-1}>
