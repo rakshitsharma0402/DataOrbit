@@ -210,3 +210,44 @@ Jobs run by `JobEngine.runAvailable()`, so the times exclude the executor's poll
 
 - Loading a CSV input into DuckDB through the format's strict reader takes about 11 s for 250 MB. Loading with fewer conversions per value is an M6 hardening candidate beside the single-pass quality check of M3.
 - The pipeline list reads each pipeline's schedules and last run with one request each per row (specification 09, section 4).
+
+## M5 — Lineage, Delivery and Audit
+
+- Issues: #119 (lineage API and graph), #120 (file export and verified download), #121 (audit log), #122 (overview projection and page), #123 (this evidence).
+- Completion criterion (book 9.8): users can see how datasets are created and transformed, deliver results, and review who did what.
+
+### How to reproduce
+
+The commands of M1 cover M5. `M5AcceptanceTest` runs inside the default backend build. `LineageApiTest` writes the lineage budget to `backend/dataorbit-app/target/lineage-budget-report.txt` and `OverviewApiTest` the overview read budgets to `backend/dataorbit-app/target/overview-budget-report.txt`.
+
+### Results
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend, all modules (`mvn verify`, bounded-memory runs counted) | 1,072 (M4: 1,057) | Pass; 2 skipped because this run was as `root` (the two unreadable-file tests of V1, which run in CI) |
+| Frontend (`vitest`) | 247 (M4: 221) | Pass |
+
+### Acceptance items
+
+| Item (issue #123 and book 9.12) | Evidence |
+|---|---|
+| An output is followed back to its source | `M5AcceptanceTest.anOutputIsFollowedToItsSourceDeliveredAndAudited`: a CSV is ingested and a SQL pipeline (`$minimum` bound) derives a Parquet output from it; `GET .../versions/1/lineage?direction=UPSTREAM` on the output returns the `DERIVED_FROM` edge of the run (its job and node) and the `INGESTED_FROM` edge from the uploaded `orders.csv`; the source's downstream graph and the run's provenance (`GET .../jobs/{runId}/lineage`) name both versions; deleting the source while the output is available is refused with `VERSION_IN_USE`. Also `LineageApiTest` (depth limits, deleted and purged versions, workspace isolation) and `lineage.test.tsx` (graph as keyboard links with its text alternative) |
+| Export and download with integrity information | The same test exports the output (`EXPORT` job), finds the export `COMPLETED` with the version's SHA-256, and downloads it with `X-Content-SHA256` matching the bytes. Also `DeliveryApiTest` (changed bytes refused with `STORED_OBJECT_CHANGED` and the export `FAILED`, deleted versions neither downloadable nor exportable, reconciliation) and `delivery.test.tsx` |
+| Audit entries are demonstrated | The same test reads the audit log filtered by the administrator: pipeline created, run requested, export requested and download served, each with its actor; the export's completion and the platform sign-in are recorded too. Also `AuditApiTest` (filters, paging, `afterSequence`, administrators only, one record per event, update, delete and truncate rejected) and `audit.test.tsx` |
+| Overview | The same test reads the overview: two assets, two versions, storage equal to both versions' bytes, and one succeeded job each of `INGESTION`, `PIPELINE_RUN` and `EXPORT`. Also `OverviewApiTest` (counters equal to the owners' tables, a repeated event counted once, rebuilt after a reset and at restart) and `overview.test.tsx` |
+| Documentation | Specifications 02, 03, 05 and 08, `docs/api/openapi-v2.json`, CLAUDE.md, CHANGELOG |
+
+### Budgets
+
+Same machine as M3 and M4 (cloud Linux container, 4 vCPU, OpenJDK 25.0.5).
+
+| Budget (specification 08) | Measured | Result |
+|---|---|---|
+| Lineage graph query, depth 5, over 10,000 edges: p95 ≤ 200 ms | p95 12.6 ms, p50 10.1 ms over 10,001 generated edges, 100 requests through `GET .../lineage?depth=5` | Met |
+| Overview read (single-resource read budget): p95 ≤ 15 ms, p99 ≤ 50 ms | p95 7.9 ms, p99 9.5 ms over 21,900 recorded counter changes (365 days, 30 counters, two workspaces), 200 requests | Met |
+| The overview's two lists (list budget): p95 ≤ 30 ms | Latest ingestions p95 4.9 ms, latest failed jobs p95 3.6 ms | Met |
+
+### Known gaps carried forward
+
+- The overview counts only events recorded after the projection existed; a database upgraded from an earlier v2 build starts its counters at zero (the V1 migration of M6 decides how to seed them).
+- Recorded overview changes and audit records are kept without a retention limit; retention policies per category are v3 (specification 02, section 2.11).
