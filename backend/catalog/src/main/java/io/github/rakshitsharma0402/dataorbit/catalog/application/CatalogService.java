@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,6 +31,7 @@ import io.github.rakshitsharma0402.dataorbit.catalog.api.NewAsset;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionContent;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionRegistration;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionState;
+import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionSummary;
 import io.github.rakshitsharma0402.dataorbit.catalog.api.VersionView;
 import io.github.rakshitsharma0402.dataorbit.catalog.domain.CatalogRules;
 import io.github.rakshitsharma0402.dataorbit.execution.api.MaintenanceTask;
@@ -310,6 +312,15 @@ public final class CatalogService implements AssetCommands, AssetVersionCommands
     public Optional<VersionView> findVersion(WorkspaceContext context, AssetVersionId versionId) {
         access.require(context, Permission.ASSET_READ);
         return repository.findVersion(context.workspaceId(), versionId);
+    }
+
+    @Override
+    public List<VersionSummary> summarize(WorkspaceContext context, Collection<AssetVersionId> versionIds) {
+        access.require(context, Permission.ASSET_READ);
+        if (versionIds.size() > 5000) {
+            throw new IllegalArgumentException("at most 5000 versions can be summarized at once");
+        }
+        return versionIds.isEmpty() ? List.of() : repository.summarize(context.workspaceId(), versionIds);
     }
 
     @Override

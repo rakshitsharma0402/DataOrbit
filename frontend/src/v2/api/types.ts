@@ -494,6 +494,46 @@ export interface JobProgress {
   percent?: number;
 }
 
+export type LineageDirection = 'UPSTREAM' | 'DOWNSTREAM' | 'BOTH';
+export type LineageRelation = 'INGESTED_FROM' | 'DERIVED_FROM';
+
+export interface LineageNode {
+  versionId: string;
+  assetId: string;
+  assetName: string;
+  versionNumber: number;
+  formatId: FormatId;
+  state: VersionState;
+  createdAt: string;
+}
+
+export interface LineageEdge {
+  edgeId: string;
+  sourceVersionId: string | null;
+  sourceLabel: string | null;
+  targetVersionId: string;
+  relation: LineageRelation;
+  jobId: string;
+  pipelineVersionId: string | null;
+  nodeId: string | null;
+  recordedAt: string;
+}
+
+export interface LineageGraphBody {
+  rootVersionId: string;
+  direction: LineageDirection;
+  depth: number;
+  truncated: boolean;
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+}
+
+export interface JobLineageBody {
+  jobId: string;
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+}
+
 /** The fields of each OpenAPI schema mirrored above (checked by `types.test.ts`). */
 export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   Account: ['accountId', 'username', 'displayName', 'platformAdmin', 'active', 'createdAt'],
@@ -559,4 +599,9 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   RunRequestBody: ['versionNumber', 'parameters'],
   PipelineSchedule: ['scheduleId', 'type', 'cron', 'timeZone', 'at', 'parameters', 'state', 'nextFireAt', 'lastFiredAt',
     'lastOutcome', 'lastRunId', 'lastFailureCode'],
+  LineageNode: ['versionId', 'assetId', 'assetName', 'versionNumber', 'formatId', 'state', 'createdAt'],
+  LineageEdge: ['edgeId', 'sourceVersionId', 'sourceLabel', 'targetVersionId', 'relation', 'jobId', 'pipelineVersionId',
+    'nodeId', 'recordedAt'],
+  LineageGraphBody: ['rootVersionId', 'direction', 'depth', 'truncated', 'nodes', 'edges'],
+  JobLineageBody: ['jobId', 'nodes', 'edges'],
 };

@@ -9,16 +9,19 @@ import java.util.UUID;
 /**
  * A recorded lineage edge.
  *
- * @param edgeId        the edge
- * @param sourceVersion the source version, or {@code null} for an external source
- * @param sourceLabel   the external source's label, or {@code null}
- * @param targetVersion the version created
- * @param jobId         the job that created it
- * @param relation      how
- * @param recordedAt    when it was recorded
+ * @param edgeId            the edge
+ * @param sourceVersion     the source version, or {@code null} for an external source
+ * @param sourceLabel       the external source's label, or {@code null}
+ * @param targetVersion     the version created
+ * @param jobId             the job that created it
+ * @param relation          how
+ * @param pipelineVersionId the pipeline version, for {@code DERIVED_FROM}, otherwise {@code null}
+ * @param nodeId            the pipeline node, for {@code DERIVED_FROM}, otherwise {@code null}
+ * @param recordedAt        when it was recorded
  */
 public record LineageEdgeView(UUID edgeId, AssetVersionId sourceVersion, String sourceLabel,
-        AssetVersionId targetVersion, JobId jobId, LineageRelation relation, Instant recordedAt) {
+        AssetVersionId targetVersion, JobId jobId, LineageRelation relation, UUID pipelineVersionId, String nodeId,
+        Instant recordedAt) {
 
     public LineageEdgeView {
         Objects.requireNonNull(edgeId, "edgeId");
