@@ -19,6 +19,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>kernel</artifactId>
         </dependency>
+        <!-- The overview projection is written and read with JdbcClient (ADR-0001), in short transactions. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
 
         <!-- Test libraries, versioned by the Spring Boot BOM. -->
         <dependency>

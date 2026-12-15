@@ -560,6 +560,39 @@ export interface ExportRequest {
   destination: ExportDestination;
 }
 
+/** A workspace's overview: totals over all time, outcomes over the last {@code days} days, health. */
+export interface Overview {
+  asOf: string;
+  days: number;
+  assets: number;
+  availableVersions: number;
+  storageBytes: number;
+  ingestion: IngestionCounts;
+  jobs: JobCounts[];
+  quality: QualityCounts;
+  health: string;
+}
+
+export interface IngestionCounts {
+  completed: number;
+  quarantined: number;
+  failed: number;
+}
+
+export interface JobCounts {
+  kind: string;
+  succeeded: number;
+  failed: number;
+  recoveryRequired: number;
+  cancelled: number;
+}
+
+export interface QualityCounts {
+  passed: number;
+  failed: number;
+  error: number;
+}
+
 export type AuditActorType = 'ACCOUNT' | 'SYSTEM';
 
 /** One audit record; {@code details} holds the event's identifiers, states and counts, never content. */
@@ -660,4 +693,8 @@ export const mirroredSchemas: Readonly<Record<string, readonly string[]>> = {
   AuditRecord: ['sequence', 'eventId', 'workspaceId', 'actorType', 'actorAccountId', 'action', 'resourceType',
     'resourceId', 'occurredAt', 'correlationId', 'details'],
   AuditRecordPage: ['items', 'page', 'nextSequence'],
+  Overview: ['asOf', 'days', 'assets', 'availableVersions', 'storageBytes', 'ingestion', 'jobs', 'quality', 'health'],
+  IngestionCounts: ['completed', 'quarantined', 'failed'],
+  JobCounts: ['kind', 'succeeded', 'failed', 'recoveryRequired', 'cancelled'],
+  QualityCounts: ['passed', 'failed', 'error'],
 };

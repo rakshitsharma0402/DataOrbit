@@ -218,7 +218,7 @@ Each entry lists the public commands and queries (names are contract names, not 
 | `OverviewQueries.overview(context)` | Query | Read-only |
 | Health contributors and metrics | Runtime | None |
 
-- **Tables:** `observability_overview_counters` (M5).
+- **Tables:** `observability_overview_counters` and `observability_overview_events` (M5). The projector records each counted event's counter changes once in `observability_overview_events` and adds them to the daily counters in the same transaction; the counters are rebuilt from those changes at every start (`OverviewProjection.rebuild`), so emptying them loses nothing. Recent ingestions and failed jobs on the overview page are read from their own list queries.
 
 ## 3. The outbox (`kernel`)
 
