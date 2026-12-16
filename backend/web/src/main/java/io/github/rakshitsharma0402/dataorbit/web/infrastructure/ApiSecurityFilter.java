@@ -12,6 +12,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -43,6 +45,8 @@ public final class ApiSecurityFilter extends OncePerRequestFilter {
 
     private static final Set<String> UNSAFE = Set.of("POST", "PUT", "PATCH", "DELETE");
 
+    private static final Logger LOG = LoggerFactory.getLogger(ApiSecurityFilter.class);
+
     private final AuthenticationService authentication;
     private final String allowedOrigin;
 
@@ -70,8 +74,17 @@ public final class ApiSecurityFilter extends OncePerRequestFilter {
         }
 
         Optional<String> token = SessionCookie.token(request);
-        SessionResult result = token.map(authentication::authenticate)
-                .orElse(new SessionResult.Invalid(SessionLookup.UNKNOWN));
+        SessionResult result;
+        try {
+            result = token.map(authentication::authenticate).orElse(new SessionResult.Invalid(SessionLookup.UNKNOWN));
+        } catch (RuntimeException e) {
+            // The session store (the database) cannot be reached: answer like any other /api/v2 error
+            // instead of the servlet container's default page, and let the client retry.
+            LOG.warn("Session lookup failed: {}", e.getClass().getSimpleName());
+            Problems.write(request, response, KernelErrors.SERVICE_UNAVAILABLE,
+                    "DataOrbit cannot reach its database right now. Try again shortly.");
+            return;
+        }
         if (result instanceof SessionResult.Valid(AuthenticatedSession session)) {
             request.setAttribute(CurrentSession.ATTRIBUTE, session);
         }

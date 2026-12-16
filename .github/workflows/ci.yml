@@ -163,6 +163,9 @@ jobs:
           DATAORBIT_E2E_PASSWORD_FILE: ${{ github.workspace }}/deploy/secrets/admin_password
         run: npm run e2e
 
+      - name: Failure drills (database, process, storage, network, duplicates, corruption)
+        run: python3 deploy/failure-drills.py deploy/.env
+
       - name: Browser test report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
