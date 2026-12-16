@@ -341,6 +341,29 @@ describe('the run detail', () => {
     expect(screen.queryByRole('button', { name: 'Cancel run' })).not.toBeInTheDocument();
   });
 
+  it('names each input version by its asset and version number once the run\'s lineage has it', async () => {
+    start(`/workspaces/${DEFAULT_WORKSPACE}/pipelines/${PIPELINE}/runs/${RUN}`, {
+      [`GET ${API}/${PIPELINE}`]: () => json(200, pipeline()),
+      [`GET ${API}/${PIPELINE}/runs/${RUN}`]: () => json(200, run({ state: 'SUCCEEDED', step: null, steps: [] })),
+      [`GET /api/v2/workspaces/${DEFAULT_WORKSPACE}/jobs/${RUN}/lineage`]: () => json(200, {
+        jobId: RUN,
+        nodes: [{ versionId: 'ov-9', assetId: ASSET, assetName: 'orders', versionNumber: 3, formatId: 'csv', state: 'AVAILABLE', createdAt: '2026-12-14T08:00:00Z' }],
+        edges: [],
+      }),
+    });
+    const link = await screen.findByRole('link', { name: 'orders, version 3' });
+    expect(link).toHaveAttribute('href', `/workspaces/${DEFAULT_WORKSPACE}/assets/${ASSET}/versions/3`);
+  });
+
+  it('shows an input\'s version ID while the run\'s lineage does not name it', async () => {
+    start(`/workspaces/${DEFAULT_WORKSPACE}/pipelines/${PIPELINE}/runs/${RUN}`, {
+      [`GET ${API}/${PIPELINE}`]: () => json(200, pipeline()),
+      [`GET ${API}/${PIPELINE}/runs/${RUN}`]: () => json(200, run()),
+    });
+    await screen.findByRole('heading', { name: /Run of daily-orders/ });
+    expect(screen.getByText('ov-9')).toBeInTheDocument();
+  });
+
   it('shows a failed step\'s code and safe diagnostic', async () => {
     start(`/workspaces/${DEFAULT_WORKSPACE}/pipelines/${PIPELINE}/runs/${RUN}`, {
       [`GET ${API}/${PIPELINE}`]: () => json(200, pipeline()),
