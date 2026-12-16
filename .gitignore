@@ -25,3 +25,6 @@ frontend/playwright-report/
 !.env.example
 # Spring Boot reads config/application.yml from the folder the backend starts in (docs/setup.md)
 /config/application.yml
+
+# Python bytecode from the deployment and benchmark scripts
+__pycache__/
