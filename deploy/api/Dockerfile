@@ -6,6 +6,8 @@
 # Optional seed for the Maven repository: empty by default. CI replaces this stage with its cached
 # Maven repository (build context "maven-seed", deploy/compose.maven-seed.yaml), so the image build
 # downloads only what that cache lacks instead of every dependency from Maven Central (HTTP 429).
+# The resolver's tracking files are removed so that the seeded artifacts count as present whatever
+# repository recorded them (otherwise Maven reports them "present, but unavailable" and downloads).
 FROM scratch AS maven-seed
 
 FROM maven:3.9-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS build
@@ -16,6 +18,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     --mount=type=bind,from=maven-seed,target=/maven-seed \
     mkdir -p /root/.m2/repository \
     && cp -R --update=none /maven-seed/. /root/.m2/repository/ \
+    && find /root/.m2/repository \( -name _remote.repositories -o -name '*.lastUpdated' \) -delete \
     && mvn -B -q -ntp -f backend/pom.xml -DskipTests package \
         -Daether.connector.http.retryHandler.count=6 \
         -Daether.connector.http.retryHandler.interval=5000 \
