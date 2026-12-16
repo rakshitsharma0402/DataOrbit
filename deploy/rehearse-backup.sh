@@ -37,6 +37,10 @@ BACKUP_RUN=(docker compose -f "$DEPLOY_DIR/compose.yaml" --env-file "$WORK/rehea
 REHEARSAL=(docker compose -p dataorbit-rehearsal -f "$DEPLOY_DIR/compose.yaml" --env-file "$WORK/rehearsal.env")
 cleanup() {
     "${REHEARSAL[@]}" down -v >/dev/null 2>&1 || true
+    # The backup set belongs to the tools container's user, which the host user may not be: remove
+    # it from inside that container.
+    "${BACKUP_RUN[@]}" --profile tools run --rm --no-deps --entrypoint sh tools -c 'rm -rf /backups/*' \
+        >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
 trap cleanup EXIT
