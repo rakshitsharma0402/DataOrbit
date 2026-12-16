@@ -321,7 +321,7 @@ Dependencies: `npm audit` and `npm audit --omit=dev` report 0 vulnerabilities. T
 | Application restart during execution, worker interruption | Kill the API process (`SIGKILL`) 0.3 s after submitting a 100 MB ingestion | — | After restart the job is reconciled and retried (attempt 2): `REGISTERED`, SHA-256 equal to the upload's |
 | Database interruption | Stop PostgreSQL | Requests 503 `SERVICE_UNAVAILABLE` (F3); the API loses its runtime ownership lock and stops (ADR-0002); Compose restarts it | Database started: health `UP`, a new ingestion `REGISTERED` |
 
-The other scenarios are covered by automated tests: invalid input (`IngestionApiTest`, `CsvConformanceTest`, the quarantine cases of the browser test's data), partial persistence (`IngestionRecoveryTest`, `PipelineRunTest` interrupted after a write, `DeliveryApiTest` reconciliation, the drill above), failed external integrations (v2 has no external integration besides the file-upload connector; a lost upload is the network drill; connectors to external systems come in v3), and corrupted artifacts in a backup (`scripts/verify-restore.sh` reports a changed byte, rehearsed in #126).
+The other scenarios are covered by automated tests: invalid input (`IngestionApiTest` quarantine cases, `CsvConformanceTest`, `SecurityV2Test` SEC-07, the invalid file of the performance run), partial persistence (`IngestionRecoveryTest`, `PipelineRunTest` interrupted after a write, `DeliveryApiTest` reconciliation, the drill above), failed external integrations (v2 has no external integration besides the file-upload connector; a lost upload is the network drill; connectors to external systems come in v3), and corrupted artifacts in a backup (`scripts/verify-restore.sh` reports a changed byte, rehearsed in #126).
 
 ### Performance run against V1 1.0.0 (#127, specification 08, section 5)
 
@@ -336,7 +336,7 @@ V1 1.0.0 (tag `v1.0.0`, `-Xmx128m`) and v2 (`-Xmx256m`) on the same 4-vCPU conta
 | Download 250 MB: ≤ 0.5 s | 0.19 to 0.22 s | 0.42 to 0.44 s (the size and SHA-256 are checked before streaming) | Met |
 | Invalid 10 MB file quarantined: ≤ 0.25 s | 0.06 to 0.09 s | 0.04 to 0.08 s | Met |
 | Single-resource reads p95 ≤ 15 ms, p99 ≤ 50 ms | p95 1.4 to 2.0 ms | asset 3.5, version 3.5, request 2.5, job 2.9 ms; p99 at most 5.9 ms | Met |
-| List page of 50: p95 ≤ 30 ms | 4.6 ms (515 datasets) | assets 4.8 ms, ingestion requests 15.8 ms (about 1,040 rows each) | Met |
+| List page of 50: p95 ≤ 30 ms | 4.6 ms (515 datasets) | assets 4.8 ms (512 assets), ingestion requests 15.8 ms (515 requests) | Met |
 | Reads with 16 clients: p95 ≤ 50 ms | worst client 24.2 ms | worst client 26.4 ms | Met |
 | Resident memory during the workloads: ≤ 512 MiB | 267 MiB | 426 MiB | Met |
 | Startup on an empty, migrated database: ≤ 10 s | 3.5 to 4.4 s | 4.8 to 5.1 s | Met |
