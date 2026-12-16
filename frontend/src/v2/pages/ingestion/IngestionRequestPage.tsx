@@ -225,7 +225,7 @@ export function IngestionRequestPage({ workspace, requestId }: { workspace: Work
         {job === null ? <p>{t('ingestion.noJob')}</p> : (
           <>
             <dl className="do-details">
-              <dt>{t('ingestion.step')}</dt>
+              <dt>{t(running ? 'ingestion.step' : 'ingestion.lastStep')}</dt>
               <dd>{stepLabel(running ? liveStep : job.step)}</dd>
               <dt>{t('ingestion.attempts')}</dt>
               <dd>{t('ingestion.attemptsValue', { count: job.attemptCount, max: job.maxAttempts })}</dd>

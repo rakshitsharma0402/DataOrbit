@@ -10,7 +10,7 @@ import { useToast } from '../../components/toast.ts';
 import { t } from '../../i18n/messages.ts';
 import { navigate } from '../../router.ts';
 import { useSession } from '../../session/context.ts';
-import { catalogApi, formatLabel, formatOf } from '../catalog/catalogFormat.ts';
+import { catalogApi, delimiterLabel, formatLabel, formatOf } from '../catalog/catalogFormat.ts';
 import { formatOptionsOf, ingestionApi, ingestionPaths, suggestDialect } from './ingestionFormat.ts';
 import { sendAndSubmit } from './sendContent.ts';
 
@@ -216,17 +216,4 @@ export function NewIngestionPage({ workspace }: { workspace: Workspace }) {
       </form>
     </>
   );
-}
-
-function delimiterLabel(value: string): string {
-  switch (value) {
-    case ';':
-      return t('upload.delimiterSemicolon');
-    case '|':
-      return t('upload.delimiterPipe');
-    case 'tab':
-      return t('upload.delimiterTab');
-    default:
-      return t('upload.delimiterComma');
-  }
 }

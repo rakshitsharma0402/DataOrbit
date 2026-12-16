@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { messageFor } from '../../api/errors.ts';
-import type { Job, JobProgress, PipelineRun, RunStep, Workspace } from '../../api/types.ts';
+import type { Job, JobLineageBody, JobProgress, LineageNode, PipelineRun, RunStep, Workspace } from '../../api/types.ts';
 import { Button } from '../../components/Button.tsx';
 import { ConfirmDialog } from '../../components/Dialog.tsx';
 import { DataTable } from '../../components/DataTable.tsx';
@@ -13,6 +13,7 @@ import { useJobProgress, useLiveEvents } from '../../live/context.ts';
 import { useSession } from '../../session/context.ts';
 import { catalogPaths, formatDate } from '../catalog/catalogFormat.ts';
 import { ingestionApi, jobTone } from '../ingestion/ingestionFormat.ts';
+import { lineageApi } from '../lineage/lineageFormat.ts';
 import { formatDuration, parametersText, pipelineApi, pipelinePaths, stepTone } from './pipelineFormat.ts';
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING', 'RETRY_PENDING']);
@@ -34,6 +35,7 @@ export function RunPage({ workspace, pipelineId, runId }: { workspace: Workspace
   const [actionError, setActionError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [versions, setVersions] = useState<ReadonlyMap<string, LineageNode>>(new Map());
 
   const load = useCallback(() => {
     api
@@ -53,6 +55,17 @@ export function RunPage({ workspace, pipelineId, runId }: { workspace: Workspace
       .then((body) => { setPipelineName(body.name); })
       .catch(() => undefined);
   }, [api, workspaceId, pipelineId]);
+  // The run's lineage names its input versions (asset and version number); it is recorded when the
+  // run finishes, so until then an input shows its version ID.
+  const runState = run?.state ?? null;
+  useEffect(() => {
+    if (runState === null) {
+      return;
+    }
+    api.get<JobLineageBody>(lineageApi.job(workspaceId, runId))
+      .then((body) => { setVersions(new Map(body.nodes.map((node) => [node.versionId, node]))); })
+      .catch(() => undefined);
+  }, [api, workspaceId, runId, runState]);
   useLiveEvents((event) => {
     if (event.workspaceId === workspaceId
       && (event.type.startsWith('pipelines.') || event.type.startsWith('execution.job.'))) {
@@ -148,7 +161,25 @@ export function RunPage({ workspace, pipelineId, runId }: { workspace: Workspace
           <dt>{t('run.parameters')}</dt>
           <dd>{parametersText(run.parameters)}</dd>
           <dt>{t('run.inputs')}</dt>
-          <dd>{inputs.length === 0 ? t('run.noInputs') : inputs.map(([alias, versionId]) => `${alias}: ${versionId}`).join(', ')}</dd>
+          <dd>
+            {inputs.length === 0 ? t('run.noInputs') : (
+              <ul className="do-plain-list">
+                {inputs.map(([alias, versionId]) => {
+                  const node = versions.get(versionId);
+                  return (
+                    <li key={alias}>
+                      {alias}:{' '}
+                      {node === undefined ? <code>{versionId}</code> : (
+                        <Link href={catalogPaths.version(workspaceId, node.assetId, node.versionNumber)}>
+                          {t('run.inputVersion', { asset: node.assetName, number: node.versionNumber })}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </dd>
           <dt>{t('run.started')}</dt>
           <dd>{formatDate(run.createdAt)}</dd>
           <dt>{t('run.finished')}</dt>

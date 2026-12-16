@@ -305,7 +305,7 @@ describe('the version page', () => {
     });
 
     await screen.findByRole('heading', { name: 'Orders 2026, version 2' });
-    expect(screen.getByText('delimiter: ;, comments: hash')).toBeInTheDocument();
+    expect(screen.getByText('Delimiter: Semicolon (;); Comment lines: Lines starting with # before the header')).toBeInTheDocument();
     expect(screen.getByText('a'.repeat(64))).toBeInTheDocument();
     expect(screen.getByText('1.5 MB (1,500,000 B)')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', `${API}/assets/${ASSET}/versions/2/content`);

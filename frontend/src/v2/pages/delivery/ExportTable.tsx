@@ -20,7 +20,7 @@ export function ExportTable({ caption, workspaceId, exports, showVersion, page, 
       caption={caption}
       rows={exports}
       rowKey={(item) => item.exportId}
-      empty={<EmptyState title={t('delivery.empty')} />}
+      empty={<EmptyState title={t(showVersion ? 'delivery.empty' : 'delivery.emptyVersion')} />}
       {...(page === undefined ? {} : { page })}
       {...(onPage === undefined ? {} : { onPage })}
       columns={[

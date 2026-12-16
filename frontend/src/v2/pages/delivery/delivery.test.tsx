@@ -134,7 +134,7 @@ describe('exporting from the version page', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'Exports' })).toBeInTheDocument();
-    expect(await screen.findByText('No exports yet. Export a version from its page.')).toBeInTheDocument();
+    expect(await screen.findByText('No exports of this version yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Delivery history' })).toHaveAttribute('href', `/workspaces/${DEFAULT_WORKSPACE}/delivery`);
     expect(calls.some((call) => call.url.includes(`/exports?versionId=${VERSION}&size=10`))).toBe(true);
 

@@ -144,6 +144,7 @@ code { font-size: var(--do-font-sm); }
 .do-frame__header .do-field label { font-size: var(--do-font-sm); }
 .do-frame__brand { font-weight: 700; font-size: var(--do-font-lg); margin-right: auto; align-self: center; }
 .do-frame__nav { background: var(--do-surface); border-right: 1px solid var(--do-border); padding: var(--do-space-4); }
+.do-plain-list { list-style: none; margin: 0; padding: 0; }
 .do-frame__nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--do-space-1); }
 .do-frame__nav a { display: block; padding: var(--do-space-2) var(--do-space-3); border-radius: var(--do-radius); text-decoration: none; }
 .do-frame__nav a[aria-current='page'] { background: var(--do-info-background); color: var(--do-info-text); font-weight: 600; }

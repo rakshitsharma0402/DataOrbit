@@ -14,7 +14,7 @@ import { useSession } from '../../session/context.ts';
 import { VersionExportsSection } from '../delivery/VersionExportsSection.tsx';
 import { VersionLineageSection } from '../lineage/VersionLineageSection.tsx';
 import { VersionQualitySection } from '../quality/VersionQualitySection.tsx';
-import { catalogApi, catalogPaths, formatBytes, formatDate, formatLabel, tierLabel, versionTone } from './catalogFormat.ts';
+import { catalogApi, catalogPaths, formatBytes, formatDate, formatLabel, formatOptionText, tierLabel, versionTone } from './catalogFormat.ts';
 
 /**
  * The version page (specification 09, Catalog): schema and schema changes, format and dialect,
@@ -117,7 +117,7 @@ export function VersionPage({ workspace, assetId, versionNumber }: { workspace: 
           <dt>{t('version.format')}</dt>
           <dd>{formatLabel(version.formatId)}</dd>
           <dt>{t('version.dialect')}</dt>
-          <dd>{options.length === 0 ? t('asset.none') : options.map(([key, value]) => `${key}: ${value}`).join(', ')}</dd>
+          <dd>{options.length === 0 ? t('asset.none') : options.map(([key, value]) => formatOptionText(key, value)).join('; ')}</dd>
           <dt>{t('version.size')}</dt>
           <dd>{version.sizeBytes < 1000 ? formatBytes(version.sizeBytes) : `${formatBytes(version.sizeBytes)} (${version.sizeBytes.toLocaleString()} B)`}</dd>
           <dt>{t('version.sha256')}</dt>
