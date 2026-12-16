@@ -252,7 +252,10 @@ Same machine as M3 and M4 (cloud Linux container, 4 vCPU, OpenJDK 25.0.5).
 - The overview counts only events recorded after the projection existed; a database upgraded from an earlier v2 build starts its counters at zero (the V1 migration of M6 decides how to seed them).
 - Recorded overview changes and audit records are kept without a retention limit; retention policies per category are v3 (specification 02, section 2.11).
 
-## M6 — Hardening and Release (in progress)
+## M6 — Hardening and Release
+
+- Issues: #124 (V1 data migration and rehearsal), #125 (retire `/api/v1`), #126 (Docker Compose package), #127 (release verification), #128 (dependencies, interface review, documentation), #129 (release).
+- Completion criterion (book 9.9): the release requirements of book section 10.12 are met and `v2.0.0` is tagged. The evidence for each requirement is in "Release requirements" at the end of this section.
 
 ### Single-pass quality and validation (carried over from M3)
 
@@ -357,3 +360,28 @@ Every page of specification 09's inventory was opened in the running Compose pac
 | Run detail | Input versions as raw version IDs | Asset name and version number, linked to the version (from the run's lineage; the ID while the run is unfinished) |
 | Version | Format options as stored (`delimiter: ;, comments: hash`) | Named as on the upload form ("Delimiter: Semicolon (;); Comment lines: ...") |
 | Version, exports | "No exports yet. Export a version from its page." on the version page itself | "No exports of this version yet." |
+
+### Release requirements (#129, book 10.12)
+
+| Requirement | Evidence |
+|---|---|
+| Approved scope implemented | Milestones M0 to M6 closed with their issues (#84 to #129); sections M1 to M6 of this report; scope as agreed in the v2 book and `docs/planning/v2-backlog.md` |
+| Core lifecycle integration verified | The completion scenario of book 2.9 in a real browser against the Compose package (`frontend/e2e/lifecycle.e2e.ts`, CI job `deployment`), and in-process by `M5AcceptanceTest` |
+| Critical tests passing | CI jobs `backend`, `frontend` and `deployment` green on the release pull request; the full backend build and the frontend checks also pass locally at version 2.0.0 (counts below) |
+| Security verification completed | Security review above: SEC-01 to SEC-07 over `/api/v2` (`SecurityV2Test`), findings F1 to F3 fixed, `npm audit` clean, backend dependencies updated |
+| Performance benchmarks reviewed | Performance run against V1 1.0.0 above: every budget of specification 08 met; large-file runs in `docs/testing/large-file-run.md` |
+| Migration path documented and tested | `docs/operations/upgrading-from-v1.md`; `V1DataMigrationTest` and `V1UpgradeStartupTest` in CI; real-data rehearsal in `docs/testing/v2-migration-rehearsal.md` |
+| Docker Compose deployment package verified | `deploy/smoke-test.sh` and the failure drills in CI job `deployment` |
+| Backup and restoration verified | `deploy/rehearse-backup.sh` in CI job `deployment`; `scripts/backup.sh`, `restore.sh` and `verify-restore.sh` with v2 data |
+| Documentation completed | README, `docs/user-guide.md`, `docs/operations/`, `deploy/README.md`, `docs/setup.md`, OpenAPI document `docs/api/openapi-v2.json` |
+| Known limitations documented | `docs/known-limitations.md` (per ADR-0015) |
+| Release notes prepared | `docs/releases/v2.0.0.md`; `CHANGELOG.md` section 2.0.0 |
+
+Version: Maven `${revision}` and the frontend package are `2.0.0` (ADR-0010). At that version, locally: backend 1,041 tests pass (2 skipped because the run was as `root`, known limitation L17), frontend 196 tests pass.
+
+Release steps after the release pull request merges:
+
+1. Tag the merge commit on `main` as `v2.0.0` (annotated) and push the tag. `release-images.yml` builds and publishes `dataorbit-api`, `dataorbit-web` and `dataorbit-tools` to GitHub Packages with provenance and SBOM.
+2. Create the GitHub Release `v2.0.0` from the tag with the text of `docs/releases/v2.0.0.md`.
+3. Check that the three image workflows succeeded, then make the three packages public.
+4. Close the V2 M6 milestone and mark the issues Done on the V2 board.

@@ -4,6 +4,10 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
+DataOrbit v2, the core data platform. Release notes: [`docs/releases/v2.0.0.md`](docs/releases/v2.0.0.md); upgrading from 1.0.0: [`docs/operations/upgrading-from-v1.md`](docs/operations/upgrading-from-v1.md).
+
 ### Added
 
 - Browser end-to-end test of the v2 completion scenario with Playwright (`frontend/e2e/`): ingestion, quality report, quality rules, a scheduled SQL pipeline, lineage back to the source file, export with a checked download and the audit log, run in CI against the Docker Compose package (#127).
@@ -220,5 +224,6 @@ First usable development release (ADR-0005): upload, process, inspect and downlo
 
 - ADR-0004 records the outcome: FastCSV 4.4.1 is the selected CSV parser, used by the `validation` module only. The parser experiment is frozen; its fixtures now live in the production conformance suite.
 
-[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/rakshitsharma0402/DataOrbit/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v2.0.0
 [1.0.0]: https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0
