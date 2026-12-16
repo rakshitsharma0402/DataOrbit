@@ -134,8 +134,22 @@ jobs:
           DATAORBIT_IMAGE_PREFIX=dataorbit-ci
           SETTINGS
 
+      # The api image builds the backend with Maven. Seeding it with the Maven repository that the
+      # backend job caches keeps the build from downloading every dependency from Maven Central, which
+      # answers a fresh runner with HTTP 429 (compose.maven-seed.yaml, the maven-seed stage).
+      - name: Restore the Maven repository cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
+
       - name: Build the images
-        run: docker compose -f deploy/compose.yaml --env-file deploy/.env --profile tools build
+        run: |
+          mkdir -p "$HOME/.m2/repository"
+          DATAORBIT_MAVEN_SEED="$HOME/.m2/repository" docker compose -f deploy/compose.yaml \
+            -f deploy/compose.maven-seed.yaml --env-file deploy/.env --profile tools build
 
       - name: Start the stack
         run: docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --wait --wait-timeout 240
