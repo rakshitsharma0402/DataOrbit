@@ -159,6 +159,15 @@ class CsvFormatProviderTest {
         assertThat(fused).isEqualTo(read).hasSize(3);
         assertThat(fused.get(0).values()).containsExactly(Map.entry("id", "1"), Map.entry("name", "Ada"),
                 Map.entry("note", "two\nlines"));
+
+        List<DataRecord> asText = new ArrayList<>();
+        try (RecordReader reader = csv.openReader(stream(text), csv.options(declared))) {
+            assertThat(reader.readsText()).isTrue();
+            while (reader.next((line, names, values) -> asText.add(record(line, names, values)))) {
+                // collected by the sink
+            }
+        }
+        assertThat(asText).isEqualTo(read);
     }
 
     @Test

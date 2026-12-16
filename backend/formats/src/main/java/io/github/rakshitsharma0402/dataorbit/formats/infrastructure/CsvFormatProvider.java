@@ -6,6 +6,7 @@ import de.siegmar.fastcsv.reader.CsvReader;
 import de.siegmar.fastcsv.reader.CsvRecord;
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormatProvider;
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataRecord;
+import io.github.rakshitsharma0402.dataorbit.formats.api.FieldSink;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatException;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatIssue;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatOptions;
@@ -182,7 +183,7 @@ public final class CsvFormatProvider implements DataFormatProvider {
     @Override
     @SuppressWarnings("unchecked")
     public FormatReport validate(InputStream content, FormatOptions options,
-            io.github.rakshitsharma0402.dataorbit.formats.api.FieldSink records) throws IOException {
+            FieldSink records) throws IOException {
         Objects.requireNonNull(content, "content");
         CsvDialect dialect = dialect(options);
         SchemaBuilder schema = new SchemaBuilder();
@@ -304,28 +305,52 @@ public final class CsvFormatProvider implements DataFormatProvider {
 
         @Override
         public Optional<DataRecord> next() throws IOException {
+            CsvRecord record = nextRecord();
+            if (record == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> values = new LinkedHashMap<>();
+            for (int i = 0; i < header.size(); i++) {
+                values.put(header.get(i), record.getField(i));
+            }
+            return Optional.of(new DataRecord(record.getStartingLineNumber() + lineOffset, values));
+        }
+
+        @Override
+        public boolean readsText() {
+            return true;
+        }
+
+        @Override
+        public boolean next(FieldSink sink) throws IOException {
+            CsvRecord record = nextRecord();
+            if (record == null) {
+                return false;
+            }
+            sink.record(record.getStartingLineNumber() + lineOffset, header, record.getFields());
+            return true;
+        }
+
+        /** The next data record, with as many fields as the header, or {@code null} at the end. */
+        private CsvRecord nextRecord() throws IOException {
             try {
                 if (header == null) {
                     Optional<CsvRecord> first = nextContent();
                     if (first.isEmpty()) {
-                        return Optional.empty();
+                        return null;
                     }
                     header = List.copyOf(first.get().getFields());
                 }
                 Optional<CsvRecord> next = nextContent();
                 if (next.isEmpty()) {
-                    return Optional.empty();
+                    return null;
                 }
                 CsvRecord record = next.get();
                 if (record.getFieldCount() != header.size()) {
                     throw new FormatException(CsvFormatProvider.issue(ValidationIssue.of(
                             ValidationIssueCode.INCONSISTENT_COLUMNS, record.getStartingLineNumber() + lineOffset)));
                 }
-                Map<String, Object> values = new LinkedHashMap<>();
-                for (int i = 0; i < header.size(); i++) {
-                    values.put(header.get(i), record.getField(i));
-                }
-                return Optional.of(new DataRecord(record.getStartingLineNumber() + lineOffset, values));
+                return record;
             } catch (UncheckedIOException e) {
                 throw e.getCause();
             } catch (CsvParseException e) {

@@ -266,3 +266,16 @@ A CSV ingestion now reads its file once: the CSV provider hands each validated r
 | 250 MB CSV with profiling and 10 rules: ≤ 6.0 s | 8.1 s | 4.61 s (validating with rules and profile 4.24 s, storing 0.33 s) | Met |
 | Peak heap for the two ingestions and a download, `-Xmx256m`: ≤ 160 MiB | 121.4 MiB | 127.9 MiB | Met |
 | Download of a 250 MB version: ≤ 0.5 s | 0.7 s | 0.79 s | Unchanged code path; compared with V1 in the release run (25 % rule) |
+
+### Faster CSV loading for pipeline SQL (carried over from M4)
+
+A pipeline run loads a CSV input into DuckDB without building a map per record: the CSV reader hands each record's names and text values to the loader (`RecordReader.next(FieldSink)`), which finds each column's position once and appends the values in that order. JSON, JSON Lines and Parquet keep the general path. The strict UTF-8 reader's bulk copy (above) also helps here. Tests: `CsvFormatProviderTest` (the text path gives the same records as `next()`), `DuckDbTransformationEngineTest` and `PipelineRunTest` (every native operation over the four formats, unchanged).
+
+`V2LargeFilePipelineTest` (`-P large-file`), same container:
+
+| Budget (specification 08) | M4 | M6 | Result |
+|---|---|---|---|
+| DuckDB SQL on a 250 MB CSV input, run request to `SUCCEEDED`: ≤ 15 s | 11.9 s (load 11.0 s) | 8.70 s (load with a trivial query 8.19 s) | Met |
+| Process peak RSS with DuckDB `memory_limit` 512 MiB: ≤ 1.25 GiB | 887 MiB | 915 MiB | Met |
+
+About half of the remaining load time is DuckDB's appender (`flush`, value encoding) and half is CSV parsing.

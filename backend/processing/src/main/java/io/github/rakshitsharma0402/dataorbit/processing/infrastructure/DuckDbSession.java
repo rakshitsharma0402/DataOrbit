@@ -1,6 +1,7 @@
 package io.github.rakshitsharma0402.dataorbit.processing.infrastructure;
 
 import io.github.rakshitsharma0402.dataorbit.formats.api.DataRecord;
+import io.github.rakshitsharma0402.dataorbit.formats.api.FieldSink;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FieldType;
 import io.github.rakshitsharma0402.dataorbit.formats.api.FormatException;
 import io.github.rakshitsharma0402.dataorbit.formats.api.RecordReader;
@@ -122,6 +123,10 @@ final class DuckDbSession implements TransformationSession {
             throws IOException, TransformationException {
         try (DuckDBAppender appender = ((DuckDBConnection) duck.connection()).createAppender(
                 DuckDBConnection.DEFAULT_SCHEMA, load)) {
+            if (reader.readsText()) {
+                appendText(appender, columns, reader);
+                return;
+            }
             Optional<DataRecord> next;
             while ((next = reader.next()).isPresent()) {
                 Map<String, Object> values = next.get().values();
@@ -138,6 +143,48 @@ final class DuckDbSession implements TransformationSession {
             }
         } catch (SQLException e) {
             throw failure(e, Code.INPUT_UNREADABLE, "The input could not be loaded.");
+        }
+    }
+
+    /**
+     * The same rows as the general path for a reader of text records (CSV), without a map per record:
+     * each column's position among the record's names is looked up once per list of names.
+     */
+    private static void appendText(DuckDBAppender appender, List<TableColumn> columns, RecordReader reader)
+            throws IOException, SQLException {
+        int[] positions = new int[columns.size()];
+        List<?>[] namesSeen = new List<?>[1];
+        SQLException[] failure = new SQLException[1];
+        FieldSink sink = (line, names, values) -> {
+            if (failure[0] != null) {
+                return;
+            }
+            if (names != namesSeen[0]) {
+                namesSeen[0] = names;
+                for (int c = 0; c < positions.length; c++) {
+                    positions[c] = names.indexOf(columns.get(c).name());
+                }
+            }
+            try {
+                appender.beginRow();
+                for (int position : positions) {
+                    String text = position < 0 || position >= values.size() ? null : values.get(position);
+                    if (text == null) {
+                        appender.appendNull();
+                    } else {
+                        appender.append(text);
+                    }
+                }
+                appender.endRow();
+            } catch (SQLException e) {
+                failure[0] = e;
+            }
+        };
+        while (failure[0] == null && reader.next(sink)) {
+            // Each record is appended by the sink.
+        }
+        if (failure[0] != null) {
+            throw failure[0];
         }
     }
 
