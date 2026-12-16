@@ -73,3 +73,28 @@ export function formatOf(fileName: string): FormatId {
   const extension = fileName.includes('.') ? fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase() : '';
   return EXTENSIONS[extension] ?? 'csv';
 }
+
+/** The readable name of a CSV delimiter as stored in format options (`,`, `;`, `|` or `tab`). */
+export function delimiterLabel(value: string): string {
+  switch (value) {
+    case ';':
+      return t('upload.delimiterSemicolon');
+    case '|':
+      return t('upload.delimiterPipe');
+    case 'tab':
+      return t('upload.delimiterTab');
+    default:
+      return t('upload.delimiterComma');
+  }
+}
+
+/** One stored format option as text: CSV delimiter and comment lines by name, anything else as given. */
+export function formatOptionText(key: string, value: string): string {
+  if (key === 'delimiter') {
+    return `${t('upload.delimiter')}: ${delimiterLabel(value)}`;
+  }
+  if (key === 'comments') {
+    return `${t('upload.comments')}: ${value === 'hash' ? t('upload.commentsHash') : t('upload.commentsNone')}`;
+  }
+  return `${key}: ${value}`;
+}

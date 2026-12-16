@@ -505,6 +505,7 @@ export const en = {
   'delivery.title': 'Delivery history',
   'delivery.intro': 'Every export of this workspace with its destination, status, size and checksum. A file is downloaded only after its bytes are checked against the recorded SHA-256.',
   'delivery.empty': 'No exports yet. Export a version from its page.',
+  'delivery.emptyVersion': 'No exports of this version yet.',
   'delivery.version': 'Version',
   'delivery.versionName': '{name}, version {number}',
   'delivery.unknownVersion': 'Unknown version',
