@@ -63,7 +63,8 @@ public final class V1ImportVerification {
             return Optional.empty();
         }
         List<V1ImportRecords.MigratedObject> objects = records.objectsToVerify();
-        LOG.info("Verifying {} stored objects of the V1 data migration", objects.size());
+        LOG.info("Verifying the {} migrated version and quarantine objects of the V1 data migration, then the "
+                + "objects of its pending maintenance tasks", objects.size());
         List<String> problems = new ArrayList<>();
         int differing = 0;
         for (V1ImportRecords.MigratedObject object : objects) {
@@ -97,7 +98,8 @@ public final class V1ImportVerification {
             throw new V1ImportVerificationException(differing, checked, problems);
         }
         records.markVerified(checked, clock.instant());
-        LOG.info("The {} stored objects of the V1 data migration match their records", checked);
+        LOG.info("The {} stored objects of the V1 data migration ({} migrated, {} of pending tasks) match their records",
+                checked, objects.size(), checked - objects.size());
         return Optional.of(checked);
     }
 

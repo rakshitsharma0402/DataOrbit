@@ -94,7 +94,7 @@ Run automatically at step 7 and available afterwards as `scripts/verify-migratio
 | Check | Expected |
 |---|---|
 | Row counts | V1 `datasets` = v2 `ingestion_requests`; V1 `STORED` datasets = migrated assets = migrated versions; V1 jobs = migrated jobs = migrated attempts; V1 events = job events + `ingestion_v1_events`; V1 tasks = migrated tasks |
-| Disposition counts | Equal per disposition, with `STORED` counted as `REGISTERED` |
+| Disposition counts | Equal per disposition, with `STORED` counted as `REGISTERED`, and a request that was `QUARANTINED` in V1 and is `EXPIRED` now counted as `QUARANTINED`: a quarantine whose expiry was already due expires at v2's first maintenance pass, as it would have at V1's next start (found in the real-data rehearsal; the script lists how many) |
 | State mapping | Every migrated job's state equals the document 04 mapping of its archived V1 row |
 | Checksums | Every migrated version's object exists through `storage-local`, has the recorded size, and its streamed SHA-256 equals the row's; same for quarantined objects |
 | References | Every pending maintenance task names an object that exists with its expected checksum, or is `BLOCKED` |
