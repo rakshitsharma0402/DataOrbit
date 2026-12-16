@@ -1,6 +1,6 @@
 # Backup and restore
 
-DataOrbit keeps its truth in two places: PostgreSQL (datasets, jobs, events, tasks, policy revisions) and the files under the storage root. A row refers to a file only by a provider and an object key, so the two must be backed up **together** and restored **together**. Restoring only the database, or only the bytes, leaves rows pointing at files that are missing or different (handbook chapter 20). Flyway migrations are not a backup: they describe the schema, not your data.
+DataOrbit keeps its truth in two places: PostgreSQL (assets and versions, ingestion requests, jobs, events, tasks, exports, policy revisions; datasets on a V1 database) and the files under the storage root. DuckDB keeps no files between pipeline runs (each session's scratch directory is deleted after use), so these two are the whole state. A row refers to a file only by a provider and an object key, so the two must be backed up **together** and restored **together**. Restoring only the database, or only the bytes, leaves rows pointing at files that are missing or different (handbook chapter 20). Flyway migrations are not a backup: they describe the schema, not your data.
 
 Three scripts in `scripts/` implement the procedure:
 
@@ -8,7 +8,7 @@ Three scripts in `scripts/` implement the procedure:
 |---|---|
 | `backup.sh <parent-dir>` | Takes one coordinated backup set while the backend is stopped |
 | `restore.sh <backup-dir> <new-db> <new-root>` | Restores a set into a new, empty database and a new, empty storage root, then verifies it |
-| `verify-restore.sh <db> <root>` | Read-only OPS-01 check that every retained object matches its row |
+| `verify-restore.sh <db> <root>` | Read-only OPS-01 check that every stored object matches its row |
 
 They run on macOS (bash 3.2) and Linux and need the PostgreSQL client tools (`psql`, `pg_dump`, `pg_restore`) at least as new as the server. They read the same environment as the backend: `DATAORBIT_DB_PASSWORD` and, for a backup, `DATAORBIT_STORAGE_ROOT`. Optional: `DATAORBIT_DB_NAME` (backup source, default `dataorbit`), `DATAORBIT_DB_HOST` (default `127.0.0.1`), `DATAORBIT_DB_PORT` (5432), `DATAORBIT_DB_USER` (`dataorbit`).
 
@@ -27,7 +27,9 @@ It writes a new directory `dataorbit-backup-<UTC time>/` containing:
 
 - `database.dump`: `pg_dump --format=custom` of the whole database, including `flyway_schema_history`.
 - `storage.tar`: the storage root (staging, hot, warm, cold, quarantine).
-- `manifest.txt`: backup time (UTC), DataOrbit version and git commit, database, PostgreSQL and `pg_dump` versions, Flyway schema version, number of policy revisions, the storage root, dataset counts by disposition and the number of files. No passwords.
+- `manifest.txt`: backup time (UTC), DataOrbit version and git commit, database, PostgreSQL and `pg_dump` versions, Flyway schema version, number of policy revisions, the storage root and the number of files, then on a v2 database the asset versions by state, ingestion requests by disposition and completed exports, or on a V1 database the dataset counts by disposition (the facts the v2 upgrade compares, specification 07). No passwords.
+
+The scripts work the same on a V1 and a v2 database. In the Docker Compose package they run in the `tools` service: see [`deploy/README.md`](../../deploy/README.md#backup-and-restore).
 - `SHA256SUMS`: checksums of the three files above.
 
 Keep the backup directory outside the storage root (the script refuses one inside it) and preferably on another disk. Start the backend again when the script reports "Backup complete".
@@ -72,7 +74,7 @@ On startup the backend runs its normal reconciliation. A job that was interrupte
 scripts/verify-restore.sh dataorbit "$DATAORBIT_STORAGE_ROOT"
 ```
 
-For every `STORED` or `QUARANTINED` dataset it checks that the retained object exists under the root as a regular file reached without symlinks, through a plain relative key, with the recorded size and SHA-256. It prints one line per dataset and exits non-zero on any mismatch.
+On a v2 database it checks every object the database says exists: each available asset version, quarantined upload, staged upload still waiting for its job and completed export. Each must exist under the root as a regular file reached without symlinks, through a plain relative key, with the recorded size and SHA-256. A deleted version is checked when its bytes are still there; when they are gone it is only noted, since its purge may already have removed them. On a V1 database it checks every `STORED` or `QUARANTINED` dataset's retained object the same way. It prints one line per object and exits non-zero on any mismatch.
 
 ## OPS-01 rehearsal
 

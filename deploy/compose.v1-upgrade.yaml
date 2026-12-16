@@ -1,0 +1,9 @@
+# For the first start on a restored V1 database only (specification 07; deploy/README.md, "Upgrading
+# from V1"): mounts the V1 backup set read-only and names it, so the backend checks the set against the
+# database before migrating. Remove it from COMPOSE_FILE once the upgrade has started successfully.
+services:
+  api:
+    environment:
+      DATAORBIT_MIGRATION_V1_BACKUP: /var/lib/dataorbit/v1-backup
+    volumes:
+      - ${DATAORBIT_V1_BACKUP_SET:?set DATAORBIT_V1_BACKUP_SET to the V1 backup set directory}:/var/lib/dataorbit/v1-backup:ro

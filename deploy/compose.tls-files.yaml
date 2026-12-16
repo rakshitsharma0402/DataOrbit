@@ -1,0 +1,14 @@
+# Adds a supplied certificate to the Compose package (DATAORBIT_TLS=files): the PEM certificate chain and
+# private key under deploy/secrets/. Use it with COMPOSE_FILE=compose.yaml:compose.tls-files.yaml in
+# deploy/.env (deploy/README.md, "Certificates").
+services:
+  web:
+    environment:
+      DATAORBIT_TLS: files
+    secrets: [tls_certificate, tls_private_key]
+
+secrets:
+  tls_certificate:
+    file: ${DATAORBIT_SECRETS_DIR:-./secrets}/tls_certificate.pem
+  tls_private_key:
+    file: ${DATAORBIT_SECRETS_DIR:-./secrets}/tls_private_key.pem

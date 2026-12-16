@@ -1,0 +1,14 @@
+# Build context of the images in deploy/: only what the Dockerfiles copy, never secrets or local data.
+**
+!backend/**
+!frontend/**
+!docs/api/**
+!scripts/**
+!deploy/api/**
+!deploy/web/**
+!deploy/tools/**
+**/target/
+**/node_modules/
+frontend/dist/
+**/.env
+**/.env.*

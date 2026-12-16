@@ -54,6 +54,10 @@ trap - EXIT
 
 "$SCRIPT_DIR/verify-restore.sh" "$TARGET_DB" "$TARGET_ROOT"
 note "Restore complete. Backup taken at $(sed -n 's/^backup_time_utc: //p' "$BACKUP/manifest.txt")."
-echo "Start the backend on the restored copy with:"
-echo "  DATAORBIT_STORAGE_ROOT=$TARGET_ROOT java -jar backend/dataorbit-app/target/dataorbit-app-<version>.jar \\"
-echo "    --spring.datasource.url=jdbc:postgresql://${DATAORBIT_DB_HOST}:${DATAORBIT_DB_PORT}/${TARGET_DB}"
+if [ -n "${DATAORBIT_COMPOSE_TOOLS:-}" ]; then
+    echo "Start the deployment on the restored data with: docker compose ... up -d (deploy/README.md)"
+else
+    echo "Start the backend on the restored copy with:"
+    echo "  DATAORBIT_STORAGE_ROOT=$TARGET_ROOT java -jar backend/dataorbit-app/target/dataorbit-app-<version>.jar \\"
+    echo "    --spring.datasource.url=jdbc:postgresql://${DATAORBIT_DB_HOST}:${DATAORBIT_DB_PORT}/${TARGET_DB}"
+fi

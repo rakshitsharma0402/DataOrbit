@@ -27,3 +27,10 @@ The Compose package has one more container. The loopback rule of V1 stays for di
 ## Verification
 
 M6 deployment tests check that the backend port is not published by Compose, that HTTP is redirected to HTTPS, and that a non-loopback bind without the proxy fails startup.
+
+## Implementation (M6, #126)
+
+- The proxy is **Caddy 2.11** (`deploy/web/`), which also serves the built web application. It listens on 8080 and 8443 inside its container as an unprivileged user. Compose publishes them as the host's HTTP and HTTPS ports. HTTP only redirects (`308`) to the public HTTPS origin.
+- Certificates: Caddy's local certificate authority (`DATAORBIT_TLS=internal`, for a private network) or a supplied certificate and key as Compose secrets (`compose.tls-files.yaml`).
+- The backend learns that the proxy is in front from `dataorbit.web.tls-proxy=true`, set in the API image. It then accepts any literal bind address and an `https` public origin, and requires `server.forward-headers-strategy=native`. Tomcat then trusts `X-Forwarded-*` only from private network addresses, so forwarded TLS requests count as secure and session cookies are `Secure`. Without the setting, the loopback rule stays (`configuration.BindAddress`, `StartupSettingsTest`).
+- The verification above is `deploy/smoke-test.sh`, run by the CI job `deployment` against the built images.

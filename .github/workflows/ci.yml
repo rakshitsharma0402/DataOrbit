@@ -103,3 +103,55 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  # The Docker Compose package (issue #126, ADR-0013): builds the three images from their pinned bases,
+  # starts the stack with throwaway secrets and runs the deployment checks against it. Nothing is
+  # published here; images are pushed only for a release tag (release-images.yml).
+  deployment:
+    name: deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Throwaway secrets and settings
+        working-directory: deploy
+        run: |
+          umask 022
+          openssl rand -hex 24 > secrets/db_password
+          openssl rand -hex 18 > secrets/admin_password
+          cat > .env <<'SETTINGS'
+          DATAORBIT_HOSTNAME=localhost
+          DATAORBIT_PUBLIC_ORIGIN=https://localhost:8443
+          DATAORBIT_HTTPS_PORT=8443
+          DATAORBIT_HTTP_PORT=8080
+          DATAORBIT_HTTPS_BIND=127.0.0.1
+          DATAORBIT_HTTP_BIND=127.0.0.1
+          DATAORBIT_TLS=internal
+          DATAORBIT_VERSION=ci
+          DATAORBIT_IMAGE_PREFIX=dataorbit-ci
+          SETTINGS
+
+      - name: Build the images
+        run: docker compose -f deploy/compose.yaml --env-file deploy/.env --profile tools build
+
+      - name: Start the stack
+        run: docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --wait --wait-timeout 240
+
+      - name: Deployment checks
+        run: deploy/smoke-test.sh deploy/.env
+
+      - name: Backup, then restore into a new deployment and verify every object
+        run: deploy/rehearse-backup.sh deploy/.env
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose.yaml --env-file deploy/.env logs --no-color --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: |
+          docker compose -f deploy/compose.yaml --env-file deploy/.env down -v
+          docker compose -p dataorbit-rehearsal -f deploy/compose.yaml --env-file deploy/.env down -v || true

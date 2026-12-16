@@ -1,0 +1,3 @@
+# Backup sets written by the tools service; never committed.
+*
+!.gitignore
