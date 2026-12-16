@@ -29,9 +29,13 @@ public final class SchemaBuilder {
     private final List<Boolean> nullable = new ArrayList<>();
     private long records;
 
-    /** Declares a field in order (a CSV header name); a field seen again keeps its first position. */
-    public void field(String name) {
-        position(name);
+    /**
+     * Declares a field in order (a CSV header name); a field seen again keeps its first position.
+     *
+     * @return the field's position, for {@link #textValueAt}
+     */
+    public int field(String name) {
+        return position(name);
     }
 
     /** Records a value of a field; {@code UNKNOWN} stands for null or empty. */
@@ -56,6 +60,20 @@ public final class SchemaBuilder {
         } else if (types.get(i) != FieldType.STRING) {
             types.set(i, widen(types.get(i), typeOfText(text)));
         }
+    }
+
+    /** {@link #textValue} for the field at {@code position}, as {@link #field} returned it. */
+    public void textValueAt(int position, String text) {
+        if (text.isEmpty()) {
+            nullable.set(position, true);
+        } else if (types.get(position) != FieldType.STRING) {
+            types.set(position, widen(types.get(position), typeOfText(text)));
+        }
+    }
+
+    /** Marks the end of a record that had a value for every field declared so far (a CSV record). */
+    public void endFullRecord() {
+        records++;
     }
 
     /** Marks the end of one record; fields not seen in it become nullable (JSON). */

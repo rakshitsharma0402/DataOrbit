@@ -4,6 +4,7 @@ import de.siegmar.fastcsv.reader.AbstractBaseCsvCallbackHandler;
 import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.CsvValidationPolicy;
 import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.validation.ValidationIssueCode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -55,6 +56,8 @@ final class StrictCsvHandler extends AbstractBaseCsvCallbackHandler<StrictCsvHan
     private boolean empty;
     private boolean firstFieldBlank;
     private List<String> fields;
+    /** Fields of the last record with values, to size the next record's list. */
+    private int lastFieldCount = 10;
 
     /**
      * @param wantsFields asked at the start of each record: whether its field values are needed
@@ -78,7 +81,7 @@ final class StrictCsvHandler extends AbstractBaseCsvCallbackHandler<StrictCsvHan
         recordBytes = 0;
         empty = false;
         firstFieldBlank = false;
-        fields = wantsFields.getAsBoolean() ? new ArrayList<>() : null;
+        fields = wantsFields.getAsBoolean() ? new ArrayList<>(lastFieldCount) : null;
     }
 
     @Override
@@ -122,7 +125,12 @@ final class StrictCsvHandler extends AbstractBaseCsvCallbackHandler<StrictCsvHan
         int count = empty ? 0 : getFieldCount();
         // The reader drops whitespace-only lines; the second test is a safeguard.
         boolean blank = empty || (count == 1 && firstFieldBlank);
-        return new Parsed(line, count, blank, fields == null ? List.of() : List.copyOf(fields));
+        if (fields == null) {
+            return new Parsed(line, count, blank, List.of());
+        }
+        lastFieldCount = Math.max(1, fields.size());
+        // A new list per record, never changed after this, so an unmodifiable view needs no copy.
+        return new Parsed(line, count, blank, Collections.unmodifiableList(fields));
     }
 
     /** UTF-8 length of text decoded from valid UTF-8 (so it has no lone surrogates). */

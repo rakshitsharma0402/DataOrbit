@@ -65,7 +65,36 @@ public final class RecordEvaluation {
             }
         }
         for (RuleCheck check : checks) {
-            check.accept(record, rowCount);
+            check.accept(record.line(), rowCount);
+        }
+    }
+
+    /**
+     * The same as {@link #accept(DataRecord)} for a text record given as names and values (the CSV
+     * provider's validation pass), without building a map per record. Keeps no reference to the lists.
+     */
+    public void accept(long line, List<String> names, List<String> values) {
+        rowCount++;
+        int count = Math.min(names.size(), values.size());
+        for (int position = 0; position < count; position++) {
+            String key = names.get(position);
+            FieldSlot slot = position < keys.length && keys[position] == key ? byPosition[position] : slotOf(key);
+            if (position >= keys.length) {
+                keys = java.util.Arrays.copyOf(keys, Math.max(8, keys.length * 2));
+                byPosition = java.util.Arrays.copyOf(byPosition, keys.length);
+            }
+            keys[position] = key;
+            byPosition[position] = slot;
+            if (slot == null) {
+                continue;
+            }
+            slot.set(rowCount, values.get(position));
+            if (slot.stats() != null) {
+                slot.stats().accept(slot);
+            }
+        }
+        for (RuleCheck check : checks) {
+            check.accept(line, rowCount);
         }
     }
 

@@ -108,6 +108,11 @@ final class StrictUtf8Reader extends Reader {
                 target[offset + written++] = deferred;
                 continue;
             }
+            int copied = copyOrdinary(target, offset + written, length - written);
+            if (copied > 0) {
+                written += copied;
+                continue;
+            }
             int next = nextChar();
             if (next == -1) {
                 break;
@@ -131,6 +136,38 @@ final class StrictUtf8Reader extends Reader {
             throw rejected;
         }
         return -1;
+    }
+
+    /**
+     * The fast path of {@link #read}: copies already decoded characters that cannot change any state
+     * but {@code lastWasCr}, which is everything but {@code "}, CR and LF in the middle of a line or
+     * inside quotes, and stops before the first other character. {@link #process} would deliver each
+     * of them unchanged and only clear {@code lastWasCr}.
+     *
+     * @return how many characters were copied; 0 sends the caller to the character-by-character path
+     */
+    private int copyOrdinary(char[] target, int offset, int length) {
+        if (firstChar || inComment || !(inQuotes || !(atLineStart || holding)) || rejected != null) {
+            return 0;
+        }
+        char[] chars = decoded.array();
+        int position = decoded.position();
+        int end = Math.min(decoded.limit(), position + length);
+        int start = position;
+        while (position < end) {
+            char c = chars[position];
+            if (c == '"' || c == '\r' || c == '\n') {
+                break;
+            }
+            target[offset + position - start] = c;
+            position++;
+        }
+        int copied = position - start;
+        if (copied > 0) {
+            decoded.position(position);
+            lastWasCr = false;
+        }
+        return copied;
     }
 
     /**

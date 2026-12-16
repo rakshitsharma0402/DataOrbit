@@ -23,6 +23,23 @@ public interface QualityEvaluator {
     QualityEvaluation evaluate(WorkspaceContext context, AssetId assetId, RecordReader reader) throws IOException;
 
     /**
+     * Starts an evaluation fed by the caller, for a reader that is already reading the records (the CSV
+     * provider while it validates): reads the asset's current rules now (none for an asset that does
+     * not exist yet), then takes the records one at a time. Memory stays bounded whatever the count.
+     */
+    Session start(WorkspaceContext context, AssetId assetId);
+
+    /** An evaluation in progress. Not thread-safe; one stream of records in file order. */
+    interface Session extends io.github.rakshitsharma0402.dataorbit.formats.api.FieldSink {
+
+        /** Evaluates one record; the session keeps no reference to it. */
+        void accept(io.github.rakshitsharma0402.dataorbit.formats.api.DataRecord record);
+
+        /** The results, outcome and profile after the last record. */
+        QualityEvaluation finish();
+    }
+
+    /**
      * Records the report, its rule results and the profile of the version, with
      * {@code quality.report.recorded} and, for a failed report, {@code quality.evaluation.failed}. Joins
      * the caller's transaction, which must also hold the version.

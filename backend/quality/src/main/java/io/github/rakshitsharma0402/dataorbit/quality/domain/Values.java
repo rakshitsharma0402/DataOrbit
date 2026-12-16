@@ -91,6 +91,12 @@ public final class Values {
      * parser then handles. Most profiled and range-checked values take this path.
      */
     static BigDecimal plainDecimal(String text) {
+        long[] parsed = new long[2];
+        return parsePlain(text, parsed) ? BigDecimal.valueOf(parsed[0], (int) parsed[1]) : null;
+    }
+
+    /** {@link #plainDecimal(String)} without allocation: hands the unscaled value and scale to the slot. */
+    static boolean plainDecimal(String text, FieldSlot slot) {
         int i = 0;
         boolean negative = false;
         char first = text.charAt(0);
@@ -106,7 +112,7 @@ public final class Values {
             char c = text.charAt(i);
             if (c >= '0' && c <= '9') {
                 if (++digits > MAX_LONG_DIGITS) {
-                    return null;
+                    return false;
                 }
                 unscaled = unscaled * 10 + (c - '0');
                 if (dot) {
@@ -115,12 +121,23 @@ public final class Values {
             } else if (c == '.' && !dot) {
                 dot = true;
             } else {
-                return null;
+                return false;
             }
         }
         if (digits == 0) {
-            return null;
+            return false;
         }
-        return BigDecimal.valueOf(negative ? -unscaled : unscaled, scale);
+        slot.plainValue(negative ? -unscaled : unscaled, scale);
+        return true;
+    }
+
+    private static boolean parsePlain(String text, long[] parsed) {
+        FieldSlot slot = new FieldSlot("");
+        if (!plainDecimal(text, slot)) {
+            return false;
+        }
+        parsed[0] = slot.unscaled();
+        parsed[1] = slot.scale();
+        return true;
     }
 }

@@ -101,16 +101,38 @@ public final class QualityService implements RuleSetCommands, QualityEvaluator, 
             throws IOException {
         Objects.requireNonNull(context, "context");
         try (RecordReader records = reader) {
-            RuleSetView ruleSet = assetId == null ? null
-                    : repository.currentRuleSet(context.workspaceId(), assetId)
-                            .filter(set -> !set.rules().isEmpty()).orElse(null);
-            RecordEvaluation evaluation = new RecordEvaluation(ruleSet);
+            Session evaluation = start(context, assetId);
             Optional<DataRecord> next;
             while ((next = records.next()).isPresent()) {
                 evaluation.accept(next.get());
             }
             return evaluation.finish();
         }
+    }
+
+    @Override
+    public Session start(WorkspaceContext context, AssetId assetId) {
+        Objects.requireNonNull(context, "context");
+        RuleSetView ruleSet = assetId == null ? null
+                : repository.currentRuleSet(context.workspaceId(), assetId)
+                        .filter(set -> !set.rules().isEmpty()).orElse(null);
+        RecordEvaluation evaluation = new RecordEvaluation(ruleSet);
+        return new Session() {
+            @Override
+            public void accept(DataRecord record) {
+                evaluation.accept(record);
+            }
+
+            @Override
+            public void record(long line, List<String> names, List<String> values) {
+                evaluation.accept(line, names, values);
+            }
+
+            @Override
+            public QualityEvaluation finish() {
+                return evaluation.finish();
+            }
+        };
     }
 
     @Override

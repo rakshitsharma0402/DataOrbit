@@ -251,3 +251,18 @@ Same machine as M3 and M4 (cloud Linux container, 4 vCPU, OpenJDK 25.0.5).
 
 - The overview counts only events recorded after the projection existed; a database upgraded from an earlier v2 build starts its counters at zero (the V1 migration of M6 decides how to seed them).
 - Recorded overview changes and audit records are kept without a retention limit; retention policies per category are v3 (specification 02, section 2.11).
+
+## M6 — Hardening and Release (in progress)
+
+### Single-pass quality and validation (carried over from M3)
+
+A CSV ingestion now reads its file once: the CSV provider hands each validated record to the quality rules and the profile (`DataFormatProvider.validate` with a `FieldSink`), so the job has no `EVALUATING_QUALITY` step for CSV. JSON, JSON Lines and Parquet keep the second pass. The same change speeds up the strict UTF-8 reader (ordinary characters are copied in bulk), CSV schema detection (values typed by column position) and the profile and `RANGE` checks (plain decimals compared as `long` values, the exact `BigDecimal` result kept for every other number). Tests: `CsvFormatProviderTest` (the fused records equal the reader's records, with a byte order mark, `#` comment lines, `;` and a multi-line quoted field; an invalid file is reported whatever the consumer saw), `ColumnStatsTest`, `RecordEvaluationTest` (`RANGE` gives the same failing lines on the fast and the general path), `ReviewAndProgressTest` (no quality step for CSV), and the CSV conformance and dialect fixtures, unchanged.
+
+`V2LargeFileIngestionTest` (`-P large-file`, `-Xmx256m`), same container as M3 to M5:
+
+| Budget (specification 08, section 4) | M3 | M6 | Result |
+|---|---|---|---|
+| 250 MB CSV without quality rules (profiling only), submit to `SUCCEEDED`: ≤ 3.0 s | 5.7 s | 2.88 s (validating with profile 2.46 s, storing 0.35 s) | Met |
+| 250 MB CSV with profiling and 10 rules: ≤ 6.0 s | 8.1 s | 4.61 s (validating with rules and profile 4.24 s, storing 0.33 s) | Met |
+| Peak heap for the two ingestions and a download, `-Xmx256m`: ≤ 160 MiB | 121.4 MiB | 127.9 MiB | Met |
+| Download of a 250 MB version: ≤ 0.5 s | 0.7 s | 0.79 s | Unchanged code path; compared with V1 in the release run (25 % rule) |

@@ -150,4 +150,36 @@ class RecordEvaluationTest {
 
         assertThat(column.maximum()).hasSize(ColumnStats.TEXT_LIMIT);
     }
+
+    @Test
+    void rangeChecksGiveTheSameResultOnTheFastAndTheGeneralPath() {
+        // Text values take the plain-decimal path; the same numbers as BigDecimal take the general path.
+        List<String> texts = List.of("0", "-1", "0.5", "999.999", "1000", "1000.0001", " 12 ", "1e2", "-0.00",
+                "1234567890123456789", "500.000000000000000001", "x");
+        List<String[]> bounds = List.of(new String[] {"0", "1000"}, new String[] {"0.5", null},
+                new String[] {null, "1E+3"}, new String[] {"-1e-20", "1e20"}, new String[] {"500", "500.000000000000000001"});
+        for (String[] bound : bounds) {
+            RuleSetView set = set(range("v", bound[0], bound[1]));
+            List<DataRecord> asText = new java.util.ArrayList<>();
+            List<DataRecord> asNumbers = new java.util.ArrayList<>();
+            List<Long> expected = new java.util.ArrayList<>();
+            long line = 1;
+            for (String text : texts) {
+                asText.add(row(line, "v", text));
+                BigDecimal number = Values.number(text);
+                asNumbers.add(row(line, "v", number == null ? text : number));
+                boolean passes = number != null
+                        && (bound[0] == null || number.compareTo(new BigDecimal(bound[0])) >= 0)
+                        && (bound[1] == null || number.compareTo(new BigDecimal(bound[1])) <= 0);
+                if (!passes) {
+                    expected.add(line);
+                }
+                line++;
+            }
+            assertThat(evaluate(set, asText).results().getFirst().failingLines())
+                    .as("text, bounds %s..%s", bound[0], bound[1]).isEqualTo(expected);
+            assertThat(evaluate(set, asNumbers).results().getFirst().failingLines())
+                    .as("numbers, bounds %s..%s", bound[0], bound[1]).isEqualTo(expected);
+        }
+    }
 }
