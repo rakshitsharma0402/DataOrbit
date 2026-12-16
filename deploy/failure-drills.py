@@ -186,7 +186,14 @@ def run(drill, function):
 
 # ---- drills ----
 
+def api_started_at():
+    container = compose("ps", "-q", "api").strip()
+    return subprocess.run(["docker", "inspect", "-f", "{{.State.StartedAt}}", container],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
 def database_interruption():
+    started = api_started_at()
     compose("stop", "db")
     status, body, _ = call("POST", ws("/ingestion-requests"), {"connectorId": "file-upload",
                                                                "originalFilename": "while-down.csv"}, timeout=60)
@@ -195,13 +202,17 @@ def database_interruption():
     result(status >= 500 and safe(body), "database interruption: requests while the database is stopped",
            f"create answered {status} {code} with a safe body; health {down[0]} {down[1]}")
     compose("start", "db")
-    recovered = wait_healthy(240)
+    # The API exits once it notices that it lost the database's ownership lock (ADR-0002) and Compose
+    # starts it again; health can still answer UP from the old process just before it exits. So wait
+    # for the restarted process before checking recovery.
+    restarted = wait_until(lambda: api_started_at() != started, 120)
+    recovered = restarted and wait_healthy(240)
     sign_in()
     request, view = ingest("after-db.csv", named("drill-after-db"), csv_bytes(10_000, "north"))
     restarts = compose("ps", "--format", "{{.Name}} {{.Status}}", "api").strip()
     result(bool(recovered) and view and view["disposition"] == "REGISTERED",
            "database interruption: recovery after the database is back",
-           f"health UP again, a new ingestion was REGISTERED; api: {restarts}")
+           f"the API restarted and is UP again, a new ingestion was REGISTERED; api: {restarts}")
 
 
 def application_restart_during_execution():
