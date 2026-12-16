@@ -44,7 +44,11 @@ compare "requests" "SELECT count(*) FROM v1_archive_datasets" \
     "SELECT count(*) FROM ingestion_requests WHERE migrated_from_v1"
 compare "dispositions" \
     "SELECT coalesce(string_agg(d || '=' || n, ' ' ORDER BY d), 'none') FROM (SELECT CASE disposition WHEN 'STORED' THEN 'REGISTERED' ELSE disposition END d, count(*) n FROM v1_archive_datasets GROUP BY 1) x" \
-    "SELECT coalesce(string_agg(disposition || '=' || n, ' ' ORDER BY disposition), 'none') FROM (SELECT disposition, count(*) n FROM ingestion_requests WHERE migrated_from_v1 GROUP BY 1) x"
+    "SELECT coalesce(string_agg(d || '=' || n, ' ' ORDER BY d), 'none') FROM (SELECT CASE WHEN r.disposition = 'EXPIRED' AND a.disposition = 'QUARANTINED' THEN 'QUARANTINED' ELSE r.disposition END d, count(*) n FROM ingestion_requests r JOIN v1_archive_datasets a ON a.dataset_id = r.request_id WHERE r.migrated_from_v1 GROUP BY 1) x"
+# A quarantine whose expiry was due runs out at v2's first maintenance pass, as it would have in V1:
+# such a request counts as QUARANTINED above and is listed here.
+expired="$(db_value "$DB_NAME" "SELECT count(*) FROM ingestion_requests r JOIN v1_archive_datasets a ON a.dataset_id = r.request_id WHERE r.migrated_from_v1 AND r.disposition = 'EXPIRED' AND a.disposition = 'QUARANTINED'")"
+echo "note     quarantined in V1 and expired since the migration: $expired"
 compare "versions" "SELECT count(*) FROM v1_archive_datasets WHERE disposition = 'STORED'" \
     "SELECT count(*) FROM catalog_asset_versions v JOIN ingestion_requests r ON r.result_version_id = v.version_id WHERE r.migrated_from_v1"
 compare "assets" "SELECT count(*) FROM v1_archive_datasets WHERE disposition = 'STORED'" \

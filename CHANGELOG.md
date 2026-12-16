@@ -6,6 +6,8 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ### Added
 
+- Browser end-to-end test of the v2 completion scenario with Playwright (`frontend/e2e/`): ingestion, quality report, quality rules, a scheduled SQL pipeline, lineage back to the source file, export with a checked download and the audit log, run in CI against the Docker Compose package (#127).
+- v2 security tests `SecurityV2Test` (SEC-01 to SEC-07 carried over to `/api/v2`), failure drills against the Compose stack (`deploy/failure-drills.py`, run in CI), the benchmark client `v2_bench.py` and the release performance run against V1 1.0.0, recorded in `docs/testing/v2-test-report.md` (#127).
 - DataOrbit v2 Engineering Book (revision 2) in `docs/book/v2/`: v2 core-platform scope, architecture, milestones M0 to M6 and the planned v3 roadmap.
 - V2 Milestone 0 specifications in `docs/design/v2/`: module map, domain contracts and table ownership, data model, unified job state model, API, error, event and WebSocket conventions, pipeline definition schema for YAML and JSON, V1 migration strategy, and performance budgets measured on V1 (#84 to #91).
 - ADR-0007 to ADR-0016 for the v2 decisions of the book's Appendix A, entries 67 to 76, and ADR-0017 for the v2 module layout (#92).
@@ -53,6 +55,8 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 
 ### Changed
 
+- An ingestion's original file name with control characters is refused with 400; a method no `/api/v2` endpoint accepts answers 405 `METHOD_NOT_ALLOWED` as a problem document; a request that cannot reach the database during the session check answers 503 `SERVICE_UNAVAILABLE` (#127).
+- `scripts/verify-migration.sh` counts a V1 quarantine that expired after the migration as matching (#124).
 - Settings renamed for v2 (#125, specification 07, section 4): `dataorbit.upload.max-bytes` is `dataorbit.ingestion.upload.max-bytes`, `dataorbit.validation.*` is `dataorbit.formats.csv.*`, `dataorbit.classification.*` is `dataorbit.storage.classification.*`, `dataorbit.maintenance.*` is `dataorbit.execution.maintenance.*` and `dataorbit.frontend-origin` is `dataorbit.web.allowed-origin`. A V1 name found at startup stops the application before any migration and names its replacement.
 - The strict CSV validator, its conformance and dialect fixtures and its bounded-memory tests move from the V1 `validation` module into `formats` (`formats.infrastructure.validation`), unchanged (#125, specification 01, section 5).
 - CI: the backend job caches the Maven repository with a fallback key, so a `pom.xml` change restores the previous cache and downloads only new dependencies, and Maven retries with backoff when Maven Central answers HTTP 429 or 503.
