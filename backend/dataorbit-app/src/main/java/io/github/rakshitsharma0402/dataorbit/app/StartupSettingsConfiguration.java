@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-import io.github.rakshitsharma0402.dataorbit.configuration.LoopbackBindAddress;
+import io.github.rakshitsharma0402.dataorbit.configuration.BindAddress;
 import io.github.rakshitsharma0402.dataorbit.configuration.RetiredSettings;
 
 /**
@@ -20,8 +20,9 @@ class StartupSettingsConfiguration {
 
     /** Also refuses V1 setting names that v2 renamed (specification 07, section 4), before any SQL runs. */
     @Bean
-    LoopbackBindAddress loopbackBindAddress(Environment environment) {
+    BindAddress bindAddress(Environment environment) {
         RetiredSettings.requireNoneSet(environment::containsProperty);
-        return LoopbackBindAddress.parse(environment.getProperty(LoopbackBindAddress.PROPERTY));
+        return BindAddress.parse(environment.getProperty(BindAddress.PROPERTY),
+                environment.getProperty(BindAddress.TLS_PROXY), environment.getProperty(BindAddress.FORWARD_HEADERS));
     }
 }

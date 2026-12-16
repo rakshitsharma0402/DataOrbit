@@ -1,0 +1,119 @@
+# DataOrbit v2 Docker Compose package (book 7.1 to 7.4, ADR-0013). Runbook: deploy/README.md.
+#
+#   cp deploy/.env.example deploy/.env      # then edit it
+#   (create the secret files under deploy/secrets/, see deploy/README.md)
+#   docker compose -f deploy/compose.yaml --env-file deploy/.env up -d
+#
+# Only the web container publishes ports: HTTPS, and HTTP that only redirects to HTTPS. The API and
+# PostgreSQL are reachable only on the internal network. Every container runs as an unprivileged user.
+
+name: dataorbit
+
+services:
+  db:
+    image: postgres:18-alpine@sha256:87009bc01b161292f16a51068cd9513d328976f61ce71975f9eb3ecb9b7961d4
+    user: postgres
+    environment:
+      POSTGRES_USER: dataorbit
+      POSTGRES_DB: dataorbit
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    secrets: [db_password]
+    volumes:
+      - db_data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dataorbit", "-d", "dataorbit"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  api:
+    image: ${DATAORBIT_IMAGE_PREFIX:-ghcr.io/rakshitsharma0402/dataorbit}-api:${DATAORBIT_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/api/Dockerfile
+      args:
+        DATAORBIT_VERSION: ${DATAORBIT_VERSION:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/dataorbit
+      DATAORBIT_DB_PASSWORD_FILE: /run/secrets/db_password
+      DATAORBIT_WEB_ALLOWED_ORIGIN: ${DATAORBIT_PUBLIC_ORIGIN:?set DATAORBIT_PUBLIC_ORIGIN in deploy/.env}
+      DATAORBIT_SETUP_ADMIN_USERNAME: ${DATAORBIT_ADMIN_USERNAME:-admin}
+      DATAORBIT_SETUP_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      DATAORBIT_PROCESSING_DUCKDB_MEMORY_LIMIT: ${DATAORBIT_DUCKDB_MEMORY_LIMIT:-512MB}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ${DATAORBIT_LOG_FORMAT:-}
+    secrets: [db_password, admin_password]
+    volumes:
+      - storage:/var/lib/dataorbit/storage
+    read_only: true
+    # DuckDB's JDBC driver unpacks its native library into /tmp and loads it from there, so this
+    # tmpfs must allow execution; everything else on the container's file system is read-only.
+    tmpfs:
+      - /tmp:size=1g,exec,mode=1777
+    networks: [internal]
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  web:
+    image: ${DATAORBIT_IMAGE_PREFIX:-ghcr.io/rakshitsharma0402/dataorbit}-web:${DATAORBIT_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/web/Dockerfile
+      args:
+        DATAORBIT_VERSION: ${DATAORBIT_VERSION:-dev}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DATAORBIT_HOSTNAME: ${DATAORBIT_HOSTNAME:?set DATAORBIT_HOSTNAME in deploy/.env}
+      DATAORBIT_PUBLIC_ORIGIN: ${DATAORBIT_PUBLIC_ORIGIN:?set DATAORBIT_PUBLIC_ORIGIN in deploy/.env}
+      DATAORBIT_TLS: ${DATAORBIT_TLS:-internal}
+    ports:
+      - "${DATAORBIT_HTTP_BIND:-0.0.0.0}:${DATAORBIT_HTTP_PORT:-80}:8080"
+      - "${DATAORBIT_HTTPS_BIND:-0.0.0.0}:${DATAORBIT_HTTPS_PORT:-443}:8443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    networks: [internal]
+    restart: unless-stopped
+
+  # Backup, restore and verification (deploy/README.md, "Backup and restore"): the scripts of scripts/
+  # with the PostgreSQL client, the storage volume and a host directory for backup sets. Started only
+  # on demand: docker compose ... --profile tools run --rm tools backup.sh /backups
+  tools:
+    profiles: [tools]
+    image: ${DATAORBIT_IMAGE_PREFIX:-ghcr.io/rakshitsharma0402/dataorbit}-tools:${DATAORBIT_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/tools/Dockerfile
+      args:
+        DATAORBIT_VERSION: ${DATAORBIT_VERSION:-dev}
+    environment:
+      DATAORBIT_DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - storage:/var/lib/dataorbit/storage
+      - ${DATAORBIT_BACKUP_DIR:-./backups}:/backups
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  db_data: {}
+  storage: {}
+  caddy_data: {}
+  caddy_config: {}
+
+secrets:
+  db_password:
+    file: ${DATAORBIT_SECRETS_DIR:-./secrets}/db_password
+  admin_password:
+    file: ${DATAORBIT_SECRETS_DIR:-./secrets}/admin_password

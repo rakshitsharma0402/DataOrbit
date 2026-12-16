@@ -160,6 +160,40 @@ class StartupSettingsTest {
         assertThat(analysis.getAction()).contains("Fix 'server.address'");
     }
 
+    @Test
+    void theTlsProxyNeedsForwardedHeaders() {
+        assertThatThrownBy(() -> start("dataorbit.web.tls-proxy=true", "server.address=0.0.0.0",
+                "dataorbit.web.allowed-origin=https://dataorbit.test"))
+                .hasRootCauseInstanceOf(InvalidStartupSettingException.class)
+                .rootCause()
+                .satisfies(cause -> assertThat(((InvalidStartupSettingException) cause).setting())
+                        .isEqualTo("server.forward-headers-strategy"));
+    }
+
+    @Test
+    void behindTheTlsProxyTheBackendBindsEveryInterfaceAndAcceptsOnlyThePublicOrigin() throws Exception {
+        try (ConfigurableApplicationContext context = start("dataorbit.web.tls-proxy=true",
+                "server.forward-headers-strategy=native", "server.address=0.0.0.0",
+                "dataorbit.web.allowed-origin=https://dataorbit.test")) {
+            String port = context.getEnvironment().getRequiredProperty("local.server.port");
+            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();
+            java.net.URI session = java.net.URI.create("http://127.0.0.1:" + port + "/api/v2/session");
+            String body = "{\"username\":\"nobody\",\"password\":\"wrong-password\"}";
+            java.net.http.HttpResponse<String> publicOrigin = client.send(java.net.http.HttpRequest.newBuilder(session)
+                    .header("Origin", "https://dataorbit.test").header("X-Forwarded-Proto", "https")
+                    .header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            java.net.http.HttpResponse<String> otherOrigin = client.send(java.net.http.HttpRequest.newBuilder(session)
+                    .header("Origin", "http://127.0.0.1:5173").header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString());
+            // The public origin reaches the sign-in check; any other origin is refused before it.
+            assertThat(publicOrigin.statusCode()).as(publicOrigin.body()).isNotEqualTo(403);
+            assertThat(otherOrigin.statusCode()).isEqualTo(403);
+        }
+    }
+
     private static ConfigurableApplicationContext start(String... settings) {
         return TestApplication.start(settings);
     }

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Coordinated backup of DataOrbit: the PostgreSQL database and the storage root, taken together as one
-# set while the backend is stopped (handbook chapter 20, issue #69). Runbook:
+# set while the backend is stopped (handbook chapter 20, issue #69; v2: book 7.9, issue #126). It works on
+# a V1 database (the set the v2 upgrade asks for) and on a v2 one. DuckDB keeps no files between runs
+# (each session's scratch directory is deleted after use), so the database and the storage root are the
+# whole state.
+# Runbook:
 # docs/operations/backup-and-restore.md
 #
 # Usage: scripts/backup.sh <backup-parent-directory>
@@ -53,14 +57,22 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"
     echo "DataOrbit backup"
     echo "backup_time_utc: $STAMP"
     echo "dataorbit_version: $(sed -n 's:.*<revision>\(.*\)</revision>.*:\1:p' "$REPO_DIR/backend/pom.xml" | head -n 1)"
-    echo "git_commit: $(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    echo "git_commit: ${DATAORBIT_GIT_COMMIT:-$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)}"
     echo "database: ${DB_NAME} on ${DATAORBIT_DB_HOST}:${DATAORBIT_DB_PORT} as ${DATAORBIT_DB_USER}"
     echo "postgresql_server: $(db_value "$DB_NAME" "SHOW server_version")"
     echo "pg_dump: $(pg_dump --version)"
     echo "flyway_version: $(db_value "$DB_NAME" "SELECT max(version::int) FROM flyway_schema_history WHERE success")"
-    echo "classification_policy_revisions: $(db_value "$DB_NAME" "SELECT count(*) FROM classification_policies")"
     echo "storage_root: ${ROOT}"
-    echo "datasets_by_disposition: $(db_value "$DB_NAME" "SELECT coalesce(string_agg(disposition || '=' || n, ' ' ORDER BY disposition), 'none') FROM (SELECT disposition, count(*) n FROM datasets GROUP BY disposition) d")"
+    if [ "$(db_value "$DB_NAME" "SELECT to_regclass('datasets') IS NOT NULL")" = "t" ]; then
+        # A V1 database: the facts v2 compares before migrating it (specification 07, section 3).
+        echo "classification_policy_revisions: $(db_value "$DB_NAME" "SELECT count(*) FROM classification_policies")"
+        echo "datasets_by_disposition: $(db_value "$DB_NAME" "SELECT coalesce(string_agg(disposition || '=' || n, ' ' ORDER BY disposition), 'none') FROM (SELECT disposition, count(*) n FROM datasets GROUP BY disposition) d")"
+    else
+        echo "classification_policy_revisions: $(db_value "$DB_NAME" "SELECT count(*) FROM storage_classification_policies")"
+        echo "asset_versions_by_state: $(db_value "$DB_NAME" "SELECT coalesce(string_agg(state || '=' || n, ' ' ORDER BY state), 'none') FROM (SELECT state, count(*) n FROM catalog_asset_versions GROUP BY state) v")"
+        echo "ingestion_requests_by_disposition: $(db_value "$DB_NAME" "SELECT coalesce(string_agg(disposition || '=' || n, ' ' ORDER BY disposition), 'none') FROM (SELECT disposition, count(*) n FROM ingestion_requests GROUP BY disposition) r")"
+        echo "completed_exports: $(db_value "$DB_NAME" "SELECT count(*) FROM delivery_exports WHERE state = 'COMPLETED'")"
+    fi
     echo "files_in_storage_root: $(find "$ROOT" -type f | wc -l | tr -d ' ')"
 } >"$OUT/manifest.txt"
 

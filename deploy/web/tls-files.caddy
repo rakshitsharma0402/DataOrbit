@@ -1,0 +1,2 @@
+# A certificate and private key supplied as Compose secrets (PEM files).
+tls /run/secrets/tls_certificate /run/secrets/tls_private_key

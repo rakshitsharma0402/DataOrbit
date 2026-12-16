@@ -1,0 +1,62 @@
+# DataOrbit TLS reverse proxy (ADR-0013). Settings come from the environment (deploy/.env):
+#   DATAORBIT_HOSTNAME       the name (or IP) clients use, for the certificate
+#   DATAORBIT_PUBLIC_ORIGIN  https://<hostname>[:<port>] as browsers see it; HTTP redirects here
+#   DATAORBIT_TLS            internal (Caddy's own CA, for a private network) or files (a certificate
+#                            and key supplied as the tls_certificate and tls_private_key secrets)
+{
+	admin off
+	persist_config off
+	http_port 8080
+	https_port 8443
+	# Plain HTTP only redirects (below), to the public HTTPS origin, whatever port it is published on.
+	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Every plain-HTTP request is redirected to HTTPS; nothing is served without TLS.
+http://:8080 {
+	redir {$DATAORBIT_PUBLIC_ORIGIN}{uri} 308
+}
+
+# Container health only, on the loopback interface inside the container (never published).
+http://127.0.0.1:8081 {
+	respond /healthz 200
+}
+
+https://{$DATAORBIT_HOSTNAME}:8443 {
+	import /etc/caddy/tls-{$DATAORBIT_TLS}.caddy
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# The API, its live-update WebSocket and the health and metrics endpoints. Caddy adds
+	# X-Forwarded-For, -Proto and -Host; the backend trusts them only from the container network.
+	# Uploads stream through without a size limit here: the backend enforces its own.
+	@api path /api/v2 /api/v2/* /actuator/health /actuator/health/* /actuator/metrics /actuator/metrics/*
+	handle @api {
+		reverse_proxy api:8080 {
+			flush_interval -1
+		}
+	}
+
+	# /api/v1 is retired: the backend answers 410 for it, so forward it too.
+	handle /api/v1/* {
+		reverse_proxy api:8080
+	}
+
+	# The web application: static files, and index.html for client-side routes.
+	handle {
+		encode zstd gzip
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

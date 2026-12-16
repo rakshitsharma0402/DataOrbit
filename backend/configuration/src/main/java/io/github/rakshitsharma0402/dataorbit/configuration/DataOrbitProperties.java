@@ -14,21 +14,24 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * settings have their own records, such as {@link StorageProperties} for {@code dataorbit.storage.*}.
  *
  * @param allowedOrigin the one browser origin the backend accepts (CORS), for example
- *     {@code http://localhost:5173}. It must use http or https, point at a loopback host, and have no
- *     path, query, fragment or user information.
+ *     {@code http://localhost:5173}. It must have no path, query, fragment or user information. Run
+ *     directly, it must use http or https and point at a loopback host; behind the TLS proxy it is the
+ *     public origin of the deployment and must use https.
+ * @param tlsProxy whether the TLS reverse proxy of the Docker Compose package is in front
+ *     ({@code dataorbit.web.tls-proxy}, ADR-0013; see {@link BindAddress})
  */
 @ConfigurationProperties(prefix = "dataorbit.web")
-public record DataOrbitProperties(URI allowedOrigin) {
+public record DataOrbitProperties(URI allowedOrigin, boolean tlsProxy) {
 
     static final String ALLOWED_ORIGIN = "dataorbit.web.allowed-origin";
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
     public DataOrbitProperties {
-        validateFrontendOrigin(allowedOrigin);
+        validateFrontendOrigin(allowedOrigin, tlsProxy);
     }
 
-    private static void validateFrontendOrigin(URI origin) {
+    private static void validateFrontendOrigin(URI origin, boolean tlsProxy) {
         if (origin == null) {
             throw new InvalidStartupSettingException(
                     ALLOWED_ORIGIN, "is required, for example http://localhost:5173");
@@ -38,7 +41,12 @@ public record DataOrbitProperties(URI allowedOrigin) {
             throw new InvalidStartupSettingException(ALLOWED_ORIGIN, "must use http or https");
         }
         String host = origin.getHost();
-        if (host == null || !LOOPBACK_HOSTS.contains(host.toLowerCase(Locale.ROOT))) {
+        if (tlsProxy) {
+            if (!scheme.equalsIgnoreCase("https") || host == null) {
+                throw new InvalidStartupSettingException(
+                        ALLOWED_ORIGIN, "must be an https origin when the TLS proxy is in front");
+            }
+        } else if (host == null || !LOOPBACK_HOSTS.contains(host.toLowerCase(Locale.ROOT))) {
             throw new InvalidStartupSettingException(
                     ALLOWED_ORIGIN, "must point at localhost, 127.0.0.1 or [::1]");
         }
