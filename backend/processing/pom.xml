@@ -52,7 +52,7 @@
     <build>
         <plugins>
             <!--
-              Two test runs, as in validation and formats: default-test without the bounded-memory
+              Two test runs, as in formats: default-test without the bounded-memory
               tests, and bounded-memory with only those, in a JVM capped at 64 MiB of heap.
             -->
             <plugin>
@@ -80,7 +80,7 @@
             </plugin>
             <!--
               Dependency direction (docs/design/v2/01-module-map.md, section 4).
-              Allowed DataOrbit modules: kernel, storage-api, formats, validation (through formats, until M6).
+              Allowed DataOrbit modules: kernel, storage-api, formats.
               Every other DataOrbit module is banned, directly or transitively, in any scope, so the list
               includes the modules that the allowed ones depend on.
             -->
@@ -96,7 +96,7 @@
                         <configuration>
                             <rules>
                                 <bannedDependencies>
-                                    <message>processing may depend only on these DataOrbit modules: kernel, storage-api, formats, validation. See docs/design/v2/01-module-map.md.</message>
+                                    <message>processing may depend only on these DataOrbit modules: kernel, storage-api, formats. See docs/design/v2/01-module-map.md.</message>
                                     <excludes>
                                         <exclude>${project.groupId}:*</exclude>
                                     </excludes>
@@ -104,7 +104,6 @@
                                         <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:storage-api</include>
                                         <include>${project.groupId}:formats</include>
-                                        <include>${project.groupId}:validation</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>

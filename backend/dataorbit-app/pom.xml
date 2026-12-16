@@ -12,16 +12,12 @@
 
     <artifactId>dataorbit-app</artifactId>
     <name>DataOrbit Application</name>
-    <description>Executable entry point, REST adapters, dependency composition and concrete database adapters.</description>
+    <description>Executable entry point and bean wiring of every module.</description>
 
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>storage-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>status</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -33,19 +29,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>validation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
             <artifactId>storage-local</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>ingestion</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>workflow</artifactId>
         </dependency>
         <!-- V2 modules (docs/design/v2/01-module-map.md): the assembly depends on all of them. -->
         <dependency>
@@ -144,8 +132,8 @@
     <build>
         <plugins>
             <!--
-              The large-file test (@Tag("large-file"), issue #68) never runs in the default test run.
-              It is opt-in through the large-file profile below.
+              The large-file tests (@Tag("large-file-v2")) never run in the default test run. They are
+              opt-in through the large-file profile below.
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -154,14 +142,14 @@
                     <execution>
                         <id>default-test</id>
                         <configuration>
-                            <excludedGroups>large-file,large-file-v2</excludedGroups>
+                            <excludedGroups>large-file-v2</excludedGroups>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
             <!--
               Dependency direction (handbook chapter 05).
-              Allowed DataOrbit modules: all (it is the assembly): the nine V1 modules and the V2 modules of docs/design/v2/01-module-map.md.
+              Allowed DataOrbit modules: all (it is the assembly): the modules of docs/design/v2/01-module-map.md.
               Every other DataOrbit module is banned, directly or transitively, in any scope.
             -->
             <plugin>
@@ -182,13 +170,10 @@
                                     </excludes>
                                     <includes>
                                         <include>${project.groupId}:storage-api</include>
-                                        <include>${project.groupId}:status</include>
                                         <include>${project.groupId}:configuration</include>
                                         <include>${project.groupId}:classification</include>
-                                        <include>${project.groupId}:validation</include>
                                         <include>${project.groupId}:storage-local</include>
                                         <include>${project.groupId}:ingestion</include>
-                                        <include>${project.groupId}:workflow</include>
                                         <include>${project.groupId}:kernel</include>
                                         <include>${project.groupId}:identity</include>
                                         <include>${project.groupId}:execution</include>
@@ -233,10 +218,9 @@
     <profiles>
         <!--
           mvn -f backend/pom.xml -P large-file verify
-          Adds a test run with only the V1 large-file test, in a JVM capped at 128 MiB of heap: a
-          250 MB upload, Execute and download that completes there cannot have been buffered whole.
-          A second run takes the v2 ingestion path (V2LargeFileIngestionTest, specification 08) in a
-          JVM capped at 256 MiB.
+          Adds a test run with only the 250 MB tests (V2LargeFileIngestionTest and
+          V2LargeFilePipelineTest, specification 08) in a JVM capped at 256 MiB of heap: an ingestion
+          and download that completes there cannot have been buffered whole.
         -->
         <profile>
             <id>large-file</id>
@@ -246,16 +230,6 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-surefire-plugin</artifactId>
                         <executions>
-                            <execution>
-                                <id>large-file</id>
-                                <goals>
-                                    <goal>test</goal>
-                                </goals>
-                                <configuration>
-                                    <groups>large-file</groups>
-                                    <argLine>-Xmx128m</argLine>
-                                </configuration>
-                            </execution>
                             <execution>
                                 <id>large-file-v2</id>
                                 <goals>

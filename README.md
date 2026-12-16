@@ -2,7 +2,7 @@
 
 An intelligent CSV data-management and tiered-storage system. DataOrbit V1 accepts analytical CSV files in a browser, validates them strictly, classifies valid datasets into simulated **HOT / WARM / COLD** storage tiers by exact byte size, quarantines invalid files for seven days, and keeps an auditable history of everything that happened.
 
-> **Status:** V1 is complete and released as [`v1.0.0`](https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0). All seven milestones are closed, with their acceptance evidence recorded in [`docs/testing/v1-test-report.md`](docs/testing/v1-test-report.md). V2, the core data platform, is in planning: see the [v2 engineering book](docs/book/v2/DataOrbit-v2-Engineering-Book.md).
+> **Status:** V1 is complete and released as [`v1.0.0`](https://github.com/rakshitsharma0402/DataOrbit/releases/tag/v1.0.0). V2, the core data platform, is in its last milestone (M6): `/api/v1` and the V1 screens have been retired on `main`, so the V1 API and screen instructions below describe `v1.0.0` only. This README is rewritten for v2 before `v2.0.0`. See the [v2 engineering book](docs/book/v2/DataOrbit-v2-Engineering-Book.md) and the [v2 test report](docs/testing/v2-test-report.md).
 
 ## What V1 delivers
 

@@ -5,9 +5,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 import io.github.rakshitsharma0402.dataorbit.configuration.LoopbackBindAddress;
+import io.github.rakshitsharma0402.dataorbit.configuration.RetiredSettings;
 
 /**
- * Validates startup settings that belong to Spring Boot rather than to {@code dataorbit.*}.
+ * Validates startup settings that belong to Spring Boot rather than to {@code dataorbit.*}, and refuses
+ * retired V1 setting names.
  *
  * <p>Spring creates this bean while the application context refreshes. That happens before the
  * embedded web server starts accepting connections, so an invalid bind address stops the
@@ -16,8 +18,10 @@ import io.github.rakshitsharma0402.dataorbit.configuration.LoopbackBindAddress;
 @Configuration(proxyBeanMethods = false)
 class StartupSettingsConfiguration {
 
+    /** Also refuses V1 setting names that v2 renamed (specification 07, section 4), before any SQL runs. */
     @Bean
     LoopbackBindAddress loopbackBindAddress(Environment environment) {
+        RetiredSettings.requireNoneSet(environment::containsProperty);
         return LoopbackBindAddress.parse(environment.getProperty(LoopbackBindAddress.PROPERTY));
     }
 }

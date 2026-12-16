@@ -2,7 +2,7 @@
   "name": "dataorbit-frontend",
   "private": true,
   "version": "1.0.0",
-  "description": "DataOrbit browser UI: the v2 web application and the V1 screens under /v1.",
+  "description": "DataOrbit browser UI: the v2 web application.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -17,7 +17,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@xyflow/react": "13.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

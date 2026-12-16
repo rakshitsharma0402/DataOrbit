@@ -1,5 +1,7 @@
 # Security and log-hygiene review
 
+> **V1 record.** This review covers V1 and is kept as history. `SecurityEndToEndTest` drove `/api/v1`, which was retired in v2 M6 (#125); the v2 security review and its tests are recorded in [the v2 test report](v2-test-report.md).
+
 Review of DataOrbit V1 against handbook chapter 17 (localhost security and defensive defaults), for issue #70, on 2026-12-05 at version 0.1.0. Every claim below has an automated test; the end-to-end ones are in `SecurityEndToEndTest` (`dataorbit-app`), which runs the real application over HTTP on a temporary schema and storage root in every CI build.
 
 ## Claims and evidence

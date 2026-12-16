@@ -133,7 +133,7 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 | `classification` | `storage-api` | none |
 | `identity` | `kernel`, `configuration` | none |
 | `catalog` | `kernel`, `storage-api`, `execution`, `formats` | `validation` |
-| `formats` | `kernel`, `storage-api`, `validation` (V1, until M6; see section 5) | none |
+| `formats` | `kernel`, `storage-api` (the V1 `validation` code merged in M6; see section 5) | none |
 | `quality` | `kernel`, `formats` | `storage-api` |
 | `execution` | `kernel` | none |
 | `extensions` | `kernel`, `storage-api` | none |
@@ -149,7 +149,7 @@ Each row gives the `<includes>` list of the module's `enforce-module-direction` 
 
 `catalog` depends on `formats` so that a version uploaded directly to an asset (M2, #104) is checked and its schema registered in the same request. `formats` does not depend on `catalog`: it knows asset and version IDs only as values, and its tables reference the catalog's version rows by foreign key, which the catalog's migration adds after both tables exist. M3 ingestion builds on the same `formats` commands.
 
-The v2 ingestion contracts (M3) live in the `api` package of `ingestion` beside the V1 upload service, which stays in the module's root package until M6. `ingestion` depends on the V1 `status` module only as an optional dependency, so `web` uses the v2 contracts without reaching `status`.
+The v2 ingestion contracts (M3) live in the `api` package of `ingestion`. The V1 upload service, which stayed in the module's root package with an optional dependency on `status`, was removed in M6 with `/api/v1`.
 
 Example for `quality`:
 
@@ -182,7 +182,7 @@ Domain modules that need settings define their own settings record (for example 
 | `workflow` | `execution` and `ingestion` (replaced) | Job claiming, state transitions, retry, startup reconciliation and the maintenance service go to `execution`. The validate, classify and store steps become the ingestion job handler in `ingestion`. |
 | `dataorbit-app` | `dataorbit-app` (kept, slimmed), `web`, domain modules | Controllers, the error handler and CORS move to `web`. The `Jdbc*` adapters move to the modules that own their tables. Runtime ownership (ADR-0002) moves to `execution` (it fences job claims). Flyway configuration stays; migrations move to their owners (document 02). |
 
-Every one of the nine V1 modules has a destination; none is dropped without a successor.
+Every one of the nine V1 modules has a destination; none is dropped without a successor. M6 completed the moves: `status` and `workflow` were removed with `/api/v1` (their v2 successors had replaced them since M3), and the `validation` code, fixtures and tests now live in `formats` (`formats.infrastructure.validation`).
 
 ## 6. How the boundaries are checked
 

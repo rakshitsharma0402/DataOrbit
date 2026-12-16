@@ -10,11 +10,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param hotMaxBytes the largest HOT size, at least 0 (default 10,000,000)
  * @param warmMaxBytes the largest WARM size, greater than {@code hotMaxBytes} (default 100,000,000)
  */
-@ConfigurationProperties(prefix = "dataorbit.classification")
+@ConfigurationProperties(prefix = "dataorbit.storage.classification")
 public record ClassificationProperties(Long hotMaxBytes, Long warmMaxBytes) {
 
-    static final String HOT_MAX_BYTES = "dataorbit.classification.hot-max-bytes";
-    static final String WARM_MAX_BYTES = "dataorbit.classification.warm-max-bytes";
+    static final String HOT_MAX_BYTES = "dataorbit.storage.classification.hot-max-bytes";
+    static final String WARM_MAX_BYTES = "dataorbit.storage.classification.warm-max-bytes";
 
     public ClassificationProperties {
         NumericSetting.requireNotNegative(HOT_MAX_BYTES, hotMaxBytes);

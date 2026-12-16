@@ -28,13 +28,10 @@
 
     <modules>
         <module>storage-api</module>
-        <module>status</module>
         <module>configuration</module>
         <module>classification</module>
-        <module>validation</module>
         <module>storage-local</module>
         <module>ingestion</module>
-        <module>workflow</module>
         <!-- V2 modules (docs/design/v2/01-module-map.md). They are built beside the V1 modules until each
              V1 module is replaced in the milestone that specification 01, section 5 names. -->
         <module>kernel</module>
@@ -69,9 +66,9 @@
         <!-- Framework version. Spring Boot 4.2 supports Java 17 to 27. -->
         <spring-boot.version>4.2.0</spring-boot.version>
 
-        <!-- CSV parser selected by the conformance experiment (ADR-0004). Used by validation and by the
-             formats CSV record reader.
-             Re-run the validation conformance suite on every upgrade. -->
+        <!-- CSV parser selected by the conformance experiment (ADR-0004). Used by the formats CSV
+             validator and record reader.
+             Re-run the CSV conformance suite on every upgrade. -->
         <fastcsv.version>4.4.1</fastcsv.version>
 
         <!-- Embedded DuckDB (ADR-0009), in processing only: the Parquet format provider (M2) and pipeline
@@ -139,11 +136,6 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>status</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
                 <artifactId>configuration</artifactId>
                 <version>${revision}</version>
             </dependency>
@@ -154,22 +146,12 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>validation</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
                 <artifactId>storage-local</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>ingestion</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
-                <artifactId>workflow</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

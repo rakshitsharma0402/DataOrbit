@@ -11,7 +11,6 @@ export const en = {
   'nav.members': 'Members',
   'nav.catalog': 'Catalog',
   'nav.admin': 'Administration',
-  'nav.v1': 'Uploads (V1)',
   'workspace.switcher': 'Workspace',
   'account.menu': 'Account menu for {name}',
   'account.signOut': 'Sign out',

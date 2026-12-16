@@ -19,6 +19,7 @@ import io.github.rakshitsharma0402.dataorbit.kernel.api.IdempotencyStore;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.ApiSecurityFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.CorrelationIdFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.IdempotencyFilter;
+import io.github.rakshitsharma0402.dataorbit.web.infrastructure.RetiredApiFilter;
 import io.github.rakshitsharma0402.dataorbit.web.infrastructure.StrictJsonHttpMessageConverter;
 
 /**
@@ -34,6 +35,15 @@ class WebFoundationConfiguration implements WebMvcConfigurer {
     FilterRegistrationBean<CorrelationIdFilter> correlationIdFilter() {
         FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(new CorrelationIdFilter());
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
+    }
+
+    /** /api/v1 is retired: 410 API_VERSION_RETIRED for every request to it (ADR-0011). */
+    @Bean
+    FilterRegistrationBean<RetiredApiFilter> retiredApiFilter() {
+        FilterRegistrationBean<RetiredApiFilter> registration = new FilterRegistrationBean<>(new RetiredApiFilter());
+        registration.addUrlPatterns("/api/v1", "/api/v1/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }
 
@@ -59,7 +69,7 @@ class WebFoundationConfiguration implements WebMvcConfigurer {
 
     /** The configured browser origin without a trailing slash, as browsers send it. */
     static String origin(DataOrbitProperties properties) {
-        String origin = properties.frontendOrigin().toString();
+        String origin = properties.allowedOrigin().toString();
         return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
     }
 

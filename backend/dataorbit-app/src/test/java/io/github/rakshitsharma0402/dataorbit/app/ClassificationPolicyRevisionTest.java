@@ -24,7 +24,7 @@ class ClassificationPolicyRevisionTest {
 
     private static final String[] DEFAULTS = {};
     private static final String[] RAISED = {
-        "dataorbit.classification.hot-max-bytes=20000000", "dataorbit.classification.warm-max-bytes=200000000"
+        "dataorbit.storage.classification.hot-max-bytes=20000000", "dataorbit.storage.classification.warm-max-bytes=200000000"
     };
 
     @Test

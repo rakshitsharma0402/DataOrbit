@@ -164,7 +164,7 @@ Settings with defaults (each validated at startup; a bad value fails startup wit
 | `dataorbit.identity.password-hash-iterations` | `600000` | PBKDF2-HMAC-SHA256 iterations for new password hashes (at least 100,000) |
 | `dataorbit.outbox.poll-interval` | `250ms` | Longest wait before a committed event reaches listeners and live updates when the wake-up after its commit is missed |
 | `dataorbit.outbox.retention` | `7d` | How long delivered events stay in `platform_outbox` for diagnosis |
-| `dataorbit.catalog.deletion-retention` | `7d` | How long a deleted asset version keeps its content before the purge task removes it (1 hour to 365 days). The purge runs on the maintenance thread every `dataorbit.maintenance.interval` |
+| `dataorbit.catalog.deletion-retention` | `7d` | How long a deleted asset version keeps its content before the purge task removes it (1 hour to 365 days). The purge runs on the maintenance thread every `dataorbit.execution.maintenance.interval` |
 | `dataorbit.processing.work-directory` | `<storage root>/work/processing` | Absolute directory for DuckDB's scratch files (a spooled Parquet input, pipeline run tables and spill files), deleted after each use |
 | `dataorbit.processing.duckdb-memory-limit` | `256MB` | DuckDB's memory limit, outside the Java heap |
 | `dataorbit.processing.duckdb-threads` | `2` | DuckDB worker threads (1 to 64) |

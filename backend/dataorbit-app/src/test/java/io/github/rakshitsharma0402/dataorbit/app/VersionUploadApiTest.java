@@ -35,7 +35,7 @@ class VersionUploadApiTest {
 
     @BeforeAll
     static void start() throws Exception {
-        api = V2Api.start("--dataorbit.upload.max-bytes=100000");
+        api = V2Api.start("--dataorbit.ingestion.upload.max-bytes=100000");
         admin = api.admin();
         workspace = api.defaultWorkspace();
     }

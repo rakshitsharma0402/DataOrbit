@@ -10,7 +10,7 @@ import org.springframework.core.env.Environment;
 
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.OwnershipWatch;
 import io.github.rakshitsharma0402.dataorbit.execution.infrastructure.RuntimeOwnership;
-import io.github.rakshitsharma0402.dataorbit.status.ApplicationRunId;
+import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 
 /**
  * Takes exclusive runtime ownership at startup (ADR-0002).
@@ -42,15 +42,10 @@ class RuntimeOwnershipConfiguration {
 
     /** The run ID in the kernel's type: runtime ownership belongs to {@code execution} (specification 01, section 5). */
     @Bean
-    io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId kernelApplicationRunId(RuntimeOwnership ownership) {
+    ApplicationRunId kernelApplicationRunId(RuntimeOwnership ownership) {
         return ownership.runId();
     }
 
-    /** The same run ID in the V1 type, for the V1 modules until they retire in M6. */
-    @Bean
-    ApplicationRunId applicationRunId(io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId runId) {
-        return new ApplicationRunId(runId.value());
-    }
 
     @Bean(destroyMethod = "close")
     OwnershipWatch ownershipWatch(RuntimeOwnership ownership, ConfigurableApplicationContext context) {
