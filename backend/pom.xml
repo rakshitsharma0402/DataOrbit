@@ -82,13 +82,18 @@
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
 
         <!-- Embedded Tomcat, newer than the 11.0.27 that Spring Boot 4.2.0 manages: 11.0.29 fixes the
-             advisories of 2026-11-13 (docs/testing/security-review.md). Remove this override once a
-             Spring Boot release manages 11.0.29 or later. -->
-        <tomcat.version>11.0.29</tomcat.version>
+             advisories of 2026-11-13 (docs/testing/security-review.md); 11.0.30 is the latest patch
+             release at the v2 release. Remove this override once a Spring Boot release manages
+             11.0.30 or later. -->
+        <tomcat.version>11.0.30</tomcat.version>
+
+        <!-- PostgreSQL JDBC driver, one patch release newer than the 42.7.14 that Spring Boot 4.2.0
+             manages (latest at the v2 release). Remove once Spring Boot manages 42.7.15 or later. -->
+        <postgresql.version>42.7.15</postgresql.version>
 
         <!-- OpenAPI 3.1 document generated from the /api/v2 controllers (specification 05, section 7;
              agreed in M1). Used by web only. -->
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
 
         <!-- Plugin versions, pinned for reproducible builds. -->
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -117,6 +122,11 @@
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-websocket</artifactId>
                 <version>${tomcat.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.version}</version>
             </dependency>
 
             <!-- Versions of Spring Boot and every library it manages (imported BOM). -->
