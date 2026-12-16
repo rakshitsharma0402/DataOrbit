@@ -62,7 +62,8 @@ class ReviewAndProgressTest {
             assertThat(progress).isNotEmpty().allSatisfy(p -> assertThat(p).contains("\"workspaceId\":\"" + workspace + "\""));
             // Each byte pass reports its measured share; step changes carry no percentage.
             assertThat(progress).anySatisfy(p -> assertThat(p).contains("\"step\":\"VALIDATING\"", "\"percent\":100"));
-            assertThat(progress).anySatisfy(p -> assertThat(p).contains("\"step\":\"EVALUATING_QUALITY\"", "\"percent\":100"));
+            // CSV is validated, profiled and checked against the quality rules in one pass.
+            assertThat(progress).noneSatisfy(p -> assertThat(p).contains("\"step\":\"EVALUATING_QUALITY\""));
             assertThat(progress).anySatisfy(p -> assertThat(p).contains("\"step\":\"STORING\"", "\"percent\":100"));
             assertThat(progress).anySatisfy(p -> assertThat(p).contains("\"step\":\"CLASSIFYING\"").doesNotContain("percent"));
             for (String p : progress) {

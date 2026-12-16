@@ -165,34 +165,56 @@ public final class CsvFormatProvider implements DataFormatProvider {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public FormatReport validate(InputStream content, FormatOptions options) throws IOException {
+        return validate(content, options, null);
+    }
+
+    @Override
+    public boolean readsRecordsWhileValidating() {
+        return true;
+    }
+
+    /**
+     * One pass: the strict validator decodes each record once; the schema and, when asked, the record
+     * consumer see the same decoded fields. A record whose field count differs from the header is
+     * neither typed nor handed on (the file is invalid then).
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public FormatReport validate(InputStream content, FormatOptions options,
+            io.github.rakshitsharma0402.dataorbit.formats.api.FieldSink records) throws IOException {
         Objects.requireNonNull(content, "content");
         CsvDialect dialect = dialect(options);
         SchemaBuilder schema = new SchemaBuilder();
         String[][] header = new String[1][];
-        Set<String>[] names = new Set[1];
+        List<String>[] headerList = new List[1];
+        int[][] positions = new int[1][];
         ValidationResult result = StrictCsvFileValidator.validateStream(policy, UUID.randomUUID(), content, dialect,
                 (line, fields) -> {
                     if (header[0] == null) {
                         header[0] = fields.toArray(String[]::new);
-                        for (String name : header[0]) {
-                            schema.field(name);
+                        headerList[0] = List.of(header[0]);
+                        positions[0] = new int[header[0].length];
+                        for (int i = 0; i < header[0].length; i++) {
+                            positions[0][i] = schema.field(header[0][i]);
                         }
-                        names[0] = new java.util.HashSet<>(java.util.Arrays.asList(header[0]));
                         return;
                     }
                     if (fields.size() == header[0].length) {
                         for (int i = 0; i < fields.size(); i++) {
-                            schema.textValue(header[0][i], fields.get(i));
+                            schema.textValueAt(positions[0][i], fields.get(i));
                         }
-                        schema.endRecord(names[0]);
+                        // Every header name has a value, so no field becomes nullable by absence.
+                        schema.endFullRecord();
+                        if (records != null) {
+                            records.record(line, headerList[0], fields);
+                        }
                     }
                 });
         List<FormatIssue> issues = result.issues().stream().map(CsvFormatProvider::issue).toList();
         boolean valid = result.outcome() == ValidationOutcome.VALID;
-        long records = schema.records();
-        return new FormatReport(valid, issues, result.issuesTruncated(), records,
+        long recordCount = schema.records();
+        return new FormatReport(valid, issues, result.issuesTruncated(), recordCount,
                 valid ? Optional.of(schema.build()) : Optional.empty());
     }
 

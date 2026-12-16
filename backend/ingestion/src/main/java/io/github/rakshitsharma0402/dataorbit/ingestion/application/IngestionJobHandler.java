@@ -75,7 +75,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The ingestion job (specification 02, section 2.5): validate the staged bytes with their format;
- * for a valid file, evaluate the asset's quality rules and profile it in a second streaming pass;
+ * for a valid file, evaluate the asset's quality rules and profile it (in the validation pass for CSV,
+ * in a second streaming pass for the other formats);
  * then copy the bytes, verified, to the attempt's asset version object or, for an invalid file, to the
  * attempt's quarantine artifact. All reads and writes happen outside any transaction; one finalize
  * transaction, run by execution together with the job's T5, registers the asset (when new), schema,
@@ -163,9 +164,15 @@ public final class IngestionJobHandler implements JobHandler {
         if (!run.step(VALIDATING)) {
             return JobOutcome.stopped();
         }
+        // A provider that reads records while it validates (CSV) feeds the quality rules and the profile
+        // in the same pass; the evaluation counts only if the file turns out valid.
+        QualityEvaluator.Session fused = provider.readsRecordsWhileValidating()
+                ? quality.start(context, request.newAsset() ? null : request.assetId())
+                : null;
         FormatReport report;
         try {
-            report = provider.validate(openStaged(record, run), options);
+            report = fused == null ? provider.validate(openStaged(record, run), options)
+                    : provider.validate(openStaged(record, run), options, fused);
         } catch (AttemptStream.StopRequested e) {
             return JobOutcome.stopped();
         } catch (IOException e) {
@@ -174,30 +181,36 @@ public final class IngestionJobHandler implements JobHandler {
         if (run.stopRequested().isPresent()) {
             return JobOutcome.stopped();
         }
-        return report.valid() ? store(run, record, provider, options, report) : quarantine(run, record, report);
+        if (!report.valid()) {
+            return quarantine(run, record, report);
+        }
+        return store(run, record, provider, options, report, fused == null ? null : fused.finish());
     }
 
     private JobOutcome store(JobRun run, IngestionRecord record, DataFormatProvider provider, FormatOptions options,
-            FormatReport report) {
+            FormatReport report, QualityEvaluation fusedEvaluation) {
         WorkspaceContext context = run.context();
         IngestionView request = record.view();
-        // Region 1, second pass: the asset's current rules and the profile, still before any write.
-        if (!run.step(EVALUATING_QUALITY)) {
-            return JobOutcome.stopped();
+        QualityEvaluation evaluation = fusedEvaluation;
+        if (evaluation == null) {
+            // Region 1, second pass: the asset's current rules and the profile, still before any write.
+            if (!run.step(EVALUATING_QUALITY)) {
+                return JobOutcome.stopped();
+            }
+            try {
+                evaluation = quality.evaluate(context, request.newAsset() ? null : request.assetId(),
+                        provider.openReader(openStaged(record, run), options));
+            } catch (AttemptStream.StopRequested e) {
+                return JobOutcome.stopped();
+            } catch (IOException e) {
+                return JobOutcome.failed("STAGED_READ_FAILED", "The staged content could not be read.", true);
+            } catch (FormatException e) {
+                // The file validated a moment ago; reading it again as records must not fail.
+                return JobOutcome.failed("QUALITY_EVALUATION_FAILED",
+                        "The content could not be read again for quality evaluation.", false);
+            }
         }
-        QualityEvaluation evaluation;
-        try {
-            evaluation = quality.evaluate(context, request.newAsset() ? null : request.assetId(),
-                    provider.openReader(openStaged(record, run), options));
-        } catch (AttemptStream.StopRequested e) {
-            return JobOutcome.stopped();
-        } catch (IOException e) {
-            return JobOutcome.failed("STAGED_READ_FAILED", "The staged content could not be read.", true);
-        } catch (FormatException e) {
-            // The file validated a moment ago; reading it again as records must not fail.
-            return JobOutcome.failed("QUALITY_EVALUATION_FAILED",
-                    "The content could not be read again for quality evaluation.", false);
-        }
+        QualityEvaluation finalEvaluation = evaluation;
         if (!run.step(CLASSIFYING)) {
             return JobOutcome.stopped();
         }
@@ -231,7 +244,7 @@ public final class IngestionJobHandler implements JobHandler {
                             versionId.value(), schema.schemaId());
                 }
             }
-            ReportView qualityReport = quality.record(context, versionId, run.job().jobId(), evaluation);
+            ReportView qualityReport = quality.record(context, versionId, run.job().jobId(), finalEvaluation);
             lineage.record(context, List.of(NewLineageEdge.ingested(
                     IngestionRules.sourceLabel(request.connectorId(), request.originalFilename()), versionId,
                     run.job().jobId())));

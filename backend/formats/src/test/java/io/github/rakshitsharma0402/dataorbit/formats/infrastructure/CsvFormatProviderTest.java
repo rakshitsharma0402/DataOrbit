@@ -122,6 +122,14 @@ class CsvFormatProviderTest {
         return records;
     }
 
+    private static DataRecord record(long line, List<String> names, List<String> values) {
+        java.util.LinkedHashMap<String, Object> map = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < names.size(); i++) {
+            map.put(names.get(i), values.get(i));
+        }
+        return new DataRecord(line, map);
+    }
+
     private static ByteArrayInputStream stream(String text) {
         return new ByteArrayInputStream(bytes(text));
     }
@@ -130,4 +138,35 @@ class CsvFormatProviderTest {
         return text.getBytes(StandardCharsets.UTF_8);
     }
 
+
+    @Test
+    void validationHandsOnTheSameRecordsAsTheReaderInOnePass() throws IOException {
+        String text = "\uFEFF# exported\n# by a tool\n\nid;name;note\n1;Ada;\"two\nlines\"\n\n2;Grace;\n3;\"Lin; Yu\";x\n";
+        Map<String, String> declared = Map.of("delimiter", ";", "comments", "hash");
+        List<DataRecord> fused = new ArrayList<>();
+        FormatReport report = csv.validate(stream(text), csv.options(declared), (line, names, values) -> fused.add(record(line, names, values)));
+
+        List<DataRecord> read = new ArrayList<>();
+        try (RecordReader reader = csv.openReader(stream(text), csv.options(declared))) {
+            Optional<DataRecord> next;
+            while ((next = reader.next()).isPresent()) {
+                read.add(next.get());
+            }
+        }
+        assertThat(csv.readsRecordsWhileValidating()).isTrue();
+        assertThat(report.valid()).isTrue();
+        assertThat(report.records()).isEqualTo(3);
+        assertThat(fused).isEqualTo(read).hasSize(3);
+        assertThat(fused.get(0).values()).containsExactly(Map.entry("id", "1"), Map.entry("name", "Ada"),
+                Map.entry("note", "two\nlines"));
+    }
+
+    @Test
+    void anInvalidFileIsReportedWhateverTheConsumerSaw() throws IOException {
+        List<DataRecord> fused = new ArrayList<>();
+        FormatReport report = csv.validate(stream("a,b\n1,2\n3\n"), csv.options(Map.of()),
+                (line, names, values) -> fused.add(record(line, names, values)));
+        assertThat(report.valid()).isFalse();
+        assertThat(fused).extracting(DataRecord::line).containsExactly(2L);
+    }
 }

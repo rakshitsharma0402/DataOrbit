@@ -12,6 +12,13 @@ final class ColumnStats {
     private final String name;
     private long nonEmpty;
     private boolean numeric = true;
+    // Extremes while every value so far was a plain decimal (FieldSlot.isPlain): compared without
+    // allocation. Once another number arrives they move to numberMin and numberMax.
+    private boolean plainExtremes;
+    private long minUnscaled;
+    private int minScale;
+    private long maxUnscaled;
+    private int maxScale;
     private BigDecimal numberMin;
     private BigDecimal numberMax;
     private String textMin;
@@ -27,14 +34,10 @@ final class ColumnStats {
         }
         nonEmpty++;
         if (numeric) {
-            BigDecimal number = slot.number();
-            if (number == null) {
-                numeric = false;
-                numberMin = null;
-                numberMax = null;
+            if (slot.isPlain() && (plainExtremes || numberMin == null)) {
+                acceptPlain(slot.unscaled(), slot.scale());
             } else {
-                numberMin = numberMin == null || number.compareTo(numberMin) < 0 ? number : numberMin;
-                numberMax = numberMax == null || number.compareTo(numberMax) > 0 ? number : numberMax;
+                acceptNumber(slot.number());
             }
         }
         String text = slot.text();
@@ -47,7 +50,65 @@ final class ColumnStats {
         }
     }
 
+    private void acceptPlain(long unscaled, int scale) {
+        if (!plainExtremes) {
+            plainExtremes = true;
+            minUnscaled = maxUnscaled = unscaled;
+            minScale = maxScale = scale;
+            return;
+        }
+        if (compare(unscaled, scale, minUnscaled, minScale) < 0) {
+            minUnscaled = unscaled;
+            minScale = scale;
+        }
+        if (compare(unscaled, scale, maxUnscaled, maxScale) > 0) {
+            maxUnscaled = unscaled;
+            maxScale = scale;
+        }
+    }
+
+    private void acceptNumber(BigDecimal number) {
+        if (number == null) {
+            numeric = false;
+            plainExtremes = false;
+            numberMin = null;
+            numberMax = null;
+            return;
+        }
+        if (plainExtremes) {
+            plainExtremes = false;
+            numberMin = BigDecimal.valueOf(minUnscaled, minScale);
+            numberMax = BigDecimal.valueOf(maxUnscaled, maxScale);
+        }
+        numberMin = numberMin == null || number.compareTo(numberMin) < 0 ? number : numberMin;
+        numberMax = numberMax == null || number.compareTo(numberMax) > 0 ? number : numberMax;
+    }
+
+    private static final long[] POWERS_OF_TEN = {
+        1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L,
+        10_000_000_000L, 100_000_000_000L, 1_000_000_000_000L, 10_000_000_000_000L, 100_000_000_000_000L,
+        1_000_000_000_000_000L, 10_000_000_000_000_000L, 100_000_000_000_000_000L, 1_000_000_000_000_000_000L};
+
+    /** Compares two plain decimals (at most 18 digits, scale 0 to 18) exactly, like BigDecimal.compareTo. */
+    static int compare(long unscaledA, int scaleA, long unscaledB, int scaleB) {
+        if (scaleA == scaleB) {
+            return Long.compare(unscaledA, unscaledB);
+        }
+        try {
+            if (scaleA < scaleB) {
+                return Long.compare(Math.multiplyExact(unscaledA, POWERS_OF_TEN[scaleB - scaleA]), unscaledB);
+            }
+            return Long.compare(unscaledA, Math.multiplyExact(unscaledB, POWERS_OF_TEN[scaleA - scaleB]));
+        } catch (ArithmeticException overflow) {
+            return BigDecimal.valueOf(unscaledA, scaleA).compareTo(BigDecimal.valueOf(unscaledB, scaleB));
+        }
+    }
+
     ColumnProfile finish(long rowCount) {
+        if (plainExtremes) {
+            numberMin = BigDecimal.valueOf(minUnscaled, minScale);
+            numberMax = BigDecimal.valueOf(maxUnscaled, maxScale);
+        }
         boolean isNumeric = numeric && nonEmpty > 0;
         String min = isNumeric ? cut(numberMin.toPlainString()) : textMin;
         String max = isNumeric ? cut(numberMax.toPlainString()) : textMax;

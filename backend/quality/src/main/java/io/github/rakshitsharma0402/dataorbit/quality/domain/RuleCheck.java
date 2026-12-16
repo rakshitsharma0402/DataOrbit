@@ -1,6 +1,5 @@
 package io.github.rakshitsharma0402.dataorbit.quality.domain;
 
-import io.github.rakshitsharma0402.dataorbit.formats.api.DataRecord;
 import io.github.rakshitsharma0402.dataorbit.quality.api.QualityOutcome;
 import io.github.rakshitsharma0402.dataorbit.quality.api.RuleDefinition;
 import io.github.rakshitsharma0402.dataorbit.quality.api.RuleResult;
@@ -31,6 +30,14 @@ final class RuleCheck {
     private final RuleDefinition definition;
     private final Pattern pattern;
     private final Matcher matcher;
+    private final BudgetedText patternInput = BudgetedText.reusable();
+    // RANGE bounds as plain decimals (FieldSlot.isPlain), when they are representable as such.
+    private final boolean plainMin;
+    private final long minUnscaled;
+    private final int minScale;
+    private final boolean plainMax;
+    private final long maxUnscaled;
+    private final int maxScale;
     private final Set<String> allowed;
     private final DistinctHashes distinct;
     private final FieldSlot slot;
@@ -52,10 +59,24 @@ final class RuleCheck {
             case UNIQUE -> new DistinctHashes();
             default -> null;
         };
+        BigDecimal min = definition.min() == null ? null : plainForm(definition.min());
+        BigDecimal max = definition.max() == null ? null : plainForm(definition.max());
+        this.plainMin = min != null;
+        this.minUnscaled = plainMin ? min.unscaledValue().longValue() : 0;
+        this.minScale = plainMin ? min.scale() : 0;
+        this.plainMax = max != null;
+        this.maxUnscaled = plainMax ? max.unscaledValue().longValue() : 0;
+        this.maxScale = plainMax ? max.scale() : 0;
+    }
+
+    /** {@code bound} with a scale of 0 to 18 and at most 18 digits, or {@code null} if it has none. */
+    private static BigDecimal plainForm(BigDecimal bound) {
+        BigDecimal form = bound.scale() < 0 ? bound.setScale(0) : bound;
+        return form.scale() <= 18 && form.precision() <= 18 ? form : null;
     }
 
     /** Checks the record numbered {@code recordNumber}, whose values are already in the slots. */
-    void accept(DataRecord record, long recordNumber) {
+    void accept(long line, long recordNumber) {
         if (errorReason != null) {
             return;
         }
@@ -66,14 +87,14 @@ final class RuleCheck {
                 columnSeen |= present;
                 checked++;
                 if (!present || slot.isEmpty()) {
-                    fail(record);
+                    fail(line);
                 }
             }
-            default -> acceptValue(record, recordNumber);
+            default -> acceptValue(line, recordNumber);
         }
     }
 
-    private void acceptValue(DataRecord record, long recordNumber) {
+    private void acceptValue(long line, long recordNumber) {
         if (!slot.presentIn(recordNumber)) {
             return;
         }
@@ -93,6 +114,14 @@ final class RuleCheck {
                 }
             }
             case RANGE -> {
+                if (slot.isPlain() && (definition.min() == null || plainMin)
+                        && (definition.max() == null || plainMax)) {
+                    passes = (definition.min() == null
+                                    || ColumnStats.compare(slot.unscaled(), slot.scale(), minUnscaled, minScale) >= 0)
+                            && (definition.max() == null
+                                    || ColumnStats.compare(slot.unscaled(), slot.scale(), maxUnscaled, maxScale) <= 0);
+                    break;
+                }
                 BigDecimal number = slot.number();
                 passes = number != null
                         && (definition.min() == null || number.compareTo(definition.min()) >= 0)
@@ -100,7 +129,7 @@ final class RuleCheck {
             }
             case PATTERN -> {
                 try {
-                    passes = matcher.reset(BudgetedText.of(slot.text())).matches();
+                    passes = matcher.reset(patternInput.reset(slot.text())).matches();
                 } catch (BudgetedText.TooCostly e) {
                     errorReason = PATTERN_TOO_COSTLY;
                     return;
@@ -110,14 +139,14 @@ final class RuleCheck {
             default -> throw new IllegalStateException("unexpected rule type");
         }
         if (!passes) {
-            fail(record);
+            fail(line);
         }
     }
 
-    private void fail(DataRecord record) {
+    private void fail(long line) {
         failing++;
         if (failingLines.size() < RuleResult.MAX_FAILING_LINES) {
-            failingLines.add(record.line());
+            failingLines.add(line);
         }
     }
 

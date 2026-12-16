@@ -14,6 +14,10 @@ final class FieldSlot {
     private Object value;
     private boolean numberRead;
     private BigDecimal number;
+    // 0: not read yet, 1: a plain decimal held in unscaled/scale, 2: not a plain decimal.
+    private byte plain;
+    private long unscaled;
+    private int scale;
     private String text;
 
     FieldSlot(String name) {
@@ -38,6 +42,7 @@ final class FieldSlot {
         value = newValue;
         numberRead = false;
         number = null;
+        plain = 0;
         text = null;
     }
 
@@ -58,9 +63,45 @@ final class FieldSlot {
     BigDecimal number() {
         if (!numberRead) {
             numberRead = true;
-            number = Values.isNested(value) ? null : Values.number(value);
+            number = isPlain() ? BigDecimal.valueOf(unscaled, scale)
+                    : Values.isNested(value) ? null : Values.number(value);
         }
         return number;
+    }
+
+    /**
+     * Whether the value is text holding a plain decimal of at most 18 digits, then readable without
+     * allocation as {@link #unscaled()} and {@link #scale()}: the same unscaled value and scale as
+     * {@link #number()}.
+     */
+    boolean isPlain() {
+        if (plain == 0) {
+            plain = 2;
+            if (value instanceof String string) {
+                int last = string.length() - 1;
+                // strip() returns the same string when there is nothing to remove; skip its scan then.
+                String trimmed = last >= 0 && !Character.isWhitespace(string.charAt(0))
+                        && !Character.isWhitespace(string.charAt(last)) ? string : string.strip();
+                if (!trimmed.isEmpty() && trimmed.length() <= 100 && Values.plainDecimal(trimmed, this)) {
+                    plain = 1;
+                }
+            }
+        }
+        return plain == 1;
+    }
+
+    long unscaled() {
+        return unscaled;
+    }
+
+    int scale() {
+        return scale;
+    }
+
+    /** Called by {@link Values#plainDecimal(String, FieldSlot)} with the parsed value. */
+    void plainValue(long parsedUnscaled, int parsedScale) {
+        unscaled = parsedUnscaled;
+        scale = parsedScale;
     }
 
     /** The value as text, as rules compare it. */

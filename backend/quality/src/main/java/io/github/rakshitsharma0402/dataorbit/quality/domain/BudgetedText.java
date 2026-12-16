@@ -7,7 +7,7 @@ package io.github.rakshitsharma0402.dataorbit.quality.domain;
  */
 final class BudgetedText implements CharSequence {
 
-    private final String text;
+    private String text;
     private final long[] budget;
 
     private BudgetedText(String text, long[] budget) {
@@ -15,9 +15,23 @@ final class BudgetedText implements CharSequence {
         this.budget = budget;
     }
 
-    /** A sequence over {@code text} that allows about 10,000 plus 100 reads per character. */
-    static BudgetedText of(String text) {
-        return new BudgetedText(text, new long[] {10_000L + 100L * text.length()});
+    /**
+     * An empty sequence, to {@link #reset(String)} for each value (one per rule, not one per value);
+     * each value allows about 10,000 plus 100 reads per character.
+     */
+    static BudgetedText reusable() {
+        return new BudgetedText("", new long[1]);
+    }
+
+    /** Points this sequence at {@code newText} with a fresh budget, and returns it. */
+    BudgetedText reset(String newText) {
+        text = newText;
+        budget[0] = budgetFor(newText);
+        return this;
+    }
+
+    private static long budgetFor(String text) {
+        return 10_000L + 100L * text.length();
     }
 
     @Override

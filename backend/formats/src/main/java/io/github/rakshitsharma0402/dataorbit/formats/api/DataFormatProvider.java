@@ -39,6 +39,27 @@ public interface DataFormatProvider {
      */
     FormatReport validate(InputStream content, FormatOptions options) throws IOException;
 
+    /**
+     * Whether {@link #validate(InputStream, FormatOptions, FieldSink)} hands the records to its sink
+     * while it validates, so a caller needs only one pass over the bytes. CSV does; the others answer
+     * false and are read a second time with {@link #openReader}.
+     */
+    default boolean readsRecordsWhileValidating() {
+        return false;
+    }
+
+    /**
+     * Validates like {@link #validate(InputStream, FormatOptions)} and hands every data record to
+     * {@code records} in file order, as {@link #openReader} would read it, while it validates. The
+     * records mean something only if the report says the file is valid. Closes the stream.
+     *
+     * @throws UnsupportedOperationException if {@link #readsRecordsWhileValidating()} is false
+     */
+    default FormatReport validate(InputStream content, FormatOptions options, FieldSink records)
+            throws IOException {
+        throw new UnsupportedOperationException(formatId() + " does not read records while validating");
+    }
+
     /** Opens a reader over a stream; closing the reader closes the stream. */
     RecordReader openReader(InputStream content, FormatOptions options) throws IOException;
 
