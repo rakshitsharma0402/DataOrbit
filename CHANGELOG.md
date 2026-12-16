@@ -48,6 +48,7 @@ All notable changes to DataOrbit are recorded here. The format follows [Keep a C
 - The strict CSV validator, its conformance and dialect fixtures and its bounded-memory tests move from the V1 `validation` module into `formats` (`formats.infrastructure.validation`), unchanged (#125, specification 01, section 5).
 - CI: the backend job caches the Maven repository with a fallback key, so a `pom.xml` change restores the previous cache and downloads only new dependencies, and Maven retries with backoff when Maven Central answers HTTP 429 or 503.
 - Ingestion checks quality in the validation pass (M6 hardening, carried over from M3): the CSV provider hands every record to the quality rules and the profile while it validates (`DataFormatProvider.validate` with a `FieldSink`), so a CSV ingestion reads its file once and has no `EVALUATING_QUALITY` step; other formats keep the second pass. Also faster: the strict UTF-8 reader copies ordinary characters in bulk, CSV schema detection types values by column position, and profiles and `RANGE` rules compare plain decimals without building `BigDecimal` values. A 250 MB CSV now takes 2.9 s without rules and 4.6 s with ten rules (budgets 3.0 s and 6.0 s; before: 5.7 s and 8.1 s).
+- Pipeline runs load CSV inputs into DuckDB by column position (M6 hardening, carried over from M4): the CSV reader hands each record's text values to the loader (`RecordReader.next(FieldSink)`) instead of a map per record. SQL over a 250 MB CSV now takes 8.7 s (budget 15 s; was 11.9 s).
 
 ### Removed
 
