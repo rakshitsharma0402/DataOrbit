@@ -44,7 +44,8 @@ export function LineagePage({ workspace, assetId, versionNumber }: { workspace: 
     {t('lineage.backToVersion', { number: versionNumber })}
   </Link>;
   if (error !== null) {
-    return <><ErrorMessage error={error} /><p>{back}</p></>;
+    // The link stays first, where the loading view has it, so it is the same element before and after an error.
+    return <><p>{back}</p><ErrorMessage error={error} /></>;
   }
   return (
     <>
