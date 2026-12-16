@@ -342,3 +342,18 @@ V1 1.0.0 (tag `v1.0.0`, `-Xmx128m`) and v2 (`-Xmx256m`) on the same 4-vCPU conta
 | Startup on an empty, migrated database: ≤ 10 s | 3.5 to 4.4 s | 4.8 to 5.1 s | Met |
 
 The first v2 run of the size workload measured a slower 250 MB upload (0.59 to 1.89 s, the first right after startup) than V1's run earlier the same day; run back to back on the warm machine, both take 0.64 s. The 250 MB ingestion stays close to its budget; the large-file profile (in-process client) measured 2.88 s. Budgets without a V1 equivalent (catalog search, pipeline overhead, DuckDB SQL, lineage, overview) were measured in their milestones and in the carried-over sections above. Performance tests do not run in CI.
+
+### Dependency update (#128, book 9.9)
+
+Every direct dependency was compared with its latest release on 2026-12-16. Updated: embedded Tomcat 11.0.29 to 11.0.30, springdoc-openapi 3.2.1 to 3.3.0, PostgreSQL JDBC driver 42.7.14 to 42.7.15 (both pinned ahead of Spring Boot 4.2.0, known limitation L14), Vite 8.4.4, Vitest 5.1.2, ESLint 10.17.0, typescript-eslint 8.76.0, jsdom 31.3.0, `@vitejs/plugin-react` 6.3.1, `@types/react` 19.3.4, globals 17.15.0. Already current: Spring Boot 4.2.0, DuckDB, snakeyaml-engine, networknt json-schema-validator, FastCSV, React. TypeScript stays on 6.0.3 because typescript-eslint 8.76 supports up to 6.0 (L16). After the update the full backend build and tests, the frontend checks and the browser test pass, and `npm audit` reports 0 vulnerabilities. `.github/dependabot.yml` now proposes grouped updates monthly (L15 closed).
+
+### Interface review (#128, specification 09)
+
+Every page of specification 09's inventory was opened in the running Compose package with data from the browser test and the drills, in the light and the dark theme, and checked with axe-core (WCAG 2.0, 2.1 and 2.2 A and AA rules) on top of the component tests: overview, catalog, asset, version, lineage, new ingestion, ingestion list, request, review, pipeline list, new pipeline, pipeline, run, delivery, audit log, members and administration (17 pages; the login page is covered by the browser test). Result: no violations on any page in either theme, and every page has one `h1` naming it. Changes made from the review:
+
+| Page | Before | After |
+|---|---|---|
+| Ingestion request | A finished job still showed "Current step: Storing" | "Last step" once the job has finished |
+| Run detail | Input versions as raw version IDs | Asset name and version number, linked to the version (from the run's lineage; the ID while the run is unfinished) |
+| Version | Format options as stored (`delimiter: ;, comments: hash`) | Named as on the upload form ("Delimiter: Semicolon (;); Comment lines: ...") |
+| Version, exports | "No exports yet. Export a version from its page." on the version page itself | "No exports of this version yet." |
