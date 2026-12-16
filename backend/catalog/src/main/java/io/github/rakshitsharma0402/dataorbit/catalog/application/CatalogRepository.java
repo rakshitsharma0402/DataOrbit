@@ -79,6 +79,15 @@ public interface CatalogRepository {
     /** DELETED and past its window → PURGED; true if exactly one row changed. */
     boolean markVersionPurged(AssetVersionId versionId, Instant now);
 
+    /**
+     * Available versions of a workspace with no recorded schema, by version ID after {@code after}
+     * ({@code null} for the first page). Only versions migrated from V1 have none.
+     */
+    List<VersionView> versionsWithoutSchema(WorkspaceId workspaceId, AssetVersionId after, int limit);
+
+    /** Records the schema of a version that has none yet; false if it already has one or is gone. */
+    boolean recordMissingSchema(AssetVersionId versionId, java.util.UUID schemaId);
+
     Page<AssetView> search(WorkspaceId workspaceId, AssetFilter filter, PageRequest page);
 
     List<String> tags(WorkspaceId workspaceId);

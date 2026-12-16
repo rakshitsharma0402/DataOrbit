@@ -78,7 +78,7 @@ class JdbcClassificationPolicyRevisionsTest {
     private List<String> rows() {
         return jdbc.sql("SELECT policy_id || ' ' || revision || ' ' || hot_max_bytes || ' ' || warm_max_bytes"
                         + " || ' ' || to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US')"
-                        + " FROM classification_policies ORDER BY revision")
+                        + " FROM storage_classification_policies ORDER BY revision")
                 .query(String.class)
                 .list();
     }

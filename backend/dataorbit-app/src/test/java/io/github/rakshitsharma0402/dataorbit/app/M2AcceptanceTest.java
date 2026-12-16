@@ -152,7 +152,7 @@ class M2AcceptanceTest {
     }
 
     private static void generateCatalog(String owner) {
-        String policy = api.jdbc().sql("SELECT policy_id::text FROM classification_policies ORDER BY revision DESC LIMIT 1")
+        String policy = api.jdbc().sql("SELECT policy_id::text FROM storage_classification_policies ORDER BY revision DESC LIMIT 1")
                 .query(String.class).single();
         api.jdbc().sql("""
                 INSERT INTO catalog_tags (tag_id, workspace_id, name, created_at)

@@ -6633,7 +6633,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "INGESTION", "PIPELINE_RUN", "EXPORT" ]
+            "enum" : [ "INGESTION", "PIPELINE_RUN", "EXPORT", "SCHEMA_BACKFILL" ]
           },
           "maxAttempts" : {
             "type" : "integer",

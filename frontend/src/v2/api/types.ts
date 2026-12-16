@@ -240,7 +240,7 @@ export interface CreateIngestionRequest {
   formatOptions?: Record<string, string> | null;
 }
 
-export type JobKind = 'INGESTION' | 'PIPELINE_RUN' | 'EXPORT';
+export type JobKind = 'INGESTION' | 'PIPELINE_RUN' | 'EXPORT' | 'SCHEMA_BACKFILL';
 
 export interface Job {
   jobId: string;

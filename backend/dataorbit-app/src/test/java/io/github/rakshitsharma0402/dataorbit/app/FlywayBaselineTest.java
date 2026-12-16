@@ -28,9 +28,9 @@ class FlywayBaselineTest {
         try (TemporarySchema schema = TemporarySchema.create()) {
             try (ConfigurableApplicationContext context = TestApplication.start(schema.flywaySettings())) {
                 Flyway flyway = context.getBean(Flyway.class);
-                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("21");
+                assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("24");
             }
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true", "22:true", "23:true", "24:true");
         }
     }
 
@@ -40,7 +40,7 @@ class FlywayBaselineTest {
             TestApplication.start(schema.flywaySettings()).close();
             TestApplication.start(schema.flywaySettings()).close();
 
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true");
+            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true", "22:true", "23:true", "24:true");
         }
     }
 
@@ -57,8 +57,10 @@ class FlywayBaselineTest {
                             .anyMatch(FlywayException.class::isInstance))
                     .satisfies(e -> assertThat(e).hasStackTraceContaining("V1000__deliberately_broken.sql"));
 
-            // PostgreSQL rolls the failed migration back; only the real migrations stay recorded as applied.
-            assertThat(schema.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true");
+            // All pending migrations run in one transaction (spring.flyway.group), so PostgreSQL rolls
+            // every one of them back: nothing is recorded as applied, and no v2 table exists.
+            assertThat(schema.appliedMigrations()).isEmpty();
+            assertThat(schema.hasTable("identity_workspaces")).isFalse();
         }
     }
 

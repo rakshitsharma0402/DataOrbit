@@ -26,7 +26,9 @@ import org.junit.jupiter.api.TestInstance;
 /**
  * The lifecycle schema (handbook chapter 13, V2__lifecycle_schema.sql). Every constraint is shown
  * rejecting the row it exists to reject, identified by SQLSTATE and constraint name, next to a row
- * it must accept. Runs on its own temporary schema in dataorbit_test.
+ * it must accept. Runs on its own temporary schema in dataorbit_test, migrated to version 3: the V1
+ * schema as V1 1.0.0 left it, which the V1 data migration (V24, {@link V1DataMigrationTest}) reads
+ * and then keeps as read-only v1_archive_* tables.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LifecycleSchemaTest {
@@ -46,7 +48,7 @@ class LifecycleSchemaTest {
     @BeforeAll
     void migrate() throws SQLException {
         schema = TemporarySchema.create();
-        schema.migrate();
+        schema.migrateTo("3");
         db = schema.connection();
     }
 
@@ -66,29 +68,36 @@ class LifecycleSchemaTest {
         @Test
         void applyToAnEmptySchemaOnceAndAreRecorded() throws SQLException {
             try (TemporarySchema fresh = TemporarySchema.create()) {
-                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(21);
+                assertThat(fresh.migrate().migrationsExecuted).isEqualTo(24);
                 assertThat(fresh.migrate().migrationsExecuted).isZero();
 
-                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true");
-                for (String table : List.of("datasets", "processing_jobs", "processing_events",
-                        "classification_policies", "maintenance_tasks")) {
+                assertThat(fresh.appliedMigrations()).containsExactly("1:true", "2:true", "3:true", "4:true", "5:true", "6:true", "7:true", "8:true", "9:true", "10:true", "11:true", "12:true", "13:true", "14:true", "15:true", "16:true", "17:true", "18:true", "19:true", "20:true", "21:true", "22:true", "23:true", "24:true");
+                for (String table : List.of("v1_archive_datasets", "v1_archive_processing_jobs",
+                        "v1_archive_processing_events", "storage_classification_policies",
+                        "v1_archive_maintenance_tasks")) {
                     assertThat(fresh.hasTable(table)).as(table).isTrue();
                 }
+                assertThat(fresh.hasTable("datasets")).isFalse();
             }
         }
 
         @Test
         void everyInstantIsTimestamptz() throws SQLException {
-            List<String> columns = strings("SELECT table_name || '.' || column_name || ' ' || data_type"
-                    + " FROM information_schema.columns WHERE table_schema = '" + schema.name() + "'"
-                    + " AND (data_type LIKE 'timestamp%' OR column_name LIKE '%\\_at')"
-                    + " AND table_name <> 'flyway_schema_history'");
+            List<String> columns;
+            try (TemporarySchema fresh = TemporarySchema.create()) {
+                fresh.migrate();
+                columns = strings("SELECT table_name || '.' || column_name || ' ' || data_type"
+                        + " FROM information_schema.columns WHERE table_schema = '" + fresh.name() + "'"
+                        + " AND (data_type LIKE 'timestamp%' OR column_name LIKE '%\\_at')"
+                        + " AND table_name <> 'flyway_schema_history'");
+            }
 
             // 12 in the V1 tables, 15 in the v2 identity and platform tables (V4, V5), 13 in the catalog,
             // formats and maintenance tables (V6 to V8), 8 in the job tables (V10), 4 in the lineage and
             // ingestion tables (V12, V13), 3 in the quality tables (V14), 3 in the pipeline tables (V16), 2 in the run steps (V17), 5 in the schedules (V18),
-            // 2 in the exports (V19), 2 in the audit log (V20), 1 in the overview events (V21).
-            assertThat(columns).hasSize(70).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
+            // 2 in the exports (V19), 2 in the audit log (V20), 1 in the overview events (V21), 3 in the V1
+            // import tables (V22).
+            assertThat(columns).hasSize(73).allSatisfy(c -> assertThat(c).endsWith("timestamp with time zone"));
         }
 
         @Test

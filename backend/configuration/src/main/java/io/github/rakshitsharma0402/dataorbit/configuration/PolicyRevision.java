@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * One immutable classification-policy revision, as recorded in {@code classification_policies}
+ * One immutable classification-policy revision, as recorded in {@code storage_classification_policies}
  * (handbook chapters 13 and 14). A classified dataset's provenance points at the revision that was
  * actually used; a changed threshold is a new revision, never an update.
  *

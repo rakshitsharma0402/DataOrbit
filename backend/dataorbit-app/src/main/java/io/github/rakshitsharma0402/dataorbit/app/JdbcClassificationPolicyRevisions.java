@@ -17,7 +17,7 @@ import io.github.rakshitsharma0402.dataorbit.configuration.ClassificationPolicyR
 import io.github.rakshitsharma0402.dataorbit.configuration.PolicyRevision;
 
 /**
- * {@code classification_policies} through JdbcClient (ADR-0001). Reading the latest revision and
+ * {@code storage_classification_policies} through JdbcClient (ADR-0001). Reading the latest revision and
  * inserting the next one happen in one short transaction; the unique revision number is the
  * database's backstop. Rows are only ever inserted (a trigger rejects any change).
  */
@@ -38,7 +38,7 @@ final class JdbcClassificationPolicyRevisions implements ClassificationPolicyRev
         return transaction.execute(status -> {
             Optional<PolicyRevision> latest = jdbc.sql("""
                             SELECT policy_id, revision, hot_max_bytes, warm_max_bytes, created_at
-                            FROM classification_policies
+                            FROM storage_classification_policies
                             ORDER BY revision DESC
                             LIMIT 1""")
                     .query(JdbcClassificationPolicyRevisions::revision)
@@ -54,7 +54,7 @@ final class JdbcClassificationPolicyRevisions implements ClassificationPolicyRev
                     // PostgreSQL keeps microseconds; store exactly what is returned.
                     clock.instant().truncatedTo(ChronoUnit.MICROS));
             int inserted = jdbc.sql("""
-                            INSERT INTO classification_policies
+                            INSERT INTO storage_classification_policies
                                 (policy_id, revision, hot_max_bytes, warm_max_bytes, created_at)
                             VALUES (:policyId, :revision, :hot, :warm, :createdAt)""")
                     .param("policyId", next.policyId())

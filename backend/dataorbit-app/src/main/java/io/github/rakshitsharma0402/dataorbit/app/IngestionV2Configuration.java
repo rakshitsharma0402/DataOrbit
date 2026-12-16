@@ -19,8 +19,10 @@ import io.github.rakshitsharma0402.dataorbit.ingestion.application.IngestionServ
 import io.github.rakshitsharma0402.dataorbit.ingestion.application.QuarantineExpiryHandler;
 import io.github.rakshitsharma0402.dataorbit.ingestion.application.StagingCleanupHandler;
 import io.github.rakshitsharma0402.dataorbit.ingestion.application.UploadRecovery;
+import io.github.rakshitsharma0402.dataorbit.ingestion.application.V1ImportVerification;
 import io.github.rakshitsharma0402.dataorbit.ingestion.infrastructure.FileUploadConnector;
 import io.github.rakshitsharma0402.dataorbit.ingestion.infrastructure.JdbcIngestionRepository;
+import io.github.rakshitsharma0402.dataorbit.ingestion.infrastructure.JdbcV1ImportRecords;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.AccessControl;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.ApplicationRunId;
 import io.github.rakshitsharma0402.dataorbit.kernel.api.DomainEventPublisher;
@@ -33,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -95,6 +98,18 @@ class IngestionV2Configuration {
             IngestionSettings settings) {
         return new IngestionJobHandler(repository, catalog, catalog, catalog, formats, schemas, lineage, quality,
                 tasks, storage, tiers, events, clock, settings);
+    }
+
+    /**
+     * The stored-object check of the V1 data migration: runs once all singletons exist, which is before
+     * the web server accepts a connection, and stops startup on any difference.
+     */
+    @Bean
+    SmartInitializingSingleton v1ImportVerification(JdbcClient jdbc, CatalogService catalog, TaskCommands tasks,
+            StorageService storage, Clock clock) {
+        V1ImportVerification verification = new V1ImportVerification(new JdbcV1ImportRecords(jdbc), catalog, tasks,
+                storage, clock);
+        return verification::verifyIfPending;
     }
 
     @Bean
