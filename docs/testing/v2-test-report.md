@@ -279,3 +279,66 @@ A pipeline run loads a CSV input into DuckDB without building a map per record: 
 | Process peak RSS with DuckDB `memory_limit` 512 MiB: ≤ 1.25 GiB | 887 MiB | 915 MiB | Met |
 
 About half of the remaining load time is DuckDB's appender (`flush`, value encoding) and half is CSV parsing.
+
+### Browser end-to-end test (#127, book 8.6)
+
+`frontend/e2e/lifecycle.e2e.ts` (Playwright, Chromium) runs the completion scenario of book section 2.9 in a real browser against the Docker Compose package, through Caddy over TLS: sign in, ingest a CSV and read its schema, quality report and profile, download it and compare its SHA-256, define two quality rules, ingest a second version (report with rule revision 1), create a SQL pipeline with a parameter, a blocking quality check and a one-time schedule, wait for the scheduled run (trigger `Schedule`, parameter `min_amount = 1`), open its Parquet output, follow it back through the lineage graph to the uploaded file, export it and download it with its SHA-256 checked, and find the quality, pipeline, export and download records in the audit log. CI job `deployment` runs it on every pull request after the deployment checks; it takes about 40 s.
+
+### Security review (#127, book 8.14)
+
+`SecurityV2Test` carries the V1 checks SEC-01 to SEC-07 ([V1 record](security-review.md)) over to `/api/v2`, each against the running application over HTTP:
+
+| # | Claim | Result |
+|---|---|---|
+| SEC-01 | A hostile file name (`../../escape.csv`, `a/../../b.csv`, `/etc/passwd`, `C:\Windows\x.csv`, backslashes, percent-encoding, right-to-left override) is stored and downloaded normally; every object key is `workspaces/<workspaceId>/...` without the name; nothing is written outside the root; `Content-Disposition` has no separator, CR, LF or override character. A name with CR/LF, tab or NUL is refused with 400. | Pass after fix F1 |
+| SEC-02 | An ID in a URL (`..`, encoded `../` and `..\`, non-UUIDs, encoded NUL) on asset, version download, workspace, upload, submit and export download answers 400 or 404 with a problem document, and nothing is created. | Pass |
+| SEC-03 | With the workspace's directory replaced by a link to another directory, an upload fails safely and nothing is written through the link. | Pass |
+| SEC-04 | A stored version replaced by a link to a file with the same bytes is never served (409 `STORED_OBJECT_CHANGED`) or exported (the export job is retried and copies nothing). | Pass |
+| SEC-05 | Writes from `http://evil.example.com`, `http://localhost:5173` and `null` (ingestion, submit, export, delete, pipeline, sign-in) answer 403 without `Access-Control-Allow-Origin` and change no row; no session gives 401; a session without the CSRF token gives 403. | Pass |
+| SEC-06 | Malformed JSON, invalid fields, an invalid pipeline, unknown resources, an unknown endpoint and a wrong method answer with a stable code and no path, stack trace, exception name, SQL, JDBC URL, password or server banner. | Pass after fix F2 |
+| SEC-07 | A marker value in CSV cells and a pipeline parameter, through valid and quarantined ingestion, a pipeline whose quality check fails on it, an export, downloads and an internal failure, never appears in the log; neither does the database password. | Pass |
+
+Accounts, sessions, CSRF, login rate limiting, roles and workspace isolation have their own tests: `IdentityApiTest`, `ApiFoundationTest`, and the workspace-isolation and permission cases of `CatalogApiTest`, `IngestionApiTest`, `PipelineApiTest`, `LineageApiTest`, `DeliveryApiTest` and `AuditApiTest`. The Compose package's checks (TLS, HSTS, only the proxy publishes ports, unprivileged users, `Secure` session cookie) run in `deploy/smoke-test.sh`.
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| F1 | An original file name with control characters (CR, LF, tab, NUL) was accepted; it is shown in screens, lineage and audit records, where a line break could forge a log line. | Low | Fixed: refused with 400 `INVALID` on `originalFilename` (`IngestionRules.filename`). |
+| F2 | A method that no `/api/v2` endpoint accepts answered with the framework's default JSON instead of a problem document. Nothing leaked. | Informational | Fixed: 405 `METHOD_NOT_ALLOWED` problem document (`ApiNotFoundHandler`). |
+| F3 | Found by the database drill below: when the database was unreachable during the session lookup, the servlet container's default error answered. | Low | Fixed: 503 `SERVICE_UNAVAILABLE` problem document (`ApiSecurityFilter`, `ApiSecurityFilterTest`). |
+
+Dependencies: `npm audit` and `npm audit --omit=dev` report 0 vulnerabilities. The backend libraries are reviewed in the dependency update (#128). No critical or high finding is open.
+
+### Failure drills (#127, book 8.8)
+
+`deploy/failure-drills.py deploy/.env` breaks the running Compose stack one way at a time and checks the safe answer while it is broken and the recovery once it is mended. CI job `deployment` runs it after the browser test. Results on 2026-12-16 (local stack, the same in CI):
+
+| Scenario (book 8.8) | Drill | While broken | After mending |
+|---|---|---|---|
+| Duplicate requests | Submit and upload the same request again | 409 `INGESTION_ALREADY_FINISHED`, 409 `UPLOAD_CONFLICT`; one job | — |
+| Corrupted artifacts | Change one byte of a stored version on the volume | Download 409 `STORED_OBJECT_CHANGED`, no bytes sent | Byte restored: download 200 |
+| Network interruption | Cut the connection halfway through a 20 MB upload | Upload state `INITIALIZED`, nothing staged | Sending the whole file again: 200, `REGISTERED` |
+| Storage interruption | Make every directory of the workspace read-only | Upload 409, upload state `INITIALIZED` | Writable again: the file is `REGISTERED` |
+| Application restart during execution, worker interruption | Kill the API process (`SIGKILL`) 0.3 s after submitting a 100 MB ingestion | — | After restart the job is reconciled and retried (attempt 2): `REGISTERED`, SHA-256 equal to the upload's |
+| Database interruption | Stop PostgreSQL | Requests 503 `SERVICE_UNAVAILABLE` (F3); the API loses its runtime ownership lock and stops (ADR-0002); Compose restarts it | Database started: health `UP`, a new ingestion `REGISTERED` |
+
+The other scenarios are covered by automated tests: invalid input (`IngestionApiTest`, `CsvConformanceTest`, the quarantine cases of the browser test's data), partial persistence (`IngestionRecoveryTest`, `PipelineRunTest` interrupted after a write, `DeliveryApiTest` reconciliation, the drill above), failed external integrations (v2 has no external integration besides the file-upload connector; a lost upload is the network drill; connectors to external systems come in v3), and corrupted artifacts in a backup (`scripts/verify-restore.sh` reports a changed byte, rehearsed in #126).
+
+### Performance run against V1 1.0.0 (#127, specification 08, section 5)
+
+V1 1.0.0 (tag `v1.0.0`, `-Xmx128m`) and v2 (`-Xmx256m`) on the same 4-vCPU container on 2026-12-16, each on its own empty database and storage root, with `v1_bench.py` and `v2_bench.py` and the files of `generate_csv.py`. Raw results: [`release-run-2026-12-16.json`](../design/v2/performance/release-run-2026-12-16.json). A v2 ingestion is timed from submit until its request has an outcome, the same span as V1's synchronous Execute.
+
+| Budget (specification 08, section 4) | V1 1.0.0 | v2 | Result |
+|---|---|---|---|
+| Upload 250 MB: ≥ 150 MB/s and within 25 % of V1 | 0.64 s median of 7, back to back | 0.64 s median of 7 (390 MB/s) | Met |
+| Ingestion of a valid 250 MB CSV, no rules: ≤ 3.0 s | Execute 2.18 to 2.39 s | 2.76 to 3.00 s, median 2.89 s of 6 (one run 4.74 s) | Met (median) |
+| Small file, end to end: p95 ≤ 100 ms, ≥ 15 per second | p50 13.5 ms, p95 22.7 ms, 60.3 per second | p50 34.0 ms, p95 50.3 ms, 27.0 per second | Met |
+| Four parallel 10 MB ingestions: ≤ 1.0 s wall | 0.37 s | 0.47 s | Met |
+| Download 250 MB: ≤ 0.5 s | 0.19 to 0.22 s | 0.42 to 0.44 s (the size and SHA-256 are checked before streaming) | Met |
+| Invalid 10 MB file quarantined: ≤ 0.25 s | 0.06 to 0.09 s | 0.04 to 0.08 s | Met |
+| Single-resource reads p95 ≤ 15 ms, p99 ≤ 50 ms | p95 1.4 to 2.0 ms | asset 3.5, version 3.5, request 2.5, job 2.9 ms; p99 at most 5.9 ms | Met |
+| List page of 50: p95 ≤ 30 ms | 4.6 ms (515 datasets) | assets 4.8 ms, ingestion requests 15.8 ms (about 1,040 rows each) | Met |
+| Reads with 16 clients: p95 ≤ 50 ms | worst client 24.2 ms | worst client 26.4 ms | Met |
+| Resident memory during the workloads: ≤ 512 MiB | 267 MiB | 426 MiB | Met |
+| Startup on an empty, migrated database: ≤ 10 s | 3.5 to 4.4 s | 4.8 to 5.1 s | Met |
+
+The first v2 run of the size workload measured a slower 250 MB upload (0.59 to 1.89 s, the first right after startup) than V1's run earlier the same day; run back to back on the warm machine, both take 0.64 s. The 250 MB ingestion stays close to its budget; the large-file profile (in-process client) measured 2.88 s. Budgets without a V1 equivalent (catalog search, pipeline overhead, DuckDB SQL, lineage, overview) were measured in their milestones and in the carried-over sections above. Performance tests do not run in CI.
