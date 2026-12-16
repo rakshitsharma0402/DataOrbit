@@ -1,0 +1,502 @@
+{
+ "date": "2026-12-16",
+ "machine": "Cloud Linux container, 4 vCPU, 15 GiB RAM, same machine for both runs (see specification 08, section 1.1)",
+ "v1": {
+  "version": "1.0.0 (tag v1.0.0)",
+  "heap": "-Xmx128m",
+  "sizes": {
+   "valid-1000000.csv": [
+    {
+     "upload_s": 0.031,
+     "execute_s": 0.065,
+     "download_s": 0.01,
+     "disposition": "STORED",
+     "tier": "HOT"
+    },
+    {
+     "upload_s": 0.012,
+     "execute_s": 0.032,
+     "download_s": 0.006,
+     "disposition": "STORED",
+     "tier": "HOT"
+    },
+    {
+     "upload_s": 0.011,
+     "execute_s": 0.029,
+     "download_s": 0.005,
+     "disposition": "STORED",
+     "tier": "HOT"
+    }
+   ],
+   "valid-10000000.csv": [
+    {
+     "upload_s": 0.037,
+     "execute_s": 0.103,
+     "download_s": 0.015,
+     "disposition": "STORED",
+     "tier": "HOT"
+    },
+    {
+     "upload_s": 0.035,
+     "execute_s": 0.121,
+     "download_s": 0.015,
+     "disposition": "STORED",
+     "tier": "HOT"
+    },
+    {
+     "upload_s": 0.032,
+     "execute_s": 0.151,
+     "download_s": 0.015,
+     "disposition": "STORED",
+     "tier": "HOT"
+    }
+   ],
+   "valid-100000000.csv": [
+    {
+     "upload_s": 0.225,
+     "execute_s": 0.82,
+     "download_s": 0.078,
+     "disposition": "STORED",
+     "tier": "WARM"
+    },
+    {
+     "upload_s": 0.208,
+     "execute_s": 0.939,
+     "download_s": 0.083,
+     "disposition": "STORED",
+     "tier": "WARM"
+    },
+    {
+     "upload_s": 0.226,
+     "execute_s": 0.831,
+     "download_s": 0.082,
+     "disposition": "STORED",
+     "tier": "WARM"
+    }
+   ],
+   "valid-250000000.csv": [
+    {
+     "upload_s": 0.484,
+     "execute_s": 2.182,
+     "download_s": 0.198,
+     "disposition": "STORED",
+     "tier": "COLD"
+    },
+    {
+     "upload_s": 0.455,
+     "execute_s": 2.394,
+     "download_s": 0.223,
+     "disposition": "STORED",
+     "tier": "COLD"
+    },
+    {
+     "upload_s": 0.472,
+     "execute_s": 2.26,
+     "download_s": 0.188,
+     "disposition": "STORED",
+     "tier": "COLD"
+    }
+   ],
+   "invalid-10000000.csv": [
+    {
+     "upload_s": 0.031,
+     "execute_s": 0.085,
+     "download_s": null,
+     "disposition": "QUARANTINED",
+     "tier": null
+    },
+    {
+     "upload_s": 0.03,
+     "execute_s": 0.06,
+     "download_s": null,
+     "disposition": "QUARANTINED",
+     "tier": null
+    },
+    {
+     "upload_s": 0.033,
+     "execute_s": 0.063,
+     "download_s": null,
+     "disposition": "QUARANTINED",
+     "tier": null
+    }
+   ]
+  },
+  "small": {
+   "count": 500,
+   "total_s": 8.3,
+   "per_ingest_ms_p50": 13.51,
+   "p95": 22.7,
+   "ingests_per_s": 60.3,
+   "last": "b93cbcaf-c3b8-40b6-9cba-449b18d0d977"
+  },
+  "latency": {
+   "version": {
+    "n": 500,
+    "p50_ms": 0.81,
+    "p95_ms": 1.06,
+    "p99_ms": 2.0,
+    "max_ms": 3.46
+   },
+   "list_page_50": {
+    "n": 500,
+    "p50_ms": 1.86,
+    "p95_ms": 4.57,
+    "p99_ms": 7.38,
+    "max_ms": 12.74
+   },
+   "dataset": {
+    "n": 500,
+    "p50_ms": 1.04,
+    "p95_ms": 1.43,
+    "p99_ms": 3.0,
+    "max_ms": 6.8
+   },
+   "status": {
+    "n": 500,
+    "p50_ms": 1.03,
+    "p95_ms": 1.37,
+    "p99_ms": 2.18,
+    "max_ms": 7.64
+   },
+   "jobs": {
+    "n": 500,
+    "p50_ms": 1.4,
+    "p95_ms": 1.97,
+    "p99_ms": 3.87,
+    "max_ms": 9.27
+   },
+   "events": {
+    "n": 500,
+    "p50_ms": 1.48,
+    "p95_ms": 2.67,
+    "p99_ms": 5.17,
+    "max_ms": 13.27
+   },
+   "page_meta": {
+    "page": 0,
+    "size": 50,
+    "totalItems": 515,
+    "totalPages": 11
+   }
+  },
+  "concurrent": {
+   "parallel": 4,
+   "wall_s": 0.37,
+   "max_upload_s": 0.07,
+   "max_execute_s": 0.25,
+   "aggregate_MBps": 108.4,
+   "status_16_clients": {
+    "p50_ms_median": 10.32,
+    "p95_ms_max": 24.17
+   }
+  },
+  "peak_rss_kib": 273448,
+  "startup_s": [
+   3.456,
+   4.367
+  ],
+  "upload_250mb_back_to_back_s": [
+   0.677,
+   0.618,
+   0.625,
+   0.548,
+   0.651,
+   0.637,
+   0.64
+  ]
+ },
+ "v2": {
+  "version": "2.0.0-SNAPSHOT (test/v2-release-verification)",
+  "heap": "-Xmx256m",
+  "sizes": [
+   {
+    "valid-1000000.csv": [
+     {
+      "upload_s": 0.281,
+      "ingest_s": 0.26,
+      "download_s": 0.04,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.024,
+      "ingest_s": 0.179,
+      "download_s": 0.019,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.018,
+      "ingest_s": 0.089,
+      "download_s": 0.02,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-10000000.csv": [
+     {
+      "upload_s": 0.337,
+      "ingest_s": 0.229,
+      "download_s": 0.031,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.036,
+      "ingest_s": 0.198,
+      "download_s": 0.032,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.048,
+      "ingest_s": 0.227,
+      "download_s": 0.037,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-100000000.csv": [
+     {
+      "upload_s": 0.872,
+      "ingest_s": 1.334,
+      "download_s": 0.186,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.26,
+      "ingest_s": 1.349,
+      "download_s": 0.162,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.238,
+      "ingest_s": 1.277,
+      "download_s": 0.2,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-250000000.csv": [
+     {
+      "upload_s": 1.892,
+      "ingest_s": 2.757,
+      "download_s": 0.417,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.706,
+      "ingest_s": 2.862,
+      "download_s": 0.438,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.587,
+      "ingest_s": 2.995,
+      "download_s": 0.426,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "invalid-10000000.csv": [
+     {
+      "upload_s": 0.248,
+      "ingest_s": 0.08,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     },
+     {
+      "upload_s": 0.032,
+      "ingest_s": 0.075,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     },
+     {
+      "upload_s": 0.034,
+      "ingest_s": 0.057,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     }
+    ]
+   },
+   {
+    "valid-1000000.csv": [
+     {
+      "upload_s": 0.012,
+      "ingest_s": 0.049,
+      "download_s": 0.009,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.009,
+      "ingest_s": 0.048,
+      "download_s": 0.008,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.007,
+      "ingest_s": 0.034,
+      "download_s": 0.009,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-10000000.csv": [
+     {
+      "upload_s": 0.027,
+      "ingest_s": 0.174,
+      "download_s": 0.027,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.025,
+      "ingest_s": 0.14,
+      "download_s": 0.021,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.052,
+      "ingest_s": 0.152,
+      "download_s": 0.02,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-100000000.csv": [
+     {
+      "upload_s": 0.266,
+      "ingest_s": 1.097,
+      "download_s": 0.225,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.242,
+      "ingest_s": 1.24,
+      "download_s": 0.201,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.252,
+      "ingest_s": 1.198,
+      "download_s": 0.196,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "valid-250000000.csv": [
+     {
+      "upload_s": 0.635,
+      "ingest_s": 2.757,
+      "download_s": 0.42,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.567,
+      "ingest_s": 2.925,
+      "download_s": 0.444,
+      "disposition": "REGISTERED"
+     },
+     {
+      "upload_s": 0.913,
+      "ingest_s": 4.741,
+      "download_s": 0.437,
+      "disposition": "REGISTERED"
+     }
+    ],
+    "invalid-10000000.csv": [
+     {
+      "upload_s": 0.047,
+      "ingest_s": 0.051,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     },
+     {
+      "upload_s": 0.031,
+      "ingest_s": 0.067,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     },
+     {
+      "upload_s": 0.052,
+      "ingest_s": 0.042,
+      "download_s": null,
+      "disposition": "QUARANTINED"
+     }
+    ]
+   }
+  ],
+  "small": {
+   "count": 500,
+   "total_s": 18.54,
+   "per_ingest_ms_p50": 34.0,
+   "p95": 50.32,
+   "ingests_per_s": 27.0
+  },
+  "latency": {
+   "version": {
+    "n": 500,
+    "p50_ms": 1.21,
+    "p95_ms": 2.32,
+    "p99_ms": 3.58,
+    "max_ms": 4.52
+   },
+   "asset_list_page_50": {
+    "n": 500,
+    "p50_ms": 2.87,
+    "p95_ms": 4.81,
+    "p99_ms": 6.1,
+    "max_ms": 13.52
+   },
+   "asset": {
+    "n": 500,
+    "p50_ms": 1.86,
+    "p95_ms": 3.45,
+    "p99_ms": 5.2,
+    "max_ms": 7.1
+   },
+   "asset_version": {
+    "n": 500,
+    "p50_ms": 1.74,
+    "p95_ms": 3.51,
+    "p99_ms": 5.89,
+    "max_ms": 10.07
+   },
+   "ingestion_request": {
+    "n": 500,
+    "p50_ms": 1.53,
+    "p95_ms": 2.53,
+    "p99_ms": 4.23,
+    "max_ms": 6.74
+   },
+   "job": {
+    "n": 500,
+    "p50_ms": 1.43,
+    "p95_ms": 2.86,
+    "p99_ms": 4.44,
+    "max_ms": 20.64
+   },
+   "ingestion_list_page_50": {
+    "n": 500,
+    "p50_ms": 11.52,
+    "p95_ms": 15.83,
+    "p99_ms": 18.5,
+    "max_ms": 22.18
+   },
+   "assets_in_workspace": null
+  },
+  "concurrent": {
+   "parallel": 4,
+   "wall_s": 0.47,
+   "max_upload_s": 0.06,
+   "max_ingest_s": 0.39,
+   "aggregate_MBps": 84.2,
+   "status_16_clients": {
+    "p50_ms_median": 10.77,
+    "p95_ms_max": 26.42
+   }
+  },
+  "peak_rss_kib": 436436,
+  "startup_s_empty_migrated_db": [
+   4.823,
+   5.113
+  ],
+  "upload_250mb_back_to_back_s": [
+   0.634,
+   0.642,
+   0.642,
+   0.64,
+   0.641,
+   0.653,
+   0.621
+  ]
+ }
+}

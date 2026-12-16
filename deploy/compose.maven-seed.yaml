@@ -1,0 +1,8 @@
+# Used by CI only, together with compose.yaml: seeds the api image's Maven repository from the runner's
+# cached ~/.m2/repository (see the maven-seed stage in api/Dockerfile).
+#   docker compose -f deploy/compose.yaml -f deploy/compose.maven-seed.yaml build
+services:
+  api:
+    build:
+      additional_contexts:
+        maven-seed: ${DATAORBIT_MAVEN_SEED:?set DATAORBIT_MAVEN_SEED to a Maven repository directory}

@@ -13,7 +13,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -37,8 +36,6 @@ public class ApiExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    static final ErrorCode METHOD_NOT_ALLOWED =
-            new ErrorCode("METHOD_NOT_ALLOWED", ErrorCategory.INVALID_REQUEST, "Method not allowed");
     static final ErrorCode UNSUPPORTED_MEDIA_TYPE =
             new ErrorCode("UNSUPPORTED_MEDIA_TYPE", ErrorCategory.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type");
 
@@ -96,13 +93,6 @@ public class ApiExceptionHandler {
                 "The request is malformed, has unknown fields or has invalid values.", null, List.of());
     }
 
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    ResponseEntity<Map<String, Object>> method(HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
-        ResponseEntity<Map<String, Object>> problem =
-                Problems.response(request, METHOD_NOT_ALLOWED, "This method is not allowed here.", null, List.of());
-        return ResponseEntity.status(405).headers(problem.getHeaders()).body(withStatus(problem.getBody(), 405));
-    }
-
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     ResponseEntity<Map<String, Object>> mediaType(HttpMediaTypeNotSupportedException e, HttpServletRequest request) {
         return Problems.response(request, UNSUPPORTED_MEDIA_TYPE, "Send the request body as application/json.",
@@ -114,11 +104,5 @@ public class ApiExceptionHandler {
         LOG.error("Unexpected API failure", e);
         return Problems.response(request, KernelErrors.INTERNAL_ERROR, "Something went wrong. Report the correlation ID.",
                 null, List.of());
-    }
-
-    private static Map<String, Object> withStatus(Map<String, Object> body, int status) {
-        Map<String, Object> copy = new java.util.LinkedHashMap<>(body);
-        copy.put("status", status);
-        return copy;
     }
 }

@@ -32,7 +32,11 @@ public final class IngestionRules {
         return new AssetId(UUID.nameUUIDFromBytes(("dataorbit-ingestion-asset:" + requestId).getBytes(StandardCharsets.UTF_8)));
     }
 
-    /** The original filename, checked; {@code null} stays {@code null}. */
+    /**
+     * The original filename, checked; {@code null} stays {@code null}. Control characters (CR, LF, tab,
+     * NUL and the rest) are refused: the name is shown in screens, lineage and audit records, and a line
+     * break in it could forge a log line or a header.
+     */
     public static String filename(String filename) {
         if (filename == null) {
             return null;
@@ -40,6 +44,10 @@ public final class IngestionRules {
         if (filename.codePointCount(0, filename.length()) > MAX_FILENAME) {
             throw InvalidRequestException.field("originalFilename", "TOO_LONG",
                     "originalFilename must have at most " + MAX_FILENAME + " characters.");
+        }
+        if (filename.chars().anyMatch(Character::isISOControl)) {
+            throw InvalidRequestException.field("originalFilename", "INVALID",
+                    "originalFilename must not contain control characters.");
         }
         return filename;
     }
