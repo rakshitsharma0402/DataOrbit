@@ -37,6 +37,15 @@ updates:
     directories: [/deploy/api, /deploy/web, /deploy/tools]
     schedule:
       interval: monthly
+    # Base images stay on the toolchain lines in use: Java 25 (ADR-0006), Maven 3.9 and Node.js 24.
+    # Digest and patch updates are still proposed; a new line is a deliberate change.
+    ignore:
+      - dependency-name: maven
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       docker:
         patterns: ["*"]
