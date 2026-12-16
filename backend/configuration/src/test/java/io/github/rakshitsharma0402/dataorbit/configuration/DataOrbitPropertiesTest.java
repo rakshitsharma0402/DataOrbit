@@ -20,12 +20,12 @@ class DataOrbitPropertiesTest {
         "HTTP://LOCALHOST:3000"
     })
     void acceptsLoopbackOrigins(String origin) {
-        assertThat(new DataOrbitProperties(URI.create(origin)).allowedOrigin()).isEqualTo(URI.create(origin));
+        assertThat(new DataOrbitProperties(URI.create(origin), false).allowedOrigin()).isEqualTo(URI.create(origin));
     }
 
     @Test
     void rejectsMissingOrigin() {
-        assertThatThrownBy(() -> new DataOrbitProperties(null))
+        assertThatThrownBy(() -> new DataOrbitProperties(null, false))
                 .isInstanceOf(InvalidStartupSettingException.class)
                 .hasMessageContaining("'dataorbit.web.allowed-origin'")
                 .hasMessageContaining("is required");
@@ -34,7 +34,7 @@ class DataOrbitPropertiesTest {
     @ParameterizedTest
     @ValueSource(strings = {"ftp://localhost", "file:///tmp/x", "localhost:5173", "//localhost:5173"})
     void rejectsNonHttpSchemes(String origin) {
-        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin)))
+        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin), false))
                 .isInstanceOf(InvalidStartupSettingException.class)
                 .hasMessageContaining("must use http or https");
     }
@@ -47,7 +47,7 @@ class DataOrbitPropertiesTest {
         "http://localhost.example.com"
     })
     void rejectsNonLoopbackHosts(String origin) {
-        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin)))
+        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin), false))
                 .isInstanceOf(InvalidStartupSettingException.class)
                 .hasMessageContaining("must point at localhost");
     }
@@ -61,7 +61,28 @@ class DataOrbitPropertiesTest {
         "http://user@localhost:5173"
     })
     void rejectsAnythingBeyondAnOrigin(String origin) {
-        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin)))
+        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin), false))
+                .isInstanceOf(InvalidStartupSettingException.class)
+                .hasMessageContaining("must be an origin only");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://dataorbit.example.org", "https://192.168.1.10:8443", "HTTPS://DATA.EXAMPLE"})
+    void behindTheTlsProxyAnyHttpsOriginIsAccepted(String origin) {
+        assertThat(new DataOrbitProperties(URI.create(origin), true).tlsProxy()).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http://dataorbit.example.org", "http://localhost:5173"})
+    void behindTheTlsProxyPlainHttpIsRejected(String origin) {
+        assertThatThrownBy(() -> new DataOrbitProperties(URI.create(origin), true))
+                .isInstanceOf(InvalidStartupSettingException.class)
+                .hasMessageContaining("must be an https origin");
+    }
+
+    @Test
+    void behindTheTlsProxyAnOriginIsStillOnlyAnOrigin() {
+        assertThatThrownBy(() -> new DataOrbitProperties(URI.create("https://dataorbit.example.org/app"), true))
                 .isInstanceOf(InvalidStartupSettingException.class)
                 .hasMessageContaining("must be an origin only");
     }

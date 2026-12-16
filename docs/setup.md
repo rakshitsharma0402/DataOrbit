@@ -169,6 +169,7 @@ Settings with defaults (each validated at startup; a bad value fails startup wit
 | `dataorbit.processing.duckdb-memory-limit` | `256MB` | DuckDB's memory limit, outside the Java heap |
 | `dataorbit.processing.duckdb-threads` | `2` | DuckDB worker threads (1 to 64) |
 | `dataorbit.schedules.interval` | `15s` | How often due pipeline schedules are fired; schedules fire only when `dataorbit.jobs.enabled` is true |
+| `dataorbit.web.tls-proxy` | `false` | `true` only behind the TLS reverse proxy of the Docker Compose package (ADR-0013, `deploy/README.md`): `server.address` may then be any literal IP, `dataorbit.web.allowed-origin` must be the deployment's public `https` origin, and `server.forward-headers-strategy` must be `native` so that requests forwarded over TLS count as secure. Run directly, the backend stays on a loopback address |
 
 Health and metrics: `GET /actuator/health` (and `/liveness`, `/readiness`) answers `UP` or `DOWN` without signing in; `/actuator/metrics` needs a platform administrator's session. The OpenAPI document of `/api/v2` is at `/api/v2/openapi.json`.
 
