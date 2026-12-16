@@ -20,7 +20,8 @@ import org.junit.jupiter.api.TestInstance;
 /**
  * The V1 data migration (V24, specification 07, sections 3, 6 and 10) on a synthetic V1 database: the
  * schema as V1 1.0.0 left it (migrations 1 to 3) holding a row for every upload state, disposition, job
- * state and task state its constraints allow, then every v2 migration in one transaction. Each V1 row
+ * state (with and without a blocked retry) and task state its constraints allow, two policy revisions
+ * and two stored datasets whose names collide, then every v2 migration in one transaction. Each V1 row
  * is followed to the v2 row it becomes. A database the migration refuses keeps every V1 row and no v2
  * table, because Flyway runs the pending migrations as one group.
  */
@@ -83,11 +84,11 @@ class V1DataMigrationTest {
                     + " size_bytes, job_id, quarantine_object_key, quarantine_expires_at IS NOT NULL)"
                     + " FROM ingestion_requests WHERE request_id IN ('" + d(2) + "', '" + d(4) + "', '" + d(10)
                     + "', '" + d(11) + "', '" + d(14) + "') ORDER BY request_id")).containsExactly(
-                    attempt(2) + " " + RUN + " false",
-                    "staging/d4 10 false",
-                    "staging/d10 10 " + j(10) + " quarantine/d10 true",
-                    "staging/d11 10 " + j(11) + " true",
-                    "staging/d14 30 " + j(140) + " false");
+                    attempt(2) + " " + RUN + " f",
+                    attempt(4) + " " + RUN + " staging/d4 10 f",
+                    attempt(10) + " " + RUN + " staging/d10 10 " + j(10) + " quarantine/d10 t",
+                    attempt(11) + " " + RUN + " staging/d11 10 " + j(11) + " t",
+                    attempt(14) + " " + RUN + " staging/d14 30 " + j(140) + " f");
             assertThat(strings("SELECT target_asset_name FROM ingestion_requests WHERE request_id = '" + d(1) + "'"))
                     .containsExactly("initialized");
         }
@@ -147,9 +148,9 @@ class V1DataMigrationTest {
                     + " || v.size_bytes || ' ' || v.sha256 || ' ' || v.storage_tier || ' ' || v.policy_revision || ' '"
                     + " || v.source_job_id || ' ' || v.state || ' ' || v.format_id || ' ' || (v.schema_id IS NULL)"
                     + " FROM catalog_asset_versions v JOIN catalog_assets a ON a.asset_id = v.asset_id"
-                    + " ORDER BY v.storage_object_key")).containsExactly(
+                    + " ORDER BY v.size_bytes")).containsExactly(
                     "report 1 objects/d8 10 " + SHA + " HOT 100 " + j(8) + " AVAILABLE csv true",
-                    "REPORT (d0000009) 1 objects/d9 20 " + OTHER_SHA + " WARM 100 " + j(9) + " AVAILABLE csv true",
+                    "REPORT (d0000009) 1 objects/d9 20 " + OTHER_SHA + " WARM 101 " + j(9) + " AVAILABLE csv true",
                     "notes 1 objects/d14 30 " + SHA + " COLD 100 " + j(140) + " AVAILABLE csv true",
                     ".csv 1 objects/d15 40 " + SHA + " HOT 100 " + j(15) + " AVAILABLE csv true");
             assertThat(strings("SELECT count(*) FROM ingestion_requests r JOIN catalog_asset_versions v"
@@ -199,7 +200,7 @@ class V1DataMigrationTest {
         void whatWasMigratedIsRecordedAndNotYetVerified() throws SQLException {
             assertThat(strings("SELECT concat_ws(' ', requests, registered, quarantined, jobs, job_events,"
                     + " upload_events, tasks, verified_at IS NULL) FROM ingestion_v1_migration"))
-                    .containsExactly("15 4 1 12 7 2 4 true");
+                    .containsExactly("15 4 1 12 7 2 4 t");
         }
     }
 
@@ -271,6 +272,7 @@ class V1DataMigrationTest {
 
     private static final String RUN = "f0000001-0000-4000-8000-000000000000";
     private static final String POLICY = "b0000001-0000-4000-8000-000000000000";
+    private static final String POLICY_2 = "b0000002-0000-4000-8000-000000000000";
 
     private static String d(int n) {
         return "d%07d-0000-4000-8000-000000000000".formatted(n);
@@ -352,7 +354,8 @@ class V1DataMigrationTest {
     /** Rows for every upload state, disposition, job state (with and without a blocked retry) and task state. */
     private static final String V1_ROWS = String.join("",
             "INSERT INTO classification_policies (policy_id, revision, hot_max_bytes, warm_max_bytes, created_at)"
-                    + " VALUES ('" + POLICY + "', 100, 15, 35, TIMESTAMPTZ '2026-01-01 09:00Z');\n",
+                    + " VALUES ('" + POLICY + "', 100, 15, 35, TIMESTAMPTZ '2026-01-01 09:00Z'),"
+                    + " ('" + POLICY_2 + "', 101, 15, 25, TIMESTAMPTZ '2026-01-01 09:30Z');\n",
             dataset(1, "initialized.csv", "INITIALIZED", "NONE", 10, SHA, null, null, false),
             dataset(2, "uploading.csv", "UPLOADING", "NONE", 10, SHA, null, null, false),
             dataset(3, "recovery.csv", "RECOVERY_REQUIRED", "NONE", 10, SHA, null, null, false),
@@ -372,7 +375,7 @@ class V1DataMigrationTest {
             job(6, 6, "VALIDATING", null, 0, false, 6),
             job(7, 7, "CLASSIFYING", "HOT", 10, false, 7),
             job(8, 8, "COMPLETED", "HOT", 10, false, 8),
-            job(9, 9, "COMPLETED", "WARM", 20, false, 9),
+            job(9, 9, "COMPLETED", "WARM", 20, false, 9).replace(POLICY, POLICY_2),
             job(10, 10, "COMPLETED", null, 0, false, 10),
             job(11, 11, "COMPLETED", null, 0, false, 11),
             job(12, 12, "FAILED", null, 0, false, 12),

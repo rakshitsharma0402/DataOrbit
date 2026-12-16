@@ -22,6 +22,7 @@ import io.github.rakshitsharma0402.dataorbit.formats.api.DataFormats;
 import io.github.rakshitsharma0402.dataorbit.formats.application.SchemaService;
 import io.github.rakshitsharma0402.dataorbit.formats.infrastructure.JdbcSchemaRepository;
 import io.github.rakshitsharma0402.dataorbit.catalog.application.CatalogService;
+import io.github.rakshitsharma0402.dataorbit.catalog.application.SchemaBackfillJobHandler;
 import io.github.rakshitsharma0402.dataorbit.catalog.infrastructure.JdbcCatalogRepository;
 import io.github.rakshitsharma0402.dataorbit.configuration.InvalidStartupSettingException;
 import io.github.rakshitsharma0402.dataorbit.execution.api.TaskCommands;
@@ -69,6 +70,14 @@ class CatalogConfiguration {
             PlatformTransactionManager transactionManager, @Value("${dataorbit.ingestion.upload.max-bytes}") long maxBytes) {
         return new VersionUploadService(access, catalog, catalog, formats, schemas, storage, tiers,
                 new TransactionTemplate(transactionManager), maxBytes);
+    }
+
+    /** The one-time job that records the schemas of the versions migrated from V1 (V24). */
+    @Bean
+    SchemaBackfillJobHandler schemaBackfillJobHandler(JdbcClient jdbc, DataFormats formats, SchemaService schemas,
+            StorageService storage, PlatformTransactionManager transactionManager) {
+        return new SchemaBackfillJobHandler(new JdbcCatalogRepository(jdbc), formats, schemas, storage,
+                new TransactionTemplate(transactionManager));
     }
 
     @Bean

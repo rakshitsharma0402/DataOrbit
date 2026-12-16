@@ -7,5 +7,7 @@ public enum JobKind {
     /** Runs one version of a pipeline (M4). */
     PIPELINE_RUN,
     /** Exports an asset version (M5). */
-    EXPORT
+    EXPORT,
+    /** Records the schemas of the versions migrated from V1, once, after the migration (M6). */
+    SCHEMA_BACKFILL
 }

@@ -353,6 +353,28 @@ public final class JdbcCatalogRepository implements CatalogRepository {
                 .update() == 1;
     }
 
+    @Override
+    public List<VersionView> versionsWithoutSchema(WorkspaceId workspaceId, AssetVersionId after, int limit) {
+        return jdbc.sql("SELECT " + VERSION_COLUMNS + " FROM catalog_asset_versions v"
+                        + " WHERE v.workspace_id = :workspace AND v.state = 'AVAILABLE' AND v.schema_id IS NULL"
+                        + " AND (CAST(:after AS uuid) IS NULL OR v.version_id > CAST(:after AS uuid))"
+                        + " ORDER BY v.version_id LIMIT :limit")
+                .param("workspace", workspaceId.value())
+                .param("after", after == null ? null : after.value())
+                .param("limit", limit)
+                .query(JdbcCatalogRepository::version)
+                .list();
+    }
+
+    @Override
+    public boolean recordMissingSchema(AssetVersionId versionId, UUID schemaId) {
+        return jdbc.sql("UPDATE catalog_asset_versions SET schema_id = :schema"
+                        + " WHERE version_id = :id AND schema_id IS NULL AND state = 'AVAILABLE'")
+                .param("schema", Objects.requireNonNull(schemaId, "schemaId"))
+                .param("id", versionId.value())
+                .update() == 1;
+    }
+
     // --- Search --------------------------------------------------------------------------------
 
     @Override

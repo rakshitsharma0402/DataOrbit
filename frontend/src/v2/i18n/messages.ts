@@ -323,6 +323,7 @@ export const en = {
   'jobKind.INGESTION': 'Ingestion',
   'jobKind.PIPELINE_RUN': 'Pipeline run',
   'jobKind.EXPORT': 'Export',
+  'jobKind.SCHEMA_BACKFILL': 'Schema detection for migrated data',
   'quality.fieldError': 'Rule {number}: {field} is not valid ({code}).',
   'quality.listError': 'The rules are not valid ({code}).',
   'uploadState.INITIALIZED': 'Waiting for the file',
