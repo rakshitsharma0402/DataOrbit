@@ -143,7 +143,7 @@ The v2 web application and `/api/v2` need an account. The first one, a platform 
 ```bash
 umask 077
 printf '%s\n' 'a long password of your choice' > "$HOME/.dataorbit-admin-password"
-java -jar backend/dataorbit-app/target/dataorbit-app-2.0.0-SNAPSHOT.jar \
+java -jar backend/dataorbit-app/target/dataorbit-app-2.0.0.jar \
   --dataorbit.setup.admin-username=admin \
   --dataorbit.setup.admin-password-file="$HOME/.dataorbit-admin-password"
 ```

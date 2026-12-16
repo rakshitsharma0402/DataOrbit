@@ -122,7 +122,8 @@ describe('the lineage page', () => {
       [`GET ${API}/assets/${NORTH}`]: () => json(200, asset),
       [`GET ${API}/assets/${NORTH}/versions/9/lineage`]: () => problem(404, 'ASSET_VERSION_NOT_FOUND'),
     });
-    expect(await screen.findByRole('link', { name: 'Back to version 9' }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to version 9' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Lineage of/ })).not.toBeInTheDocument();
   });
 });
