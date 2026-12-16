@@ -134,20 +134,34 @@ jobs:
           DATAORBIT_IMAGE_PREFIX=dataorbit-ci
           SETTINGS
 
-      # The api image builds the backend with Maven. Seeding it with the Maven repository that the
-      # backend job caches keeps the build from downloading every dependency from Maven Central, which
-      # answers a fresh runner with HTTP 429 (compose.maven-seed.yaml, the maven-seed stage).
-      - name: Restore the Maven repository cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The api image builds the backend with Maven. Seeding it with a cached Maven repository keeps
+      # the build from downloading every dependency from Maven Central, which answers a fresh runner
+      # with HTTP 429 (compose.maven-seed.yaml, the maven-seed stage). The image's Maven needs a few
+      # artifacts that the backend job's Maven does not, so this job keeps its own cache (falling back
+      # to the backend job's) and fills it with the image's Maven before the image build.
+      - name: Cache the Maven repository for the image build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml') }}
+          key: maven-image-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'deploy/api/Dockerfile') }}
           restore-keys: |
+            maven-image-${{ runner.os }}-
             maven-${{ runner.os }}-
+
+      - name: Fill the Maven repository with the image's Maven
+        run: |
+          mkdir -p "$HOME/.m2/repository"
+          image=$(sed -n 's/^FROM \(maven:[^ ]*\) AS build$/\1/p' deploy/api/Dockerfile)
+          docker run --rm -v "$HOME/.m2/repository:/root/.m2/repository" -v "$PWD/backend:/build/backend" \
+            -w /build "$image" sh -c "find /root/.m2/repository \( -name _remote.repositories -o -name '*.lastUpdated' \) -delete \
+              && mvn -B -q -ntp -f backend/pom.xml -DskipTests package \
+                -Daether.connector.http.retryHandler.count=6 \
+                -Daether.connector.http.retryHandler.interval=5000 \
+                -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
+          sudo chown -R "$(id -u):$(id -g)" "$HOME/.m2" backend
 
       - name: Build the images
         run: |
-          mkdir -p "$HOME/.m2/repository"
           DATAORBIT_MAVEN_SEED="$HOME/.m2/repository" docker compose -f deploy/compose.yaml \
             -f deploy/compose.maven-seed.yaml --env-file deploy/.env --profile tools build
 
