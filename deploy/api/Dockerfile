@@ -10,7 +10,7 @@
 # repository recorded them (otherwise Maven reports them "present, but unavailable" and downloads).
 FROM scratch AS maven-seed
 
-FROM maven:3.9-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS build
+FROM maven:3.9-eclipse-temurin-26@sha256:b2c1ad85954592f9928e84327c65201f308ad9b5d8ed7d5b823717c97bf23fbb AS build
 WORKDIR /build
 COPY backend/ backend/
 # The resolver retries with backoff when Maven Central answers 429 or 503, as in CI.
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.m2 \
         -Daether.connector.http.retryHandler.serviceUnavailable=429,503 \
     && cp backend/dataorbit-app/target/dataorbit-app-*.jar /build/dataorbit.jar
 
-FROM eclipse-temurin:25-jre-noble@sha256:3c184a1bcc28711518a1b018ad7440d9f79b52150e37829364e8cb0d9ed13ef0
+FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
 ARG DATAORBIT_VERSION=dev
 LABEL org.opencontainers.image.title="DataOrbit API" \
       org.opencontainers.image.source="https://github.com/rakshitsharma0402/DataOrbit" \
